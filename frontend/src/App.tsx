@@ -7,12 +7,17 @@ import MyAttendancePage from './features/attendance/MyAttendancePage';
 import TodayAttendancePage from './features/attendance/TodayAttendancePage';
 import AttendanceCalendarPage from './features/attendance/AttendanceCalendarPage';
 import BulkAttendancePage from './features/attendance/BulkAttendancePage';
+import MyLeavesPage from './features/leaves/MyLeavesPage';
+import ApplyLeavePage from './features/leaves/ApplyLeavePage';
+import LeaveApprovalsPage from './features/leaves/LeaveApprovalsPage';
+import EmployeeDirectoryPage from './features/employees/EmployeeDirectoryPage';
+import EmployeeProfilePage from './features/employees/EmployeeProfilePage';
+import OrgChartPage from './features/employees/OrgChartPage';
+import DepartmentsPage from './features/employees/DepartmentsPage';
 import NotFoundPage from './features/errors/NotFoundPage';
 import { Placeholder } from './components/Placeholder';
 
 const MODULES = [
-  { path: '/leaves', module: 'Leave Management', sprint: 'Sprint 2', description: 'Apply, approve, balances.' },
-  { path: '/employees', module: 'Employees & HR', sprint: 'Sprint 2', description: 'Directory, profiles, departments.' },
   { path: '/projects', module: 'Project Management', sprint: 'Sprint 3', description: 'Projects, phases, boards, timelines.' },
   { path: '/clients', module: 'Client Management', sprint: 'Sprint 3', description: 'CRM, profiles, communication log.' },
   { path: '/documents', module: 'Document Management', sprint: 'Sprint 4', description: 'Folder tree, versioning, sharing.' },
@@ -37,6 +42,22 @@ export default function App() {
             <Route path="/attendance/today" element={<TodayAttendancePage />} />
             <Route path="/attendance/calendar" element={<AttendanceCalendarPage />} />
             <Route path="/attendance/bulk" element={<BulkAttendancePage />} />
+          </Route>
+
+          <Route path="/leaves" element={<Navigate to="/leaves/my" replace />} />
+          <Route path="/leaves/my" element={<MyLeavesPage />} />
+          <Route path="/leaves/apply" element={<ApplyLeavePage />} />
+          <Route element={<RequireRole minRole="project_lead" />}>
+            <Route path="/leaves/approvals" element={<LeaveApprovalsPage />} />
+          </Route>
+
+          <Route element={<RequireRole minRole="admin" />}>
+            <Route path="/employees" element={<EmployeeDirectoryPage />} />
+            <Route path="/employees/org-chart" element={<OrgChartPage />} />
+            <Route path="/employees/:id" element={<EmployeeProfilePage />} />
+          </Route>
+          <Route element={<RequireRole minRole="admin" />}>
+            <Route path="/departments" element={<DepartmentsPage />} />
           </Route>
 
           {MODULES.map((mod) => (

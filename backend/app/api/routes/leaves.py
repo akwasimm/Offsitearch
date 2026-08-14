@@ -1,0 +1,119 @@
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_current_user, require_roles
+from app.db.session import get_db
+from app.models import User
+from app.schemas.leave import (
+    LeaveApplyRequest,
+    LeaveBalanceOut,
+    LeaveOut,
+    LeaveRejectRequest,
+    LeaveUserRow,
+    TeamAvailabilityRow,
+)
+from app.services import leave_service
+from app.utils.enums import UserRole
+from app.utils.errors import LeaveError
+
+router = APIRouter(prefix="/leaves", tags=["leaves"])
+
+LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
+
+
+def _leave_out(leave) -> LeaveOut:
+    return LeaveOut.model_validate(leave)
+
+
+@router.get("/balance", response_model=list[LeaveBalanceOut])
+async def balance(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    year: int | None = Query(default=None, ge=2000, le=2100),
+) -> list[dict]:
+    year = year or leave_service.now_local().year
+    return await leave_service.get_balances(db, current_user.id, year)
+
+
+@router.get("/mine", response_model=list[LeaveOut])
+async def mine(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list:
+    return await leave_service.list_mine(db, current_user.id)
+
+
+@router.get("/pending", response_model=list[LeaveUserRow])
+async def pending(
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[dict]:
+    return await leave_service.pending_queue(db)
+
+
+@router.get("/team-availability", response_model=list[TeamAvailabilityRow])
+async def team_availability(
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    from_date: date,
+    to_date: date,
+) -> list[dict]:
+    if to_date < from_date:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
+    return await leave_service.team_availability(db, from_date, to_date)
+
+
+@router.post("", response_model=LeaveOut, status_code=status.HTTP_201_CREATED)
+async def apply(
+    payload: LeaveApplyRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> LeaveOut:
+    try:
+        leave = await leave_service.apply_leave(db, current_user, payload)
+    except LeaveError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return _leave_out(leave)
+
+
+@router.patch("/{leave_id}", response_model=LeaveOut)
+async def cancel(
+    leave_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> LeaveOut:
+    try:
+        leave = await leave_service.cancel_leave(db, current_user, leave_id)
+    except LeaveError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return _leave_out(leave)
+
+
+@router.post("/{leave_id}/approve", response_model=LeaveOut)
+async def approve(
+    leave_id: int,
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> LeaveOut:
+    try:
+        leave = await leave_service.approve_leave(db, current_user, leave_id)
+    except LeaveError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return _leave_out(leave)
+
+
+@router.post("/{leave_id}/reject", response_model=LeaveOut)
+async def reject(
+    leave_id: int,
+    payload: LeaveRejectRequest,
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> LeaveOut:
+    try:
+        leave = await leave_service.reject_leave(db, current_user, leave_id, payload.reason)
+    except LeaveError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return _leave_out(leave)

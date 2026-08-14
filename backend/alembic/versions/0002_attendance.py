@@ -4,6 +4,7 @@ Revision ID: 0002_attendance
 Revises: 0001_initial
 Create Date: 2026-08-14
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -39,9 +40,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("user_id", "date", name="uq_attendance_user_date"),
     )
     op.create_foreign_key("fk_attendance_user", "attendance", "users", ["user_id"], ["id"])
-    op.create_foreign_key(
-        "fk_attendance_marked_by", "attendance", "users", ["marked_by"], ["id"]
-    )
+    op.create_foreign_key("fk_attendance_marked_by", "attendance", "users", ["marked_by"], ["id"])
     op.create_index("ix_attendance_date", "attendance", ["date"])
     op.create_index("ix_attendance_status_date", "attendance", ["status", "date"])
     op.create_check_constraint(

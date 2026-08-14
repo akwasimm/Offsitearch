@@ -111,23 +111,25 @@ studio-erp/
 
 ## ✅ Current Status
 
-**Sprint 1 complete — Attendance module (the client's core requirement) is live.**
+**Sprint 2 complete — Leave Management & Employees/HR are live.** (Sprint 1 — Attendance — also complete.)
 
 Backend (FastAPI, layered api → services → repositories → models):
-- `Attendance` & `Holiday` models + Alembic migration `0002` (CHECK constraints, unique `(user_id, date)`).
-- Check-in/out with business-timezone (Asia/Kolkata) late & half-day rules driven by the seeded JSONB `attendance` settings (grace period, thresholds, break deduction).
-- Monthly summaries, admin today/date views with department & status filters, bulk marking, manual record patching, CSV/JSON reports, holidays list, minimal `GET /users` for filters.
-- RBAC: employees can check in/out and view their own records; admins get today/date/bulk/report/users; leads+ can view employee summaries.
-- Demo data: `backend/app/scripts/seed_demo.py` creates 4 employees + two weeks of realistic records (run manually).
+- **Leaves**: `Leave` & `LeaveBalance` models + Alembic migration `0003` (CHECK constraints for leave type/status). Annual balances auto-seeded from the `leave` settings policy (casual 12, sick 8, earned 15, maternity 90, etc.) and auto-created for new users on first access.
+- Leave lifecycle: apply (working-day count excludes weekends/holidays, overlap check, insufficient-balance → `409`), cancel own pending request, approve (deducts balance **and** writes `ON_LEAVE` attendance rows for each working day), reject with reason.
+- Admin/lead: pending approvals queue, team-availability overview for a date range, per-employee leave history.
+- **Employees/HR**: paginated directory with search + department/role/status filters, employee profile (personal/professional/emergency contact/skills), create employee with user account + temporary password, self-edit limited to own contact fields, soft-delete by super_admin, org chart built from `reporting_to_id`, salary components (admin CRUD), document upload/download (stored in the `uploads` volume), monthly attendance summary per employee (for payroll prep), department management.
+- RBAC: employees self-service (balance/mine/apply/cancel); project_lead+ approve/reject; admin+ directory/HR; super_admin deletes/departments.
 
 Frontend (React + TS + Tailwind):
-- `/attendance/my` — check-in/out card with live status, monthly calendar (status colors + holidays), month totals.
-- `/attendance/today` — admin table with date/department/status filters + CSV export.
-- `/attendance/calendar` — admin month grid with per-day status headcounts.
-- `/attendance/bulk` — mark a whole department on one day.
-- Dashboard "Present today" now reads real attendance.
+- `/leaves/my` — balance cards with usage bars + full history table (cancel pending).
+- `/leaves/apply` — type/dates/half-day/reason form with live remaining-balance hint.
+- `/leaves/approvals` — pending queue with inline approve/reject (+ required reason) and team-availability panel (lead+).
+- `/employees` — directory with search/filters/pagination + "Add Employee" modal (admin+).
+- `/employees/:id` — profile with Overview / Salary / Documents tabs (attendance summary, salary editor, doc upload/download).
+- `/employees/org-chart` — reporting tree (admin+).
+- `/departments` — team cards with headcount (super_admin can add).
 
-Verified: `npm run build` passes, `pytest` 17/17 passing, ruff clean, full API smoke tests OK.
+Verified: `npm run build` passes, `pytest` 33/33 passing, ruff clean, full leave + employee API smoke tests OK (apply → approve → balance deduction → `ON_LEAVE` attendance, salary, org chart, documents).
 
 ```bash
 # Local dev credentials
@@ -139,4 +141,4 @@ email:    demo.designer@studioerp.dev
 password: demo-pass-123
 ```
 
-Next: **Sprint 2 — Leave management & employee profiles**, per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).
+Next: **Sprint 3 — Project & Client management**, per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).

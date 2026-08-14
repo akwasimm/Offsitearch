@@ -40,3 +40,16 @@ class User(TimestampMixin, Base):
 
     department = relationship("Department", back_populates="members", foreign_keys=[department_id])
     reports_to = relationship("User", remote_side=[id])
+    leave_balances = relationship(
+        "LeaveBalance", back_populates="user", cascade="all, delete-orphan"
+    )
+    leaves = relationship("Leave", back_populates="user", foreign_keys="Leave.user_id")
+    documents = relationship(
+        "EmployeeDocument",
+        back_populates="user",
+        foreign_keys="EmployeeDocument.user_id",
+        cascade="all, delete-orphan",
+    )
+    salary = relationship(
+        "SalaryComponent", back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )

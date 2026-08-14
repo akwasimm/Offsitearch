@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     first_superuser_email: str = "admin@studioerp.dev"
     first_superuser_password: str = "change-me"
 
+    upload_dir: str = "/app/uploads"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

@@ -1,0 +1,292 @@
+from datetime import date, timedelta
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
+
+from app.core.config import settings
+from app.core.security import hash_password
+from app.db.session import AsyncSessionLocal
+from app.main import app
+from app.models import Attendance, User
+from app.schemas.leave import LeaveApplyRequest
+from app.services import leave_service
+from app.utils.enums import AttendanceStatus, LeaveStatus, LeaveType, UserRole
+from app.utils.errors import LeaveError
+
+SUPERUSER_EMAIL = settings.first_superuser_email
+SUPERUSER_PASSWORD = settings.first_superuser_password
+
+LEAVE_EMPLOYEE_EMAIL = "leave.employee@studioerp.dev"
+LEAVE_EMPLOYEE_PASSWORD = "employee-pass-123"
+
+APPROVER_EMAIL = "leave.approver@studioerp.dev"
+APPROVER_PASSWORD = "approver-pass-123"
+
+
+def _client() -> AsyncClient:
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+async def _login(client: AsyncClient, email: str, password: str) -> str:
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+async def _create_user(email: str, password: str, name: str, role: UserRole) -> User:
+    async with AsyncSessionLocal() as db:
+        user = User(
+            email=email,
+            name=name,
+            role=role,
+            password_hash=hash_password(password),
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        return user
+
+
+def _next_monday() -> date:
+    day = date.today() + timedelta(days=1)
+    while day.weekday() != 0:
+        day += timedelta(days=1)
+    return day
+
+
+@pytest.fixture(scope="session")
+async def leave_employee():
+    return await _create_user(
+        LEAVE_EMPLOYEE_EMAIL, LEAVE_EMPLOYEE_PASSWORD, "Leave Employee", UserRole.EMPLOYEE
+    )
+
+
+@pytest.fixture(scope="session")
+async def approver():
+    return await _create_user(APPROVER_EMAIL, APPROVER_PASSWORD, "Leave Approver", UserRole.ADMIN)
+
+
+async def test_apply_leave_creates_pending(leave_employee: User) -> None:
+    start = _next_monday()
+    async with AsyncSessionLocal() as db:
+        leave = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=2),
+                reason="Family function",
+            ),
+        )
+        assert leave.status == LeaveStatus.PENDING
+        assert float(leave.total_days) == 3.0
+
+
+async def test_apply_leave_in_past_rejected(leave_employee: User) -> None:
+    async with AsyncSessionLocal() as db:
+        with pytest.raises(LeaveError) as exc_info:
+            await leave_service.apply_leave(
+                db,
+                leave_employee,
+                LeaveApplyRequest(
+                    leave_type=LeaveType.CASUAL,
+                    from_date=date.today() - timedelta(days=10),
+                    to_date=date.today() - timedelta(days=8),
+                ),
+            )
+        assert exc_info.value.status_code == 400
+
+
+async def test_insufficient_balance_rejected(leave_employee: User) -> None:
+    start = _next_monday() + timedelta(days=28)
+    async with AsyncSessionLocal() as db:
+        with pytest.raises(LeaveError) as exc_info:
+            await leave_service.apply_leave(
+                db,
+                leave_employee,
+                LeaveApplyRequest(
+                    leave_type=LeaveType.CASUAL,
+                    from_date=start,
+                    to_date=start + timedelta(days=20),
+                ),
+            )
+        assert "Insufficient" in exc_info.value.message
+        assert exc_info.value.status_code == 409
+
+
+async def test_overlapping_leave_rejected(leave_employee: User) -> None:
+    start = _next_monday() + timedelta(days=56)
+    async with AsyncSessionLocal() as db:
+        await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=1),
+            ),
+        )
+        with pytest.raises(LeaveError) as exc_info:
+            await leave_service.apply_leave(
+                db,
+                leave_employee,
+                LeaveApplyRequest(
+                    leave_type=LeaveType.SICK,
+                    from_date=start + timedelta(days=1),
+                    to_date=start + timedelta(days=2),
+                ),
+            )
+        assert "Overlaps" in exc_info.value.message
+
+
+async def test_approve_updates_balance_and_marks_attendance(
+    leave_employee: User, approver: User
+) -> None:
+    start = _next_monday() + timedelta(days=84)
+    async with AsyncSessionLocal() as db:
+        leave = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=1),
+                reason="Two days off",
+            ),
+        )
+        approved = await leave_service.approve_leave(db, approver, leave.id)
+        assert approved.status == LeaveStatus.APPROVED
+        assert approved.approved_by == approver.id
+
+        balances = {
+            row["leave_type"]: row
+            for row in await leave_service.get_balances(db, leave_employee.id, start.year)
+        }
+        assert float(balances["casual"]["used"]) == 2.0
+
+        on_leave = (
+            (
+                await db.execute(
+                    select(Attendance).where(
+                        Attendance.user_id == leave_employee.id,
+                        Attendance.status == AttendanceStatus.ON_LEAVE,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        on_leave_days = {row.date for row in on_leave}
+        expected = {start, start + timedelta(days=1)}
+        assert expected.issubset(on_leave_days)
+
+
+async def test_reject_leave(leave_employee: User, approver: User) -> None:
+    start = _next_monday() + timedelta(days=112)
+    async with AsyncSessionLocal() as db:
+        leave = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.SICK,
+                from_date=start,
+                to_date=start,
+                reason="Not well",
+            ),
+        )
+        rejected = await leave_service.reject_leave(db, approver, leave.id, "Doctor note required")
+        assert rejected.status == LeaveStatus.REJECTED
+        assert rejected.rejection_reason == "Doctor note required"
+
+
+async def test_cancel_only_pending(leave_employee: User, approver: User) -> None:
+    start = _next_monday() + timedelta(days=140)
+    async with AsyncSessionLocal() as db:
+        leave = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=2),
+            ),
+        )
+        approved = await leave_service.approve_leave(db, approver, leave.id)
+        with pytest.raises(LeaveError):
+            await leave_service.cancel_leave(db, leave_employee, approved.id)
+
+        pending = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.SICK,
+                from_date=start + timedelta(days=7),
+                to_date=start + timedelta(days=7),
+            ),
+        )
+        cancelled = await leave_service.cancel_leave(db, leave_employee, pending.id)
+        assert cancelled.status == LeaveStatus.CANCELLED
+
+
+async def test_pending_queue_and_team_availability(leave_employee: User, approver: User) -> None:
+    start = _next_monday() + timedelta(days=168)
+    async with AsyncSessionLocal() as db:
+        leave = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=2),
+                reason="Queue test",
+            ),
+        )
+        queue = await leave_service.pending_queue(db)
+        assert any(row["id"] == leave.id for row in queue)
+
+        availability = await leave_service.team_availability(db, start, start + timedelta(days=2))
+        assert any(
+            row["user_id"] == leave_employee.id and row["status"] == "pending"
+            for row in availability
+        )
+
+
+async def test_leave_api_endpoints(leave_employee: User, approver: User) -> None:
+    async with _client() as client:
+        employee_token = await _login(client, LEAVE_EMPLOYEE_EMAIL, LEAVE_EMPLOYEE_PASSWORD)
+        headers = {"Authorization": f"Bearer {employee_token}"}
+
+        start = _next_monday() + timedelta(days=196)
+        response = await client.post(
+            "/api/v1/leaves",
+            json={
+                "leave_type": "casual",
+                "from_date": start.isoformat(),
+                "to_date": start.isoformat(),
+                "reason": "API test",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        leave_id = response.json()["id"]
+        assert response.json()["status"] == "pending"
+
+        balance = await client.get("/api/v1/leaves/balance", headers=headers)
+        assert balance.status_code == 200
+        casual = next(b for b in balance.json() if b["leave_type"] == "casual")
+        assert float(casual["remaining"]) == float(casual["allocated"]) - float(casual["used"])
+
+        mine = await client.get("/api/v1/leaves/mine", headers=headers)
+        assert any(entry["id"] == leave_id for entry in mine.json())
+
+        # cancel own pending leave
+        cancelled = await client.patch(f"/api/v1/leaves/{leave_id}", headers=headers)
+        assert cancelled.status_code == 200
+        assert cancelled.json()["status"] == "cancelled"
+
+        approver_token = await _login(client, APPROVER_EMAIL, APPROVER_PASSWORD)
+        admin_headers = {"Authorization": f"Bearer {approver_token}"}
+        pending = await client.get("/api/v1/leaves/pending", headers=admin_headers)
+        assert pending.status_code == 200

@@ -4,8 +4,8 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.security import hash_password
-from app.models import Department, Holiday, Setting, User
-from app.utils.enums import UserRole
+from app.models import Department, Holiday, LeaveBalance, Setting, User
+from app.utils.enums import LeaveType, UserRole
 
 DEPARTMENTS = [
     {"name": "Design Team", "description": "Conceptual, schematic and detail design"},
@@ -118,4 +118,34 @@ async def seed_holidays(db) -> None:
         if exists.scalar_one_or_none():
             continue
         db.add(Holiday(**holiday))
+    await db.commit()
+
+
+async def seed_leave_balances(db, year: int | None = None) -> None:
+    """Create default annual leave balances for all active users."""
+    year = year or date.today().year
+    policy = LEAVE_SETTINGS["policy"]
+    users = (await db.execute(select(User).where(User.is_active.is_(True)))).scalars().all()
+    for user in users:
+        for leave_type, allocated in policy.items():
+            if leave_type == "carry_forward":
+                continue
+            exists = await db.execute(
+                select(LeaveBalance).where(
+                    LeaveBalance.user_id == user.id,
+                    LeaveBalance.leave_type == LeaveType(leave_type),
+                    LeaveBalance.year == year,
+                )
+            )
+            if exists.scalar_one_or_none():
+                continue
+            db.add(
+                LeaveBalance(
+                    user_id=user.id,
+                    leave_type=LeaveType(leave_type),
+                    year=year,
+                    allocated=allocated,
+                    used=0,
+                )
+            )
     await db.commit()

@@ -32,3 +32,21 @@ class AttendanceMethod(str, Enum):
     QR = "qr"
     GPS = "gps"
     IP = "ip"
+
+
+class LeaveType(str, Enum):
+    CASUAL = "casual"
+    SICK = "sick"
+    EARNED = "earned"
+    COMPENSATORY = "compensatory"
+    MATERNITY = "maternity"
+    PATERNITY = "paternity"
+    WORK_FROM_HOME = "work_from_home"
+    UNPAID = "unpaid"
+
+
+class LeaveStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"

@@ -1,0 +1,163 @@
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from app.utils.enums import EmploymentType, UserRole
+
+
+class EmployeeCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=6)
+    employee_id: str | None = Field(default=None, max_length=20)
+    phone: str | None = Field(default=None, max_length=20)
+    role: UserRole = UserRole.EMPLOYEE
+    department_id: int | None = None
+    designation: str | None = Field(default=None, max_length=120)
+    reporting_to_id: int | None = None
+    date_of_joining: date | None = None
+    date_of_birth: date | None = None
+    gender: str | None = Field(default=None, max_length=10)
+    employment_type: EmploymentType = EmploymentType.FULL_TIME
+    is_active: bool = True
+
+
+class EmployeeUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    email: EmailStr | None = None
+    employee_id: str | None = Field(default=None, max_length=20)
+    phone: str | None = Field(default=None, max_length=20)
+    department_id: int | None = None
+    designation: str | None = Field(default=None, max_length=120)
+    reporting_to_id: int | None = None
+    date_of_joining: date | None = None
+    date_of_birth: date | None = None
+    gender: str | None = Field(default=None, max_length=10)
+    blood_group: str | None = Field(default=None, max_length=5)
+    address: str | None = None
+    emergency_contact_name: str | None = Field(default=None, max_length=120)
+    emergency_contact_phone: str | None = Field(default=None, max_length=20)
+    skills: list[str] | None = None
+    employment_type: EmploymentType | None = None
+
+
+class ProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    employee_id: str | None
+    email: EmailStr
+    phone: str | None
+    name: str
+    role: str
+    department_id: int | None
+    department: str | None = None
+    designation: str | None
+    reporting_to_id: int | None
+    reports_to_name: str | None = None
+    date_of_joining: date | None
+    date_of_birth: date | None
+    gender: str | None
+    blood_group: str | None
+    address: str | None
+    emergency_contact_name: str | None
+    emergency_contact_phone: str | None
+    skills: list[str] | None
+    employment_type: str
+    is_active: bool
+    created_at: datetime
+
+
+class EmployeeListItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    employee_id: str | None
+    name: str
+    email: EmailStr
+    role: str
+    department: str | None
+    designation: str | None
+    employment_type: str
+    is_active: bool
+
+
+class EmployeePage(BaseModel):
+    items: list[EmployeeListItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class SalaryUpdate(BaseModel):
+    ctc_annual: Decimal | None = None
+    basic: Decimal | None = None
+    hra: Decimal | None = None
+    special_allowance: Decimal | None = None
+    pf_deduction: Decimal | None = None
+    bank_name: str | None = Field(default=None, max_length=120)
+    account_number: str | None = Field(default=None, max_length=30)
+    ifsc_code: str | None = Field(default=None, max_length=15)
+    effective_from: date | None = None
+
+
+class SalaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: int
+    ctc_annual: Decimal
+    basic: Decimal
+    hra: Decimal
+    special_allowance: Decimal
+    pf_deduction: Decimal
+    bank_name: str | None
+    account_number: str | None
+    ifsc_code: str | None
+    effective_from: date | None
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    doc_type: str
+    file_name: str
+    uploaded_by: int | None
+    uploaded_at: datetime
+
+
+class DepartmentCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    head_id: int | None = None
+    description: str | None = None
+
+
+class DepartmentUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    head_id: int | None = None
+    description: str | None = None
+    is_active: bool | None = None
+
+
+class DepartmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    head_id: int | None
+    description: str | None
+    is_active: bool
+    head_name: str | None = None
+    member_count: int = 0
+
+
+class OrgChartNode(BaseModel):
+    user_id: int
+    name: str
+    employee_id: str | None
+    designation: str | None
+    role: str
+    reports_to_id: int | None
+    children: list["OrgChartNode"] = []

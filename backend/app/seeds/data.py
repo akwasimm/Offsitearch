@@ -1,8 +1,10 @@
+from datetime import date
+
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.security import hash_password
-from app.models import Department, Setting, User
+from app.models import Department, Holiday, Setting, User
 from app.utils.enums import UserRole
 
 DEPARTMENTS = [
@@ -59,6 +61,15 @@ LEAVE_SETTINGS = {
     }
 }
 
+HOLIDAYS = [
+    {"name": "Republic Day", "date": date(2026, 1, 26)},
+    {"name": "Holi", "date": date(2026, 3, 4)},
+    {"name": "Independence Day", "date": date(2026, 8, 15)},
+    {"name": "Gandhi Jayanti", "date": date(2026, 10, 2)},
+    {"name": "Diwali", "date": date(2026, 11, 8)},
+    {"name": "Christmas", "date": date(2026, 12, 25)},
+]
+
 
 async def seed_departments(db) -> None:
     for dept in DEPARTMENTS:
@@ -98,4 +109,13 @@ async def seed_superuser(db) -> None:
             password_hash=hash_password(settings.first_superuser_password),
         )
     )
+    await db.commit()
+
+
+async def seed_holidays(db) -> None:
+    for holiday in HOLIDAYS:
+        exists = await db.execute(select(Holiday).where(Holiday.date == holiday["date"]))
+        if exists.scalar_one_or_none():
+            continue
+        db.add(Holiday(**holiday))
     await db.commit()

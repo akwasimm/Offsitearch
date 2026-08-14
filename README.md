@@ -111,17 +111,32 @@ studio-erp/
 
 ## ✅ Current Status
 
-**Sprint 0 complete.** Foundations are built and verified end-to-end:
+**Sprint 1 complete — Attendance module (the client's core requirement) is live.**
 
-- FastAPI backend with layered architecture (api → services → repositories → models), JWT auth with rotating refresh tokens, RBAC (`RequireRole`), Alembic migrations, idempotent seed data (departments, attendance/leave settings, superuser).
-- Full dev stack runs in Docker with hot reload: PostgreSQL 16 + backend (uvicorn `--reload`) + frontend (Vite HMR).
-- Frontend React + TypeScript + Tailwind shell: login, protected routing, app layout, dashboard, module placeholders.
-- Verified: `npm run build` (tsc + vite) passes, `pytest` 8/8 passing, ruff clean, health/login/dashboard/refresh smoke tests OK.
+Backend (FastAPI, layered api → services → repositories → models):
+- `Attendance` & `Holiday` models + Alembic migration `0002` (CHECK constraints, unique `(user_id, date)`).
+- Check-in/out with business-timezone (Asia/Kolkata) late & half-day rules driven by the seeded JSONB `attendance` settings (grace period, thresholds, break deduction).
+- Monthly summaries, admin today/date views with department & status filters, bulk marking, manual record patching, CSV/JSON reports, holidays list, minimal `GET /users` for filters.
+- RBAC: employees can check in/out and view their own records; admins get today/date/bulk/report/users; leads+ can view employee summaries.
+- Demo data: `backend/app/scripts/seed_demo.py` creates 4 employees + two weeks of realistic records (run manually).
+
+Frontend (React + TS + Tailwind):
+- `/attendance/my` — check-in/out card with live status, monthly calendar (status colors + holidays), month totals.
+- `/attendance/today` — admin table with date/department/status filters + CSV export.
+- `/attendance/calendar` — admin month grid with per-day status headcounts.
+- `/attendance/bulk` — mark a whole department on one day.
+- Dashboard "Present today" now reads real attendance.
+
+Verified: `npm run build` passes, `pytest` 17/17 passing, ruff clean, full API smoke tests OK.
 
 ```bash
 # Local dev credentials
 email:    admin@studioerp.dev
 password: change-me
+
+# Demo employee accounts (seeded by backend/app/scripts/seed_demo.py)
+email:    demo.designer@studioerp.dev
+password: demo-pass-123
 ```
 
-Next: **Sprint 1 — Attendance & Leave module** (the client's core requirement), per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).
+Next: **Sprint 2 — Leave management & employee profiles**, per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).

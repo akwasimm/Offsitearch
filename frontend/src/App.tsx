@@ -3,11 +3,14 @@ import { RequireAuth, RequireRole } from './components/RequireAuth';
 import { AppLayout } from './layouts/AppLayout';
 import LoginPage from './features/auth/LoginPage';
 import DashboardPage from './features/dashboard/DashboardPage';
+import MyAttendancePage from './features/attendance/MyAttendancePage';
+import TodayAttendancePage from './features/attendance/TodayAttendancePage';
+import AttendanceCalendarPage from './features/attendance/AttendanceCalendarPage';
+import BulkAttendancePage from './features/attendance/BulkAttendancePage';
 import NotFoundPage from './features/errors/NotFoundPage';
 import { Placeholder } from './components/Placeholder';
 
 const MODULES = [
-  { path: '/attendance', module: 'Attendance', sprint: 'Sprint 1', description: 'Check-in/out, calendar, bulk entry.' },
   { path: '/leaves', module: 'Leave Management', sprint: 'Sprint 2', description: 'Apply, approve, balances.' },
   { path: '/employees', module: 'Employees & HR', sprint: 'Sprint 2', description: 'Directory, profiles, departments.' },
   { path: '/projects', module: 'Project Management', sprint: 'Sprint 3', description: 'Projects, phases, boards, timelines.' },
@@ -27,6 +30,15 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+
+          <Route path="/attendance" element={<Navigate to="/attendance/my" replace />} />
+          <Route path="/attendance/my" element={<MyAttendancePage />} />
+          <Route element={<RequireRole minRole="admin" />}>
+            <Route path="/attendance/today" element={<TodayAttendancePage />} />
+            <Route path="/attendance/calendar" element={<AttendanceCalendarPage />} />
+            <Route path="/attendance/bulk" element={<BulkAttendancePage />} />
+          </Route>
+
           {MODULES.map((mod) => (
             <Route
               key={mod.path}

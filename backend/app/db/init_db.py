@@ -1,0 +1,10 @@
+from app.db.session import AsyncSessionLocal
+from app.seeds.data import seed_departments, seed_settings, seed_superuser
+
+
+async def init_db() -> None:
+    """Idempotent seeding of reference data. Runs on app startup."""
+    async with AsyncSessionLocal() as db:
+        await seed_departments(db)
+        await seed_settings(db)
+        await seed_superuser(db)

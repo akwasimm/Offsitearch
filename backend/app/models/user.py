@@ -1,0 +1,42 @@
+from datetime import date
+
+from sqlalchemy import Boolean, Date, ForeignKey, String, Text
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import Enum as SAEnum
+
+from app.db.base import Base, TimestampMixin
+from app.utils.enums import EmploymentType, UserRole
+
+
+class User(TimestampMixin, Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    employee_id: Mapped[str | None] = mapped_column(String(20), unique=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[UserRole] = mapped_column(
+        SAEnum(UserRole, native_enum=False, length=20), default=UserRole.EMPLOYEE
+    )
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))
+    designation: Mapped[str | None] = mapped_column(String(120))
+    reporting_to_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    date_of_joining: Mapped[date | None] = mapped_column(Date)
+    date_of_birth: Mapped[date | None] = mapped_column(Date)
+    gender: Mapped[str | None] = mapped_column(String(10))
+    blood_group: Mapped[str | None] = mapped_column(String(5))
+    address: Mapped[str | None] = mapped_column(Text)
+    emergency_contact_name: Mapped[str | None] = mapped_column(String(120))
+    emergency_contact_phone: Mapped[str | None] = mapped_column(String(20))
+    profile_photo: Mapped[str | None] = mapped_column(String(255))
+    skills: Mapped[list[str] | None] = mapped_column(ARRAY(String))
+    employment_type: Mapped[EmploymentType] = mapped_column(
+        SAEnum(EmploymentType, native_enum=False, length=20), default=EmploymentType.FULL_TIME
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    department = relationship("Department", back_populates="members", foreign_keys=[department_id])
+    reports_to = relationship("User", remote_side=[id])

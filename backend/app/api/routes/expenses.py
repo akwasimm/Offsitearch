@@ -1,0 +1,119 @@
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import require_roles
+from app.core.config import settings
+from app.db.session import get_db
+from app.models import Expense, User
+from app.schemas.finance import ExpenseCreate, ExpenseDecisionIn, ExpenseOut
+from app.services import finance_service
+from app.utils.enums import UserRole
+from app.utils.errors import FinanceError
+
+router = APIRouter(prefix="/expenses", tags=["expenses"])
+
+AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
+
+
+def _finance_error(exc: FinanceError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=exc.message)
+
+
+async def _get_expense_or_404(db: AsyncSession, expense_id: int) -> Expense:
+    expense = await db.get(Expense, expense_id)
+    if expense is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense not found")
+    return expense
+
+
+@router.get("", response_model=list[ExpenseOut])
+async def list_expenses(
+    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    category: str | None = Query(default=None),
+    project_id: int | None = Query(default=None),
+    status_: str | None = Query(default=None, alias="status"),
+    month: int | None = Query(default=None, ge=1, le=12),
+    year: int | None = Query(default=None),
+) -> list[dict]:
+    return await finance_service.list_expenses(
+        db, category, project_id, status_, month, year
+    )
+
+
+@router.post("", response_model=ExpenseOut, status_code=status.HTTP_201_CREATED)
+async def create_expense(
+    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    category: Annotated[str, Form(min_length=1, max_length=80)],
+    amount: Annotated[Decimal, Form(gt=0)],
+    description: Annotated[str | None, Form()] = None,
+    expense_date: Annotated[date | None, Form()] = None,
+    project_id: Annotated[int | None, Form()] = None,
+    paid_by: Annotated[str | None, Form()] = None,
+    file: Annotated[UploadFile | None, File()] = None,
+) -> dict:
+    receipt_content = None
+    receipt_suffix = ""
+    if file is not None:
+        receipt_content = await file.read()
+        receipt_suffix = Path(file.filename or "").suffix.lower()
+    payload = ExpenseCreate(
+        category=category,
+        description=description,
+        amount=amount,
+        expense_date=expense_date,
+        project_id=project_id,
+        paid_by=paid_by,
+    )
+    try:
+        return await finance_service.create_expense(
+            db, payload, receipt_content, receipt_suffix
+        )
+    except FinanceError as exc:
+        raise _finance_error(exc) from exc
+
+
+@router.patch("/{expense_id}/approve", response_model=ExpenseOut)
+async def decide_expense(
+    expense_id: int,
+    payload: ExpenseDecisionIn,
+    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict:
+    expense = await _get_expense_or_404(db, expense_id)
+    return await finance_service.decide_expense(db, expense, payload.approve, current_user)
+
+
+@router.get("/{expense_id}/receipt")
+async def download_receipt(
+    expense_id: int,
+    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Response:
+    expense = await _get_expense_or_404(db, expense_id)
+    if not expense.receipt_path:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No receipt uploaded")
+    path = Path(settings.upload_dir) / expense.receipt_path
+    if not path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Receipt file missing")
+    return Response(
+        content=path.read_bytes(),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{path.name}"'},
+    )

@@ -697,3 +697,181 @@ export interface DocumentShareLink {
   token: string;
   expires_at: string | null;
 }
+
+export type InvoiceStatus = 'draft' | 'sent' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+
+export type PaymentMethod = 'bank_transfer' | 'upi' | 'cash' | 'cheque' | 'card';
+
+export type ExpenseStatus = 'pending' | 'approved' | 'rejected';
+
+export type ExpenseCategory =
+  | 'travel'
+  | 'material'
+  | 'software'
+  | 'printing'
+  | 'subcontract'
+  | 'office'
+  | 'utilities'
+  | 'salary'
+  | 'other';
+
+export interface InvoiceItem {
+  id: number;
+  invoice_id: number;
+  description: string;
+  quantity: string;
+  rate: string;
+  amount: string;
+}
+
+export interface InvoiceItemInput {
+  description: string;
+  quantity: number;
+  rate: number;
+}
+
+export interface Invoice {
+  id: number;
+  invoice_number: string;
+  client_id: number;
+  client_name: string | null;
+  project_id: number | null;
+  project_code: string | null;
+  invoice_date: string;
+  due_date: string;
+  subtotal: string;
+  tax_percent: string;
+  tax_amount: string;
+  total: string;
+  status: InvoiceStatus;
+  sent_at: string | null;
+  paid_amount: string;
+  payment_date: string | null;
+  payment_method: PaymentMethod | null;
+  notes: string | null;
+  terms: string | null;
+  items: InvoiceItem[];
+}
+
+export interface InvoiceCreateInput {
+  client_id: number;
+  project_id?: number | null;
+  invoice_date: string;
+  due_date: string;
+  tax_percent: number;
+  items: InvoiceItemInput[];
+  notes?: string | null;
+  terms?: string | null;
+}
+
+export interface Expense {
+  id: number;
+  category: ExpenseCategory;
+  description: string | null;
+  amount: string;
+  expense_date: string | null;
+  project_id: number | null;
+  project_code: string | null;
+  paid_by: string | null;
+  receipt_path: string | null;
+  status: ExpenseStatus;
+  approved_by: number | null;
+  approved_at: string | null;
+}
+
+export interface PayrollEntry {
+  user_id: number;
+  user_name: string | null;
+  employee_id: string | null;
+  designation: string | null;
+  department: string | null;
+  working_days: number;
+  gross_salary: string;
+  deductions: string;
+  net_pay: string;
+}
+
+export interface PayrollRun {
+  id: number | null;
+  month: number;
+  year: number;
+  status: string;
+  processed_by: number | null;
+  processed_at: string | null;
+  is_preview: boolean;
+  total_pay: string;
+  entries: PayrollEntry[];
+}
+
+export interface FinanceOverview {
+  period: string;
+  from: string;
+  to: string;
+  invoiced: string;
+  received: string;
+  outstanding: string;
+  expenses: string;
+  profit: string;
+  invoice_count: number;
+  paid_count: number;
+  overdue_count: number;
+  expense_count: number;
+}
+
+export type VendorCategory =
+  | 'contractor'
+  | 'material_supplier'
+  | 'consultant'
+  | 'printing'
+  | 'photographer'
+  | 'other';
+
+export interface VendorProjectLink {
+  id: number;
+  project_id: number;
+  project_code: string | null;
+  project_name: string | null;
+}
+
+export interface Vendor {
+  id: number;
+  name: string;
+  category: VendorCategory;
+  contact_person: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  gst_number: string | null;
+  bank_details: string | null;
+  rating: string;
+  notes: string | null;
+  is_active: boolean;
+  projects: VendorProjectLink[];
+}
+
+export interface VendorListItem {
+  id: number;
+  name: string;
+  category: VendorCategory;
+  contact_person: string | null;
+  phone: string | null;
+  email: string | null;
+  gst_number: string | null;
+  rating: string;
+  is_active: boolean;
+  project_count: number;
+}
+
+export interface VendorCreateInput {
+  name: string;
+  category: VendorCategory;
+  contact_person?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  gst_number?: string;
+  bank_details?: string;
+  rating?: number;
+  notes?: string;
+  project_ids?: number[];
+}

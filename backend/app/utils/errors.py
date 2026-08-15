@@ -76,3 +76,30 @@ class DocumentError(Exception):
         self.message = message
         self.status_code = status_code
         super().__init__(message)
+
+
+class FinanceError(Exception):
+    """Raised when a finance operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class PayrollError(Exception):
+    """Raised when a payroll operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class VendorError(Exception):
+    """Raised when a vendor/procurement operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)

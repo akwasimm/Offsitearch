@@ -115,3 +115,52 @@ class TimesheetStatus(str, Enum):
     SUBMITTED = "submitted"
     APPROVED = "approved"
     REJECTED = "rejected"
+
+
+class InvoiceStatus(str, Enum):
+    DRAFT = "draft"
+    SENT = "sent"
+    PARTIAL = "partial"
+    PAID = "paid"
+    OVERDUE = "overdue"
+    CANCELLED = "cancelled"
+
+
+class PaymentMethod(str, Enum):
+    BANK_TRANSFER = "bank_transfer"
+    UPI = "upi"
+    CASH = "cash"
+    CHEQUE = "cheque"
+    CARD = "card"
+
+
+class ExpenseStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class ExpenseCategory(str, Enum):
+    TRAVEL = "travel"
+    MATERIAL = "material"
+    SOFTWARE = "software"
+    PRINTING = "printing"
+    SUBCONTRACT = "subcontract"
+    OFFICE = "office"
+    UTILITIES = "utilities"
+    SALARY = "salary"
+    OTHER = "other"
+
+
+class PayrollStatus(str, Enum):
+    DRAFT = "draft"
+    PROCESSED = "processed"
+
+
+class VendorCategory(str, Enum):
+    CONTRACTOR = "contractor"
+    MATERIAL_SUPPLIER = "material_supplier"
+    CONSULTANT = "consultant"
+    PRINTING = "printing"
+    PHOTOGRAPHER = "photographer"
+    OTHER = "other"

@@ -37,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/clients', label: 'Clients', icon: UserRound, minRole: 'employee' },
   { to: '/documents', label: 'Documents', icon: FileText, minRole: 'employee' },
   { to: '/finance', label: 'Finance', icon: Wallet, minRole: 'admin' },
+  { to: '/vendors', label: 'Vendors', icon: Building2, minRole: 'admin' },
   { to: '/tasks', label: 'Tasks', icon: CheckSquare, minRole: 'employee' },
   { to: '/timesheets', label: 'Timesheets', icon: Clock, minRole: 'employee' },
   { to: '/reports', label: 'Reports', icon: BarChart3, minRole: 'admin' },

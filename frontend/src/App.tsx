@@ -22,11 +22,15 @@ import ClientProfilePage from './features/clients/ClientProfilePage';
 import TaskBoardPage from './features/tasks/TaskBoardPage';
 import TimesheetsPage from './features/timesheets/TimesheetsPage';
 import DocumentsPage from './features/documents/DocumentsPage';
+import FinanceDashboardPage from './features/finance/FinanceDashboardPage';
+import InvoicesPage from './features/finance/InvoicesPage';
+import ExpensesPage from './features/finance/ExpensesPage';
+import PayrollPage from './features/finance/PayrollPage';
+import VendorsPage from './features/vendors/VendorsPage';
 import NotFoundPage from './features/errors/NotFoundPage';
 import { Placeholder } from './components/Placeholder';
 
 const MODULES = [
-  { path: '/finance', module: 'Finance & Accounting', sprint: 'Sprint 5', description: 'Invoices, expenses, payroll.' },
   { path: '/reports', module: 'Reports & Analytics', sprint: 'Sprint 6', description: 'Attendance, project, financial reports.' },
 ];
 
@@ -74,6 +78,17 @@ export default function App() {
           <Route path="/tasks" element={<TaskBoardPage />} />
           <Route path="/timesheets" element={<TimesheetsPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
+
+          <Route path="/finance" element={<Navigate to="/finance/overview" replace />} />
+          <Route element={<RequireRole minRole="admin" />}>
+            <Route path="/finance/overview" element={<FinanceDashboardPage />} />
+            <Route path="/finance/invoices" element={<InvoicesPage />} />
+            <Route path="/finance/expenses" element={<ExpensesPage />} />
+            <Route path="/finance/payroll" element={<PayrollPage />} />
+          </Route>
+          <Route element={<RequireRole minRole="admin" />}>
+            <Route path="/vendors" element={<VendorsPage />} />
+          </Route>
 
           {MODULES.map((mod) => (
             <Route

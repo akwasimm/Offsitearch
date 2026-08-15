@@ -111,20 +111,24 @@ studio-erp/
 
 ## ✅ Current Status
 
-**Sprint 4 complete — Tasks, Timesheets & Documents (DMS) are live.** (Sprints 1–3 — Attendance, Leave, Employees/HR, Projects & Clients — also complete.)
+**Sprint 5 complete — Finance, Vendors & Payroll are live.** (Sprints 1–4 — Attendance, Leave, Employees/HR, Projects, Clients, Tasks, Timesheets, Documents — also complete.)
 
 Backend (FastAPI, layered api → services → repositories → models):
-- **Tasks**: `Task`, `TaskChecklist` models in migration `0005` (priority low/medium/high/urgent, status todo/in_progress/review/done/blocked, tags, estimated/actual hours, parent task). `GET /tasks/board` returns all columns for a project (or all), `GET /tasks` list + search/filter, POST/PATCH/DELETE with RBAC (create/delete = admin/lead+; update = assignee, creator or lead), checklist add/toggle.
-- **Timesheets**: `Timesheet`, `TimesheetEntry` models in migration `0005` (status draft/submitted/approved/rejected). Weekly full-save `POST /timesheets/mine?week_start=` upserts entries by id (empty `entries` payload preserves existing — submit checks there is ≥1 entry), submit locks editing (409 otherwise), `GET /timesheets/pending` for approvers, approve/reject (reject requires reason, 422 otherwise). Approved hours roll up into `Project.hours_logged` (recomputed on approve and on every save, `hours_logged` also exposed in project detail/list).
-- **Documents (DMS)**: `DocumentFolder`, `Document`, `DocumentVersion` models in migration `0005`. Folder tree (`GET /documents/tree`), upload with folder/project/description/tags, auto-versioning on re-upload (`POST /documents/{id}/versions`, version counter + full history), metadata PATCH (name/description/tags/access_level/shared_with_client), search across name/tags/description, download latest version. Share links (`POST /documents/{id}/share`, admin/lead+) are HMAC-signed tokens valid 7 days; `GET /documents/shared/{token}` is public (no auth) so clients can download without logging in. Delete = admin+ (soft).
-- RBAC: task board/list/detail and timesheet mine = all authenticated; timesheet approvals = admin/lead+; document create/share = lead+; document delete = admin.
-- Verified: `pytest` 56/56 passing, ruff clean, live API smoke tests OK (task create → checklist → advance; timesheet save → submit → approve → project `hours_logged` updated; upload → version → share token → public download).
+- **Invoices**: `Invoice`, `InvoiceItem` models in migration `0006`. Numbered `INV-{year}-{NNN}`, line items with quantity/rate, subtotal + tax (0–100%) → total. `POST /invoices` (admin+), `GET /invoices` (search/client/status filters), `PATCH /invoices/{id}`, `POST /invoices/{id}/send` (marks sent), `POST /invoices/{id}/payment` (records amount/method/date; overpayment blocked with "Payment exceeds the outstanding balance"), `GET /invoices/{id}/pdf` (server-generated PDF, pure-Python writer — no new dependency). Effective status: CANCELLED → PAID → PARTIAL → OVERDUE → SENT → DRAFT; overdue computed when due date passes.
+- **Expenses**: `Expense` model (9 categories). `POST /expenses` (admin+), `GET /expenses` (status/category filters), `PATCH /expenses/{id}/approve` (approve/reject with optional note), receipt upload (`POST /expenses/{id}/receipt`) + download (`GET /expenses/{id}/receipt`). Only approved expenses count toward overview.
+- **Payroll**: monthly computation from attendance + salary components. `GET /payroll?month=&year=` returns preview or processed run; `POST /payroll/process` locks the month (re-process → 409, draft run replaced). Working days count PRESENT/LATE/HALF_DAY/WORK_FROM_HOME/ON_LEAVE; payable = Mon–Fri weekdays minus weekday holidays (weekend holidays not subtracted); pro-rated gross/deductions from `basic + hra + special_allowance` and `pf_deduction`; only salaried, non-client users included. Payslips: `GET /payroll/{month}/{year}/payslips/{user_id}` (PDF).
+- **Vendors**: `Vendor` model (6 categories, rating, GST, bank details, active flag, project links). CRUD admin+, delete super-admin-only (soft). `GET /vendors` filters by category/search/rating.
+- **Finance overview**: `GET /finance/overview?period=month|quarter|year|all` — invoiced / received / outstanding / approved expenses / profit plus invoice & expense counts.
+- RBAC: entire finance module admin+ (SUPER_ADMIN, ADMIN). All finance enums stored as uppercase names with CHECK constraints; API returns lowercase.
+- Verified: `pytest` 62/62 passing, ruff clean, live API smoke tests OK (invoice create → send → partial/full payment → PDF; expense upload → approve; payroll process with correct holiday math; vendor create; overview consistent).
 
 Frontend (React + TS + Tailwind):
-- `/tasks` — kanban board (all 5 statuses), project filter, "New Task" modal, task detail modal with checklist add/toggle, status advance, delete (lead+).
-- `/timesheets` — weekly grid (Mon–Sun × active projects) with week navigation, auto-populated from saved entries, save-draft / submit buttons, status banner (draft/submitted/approved/rejected + rejection reason); "Approvals" tab (lead+) lists pending weeks with per-project totals and approve / reject-with-reason.
-- `/documents` — folder tree sidebar, search, project filter, upload modal, table with type/version/tags, download, delete; detail modal with full version history, upload-new-version, and share-link creation + copy (public client link).
-- Sidebar now also routes `/timesheets`; `/tasks` and `/documents` no longer placeholders.
+- `/finance/overview` — KPI cards (invoiced / received / outstanding / expenses) with period switcher, CSS bar chart of collections vs expenses, invoice-health summary.
+- `/finance/invoices` — status-filtered table, "New Invoice" modal (client/project/dates/tax + dynamic line items with live totals), detail modal with items, send, record-payment (overpayment validation surfaced), PDF download.
+- `/finance/expenses` — category badges, totals summary, add-expense modal with optional receipt upload, inline approve/reject for pending, receipt download.
+- `/finance/payroll` — month picker, preview vs processed run, employee table (days/gross/deductions/net), one-click process with confirmation, per-employee payslip download.
+- `/vendors` — card grid with category filters + search, rating stars, add/edit modal (projects multi-select), profile modal with linked projects and deactivate.
+- Sidebar now routes `/vendors`; `/finance` routes to the new dashboard (no longer a placeholder).
 
 Verified: `npm run build` passes, all new page modules compile in the dev server.
 
@@ -138,4 +142,4 @@ email:    demo.designer@studioerp.dev
 password: demo-pass-123
 ```
 
-Next: **Sprint 5 — Finance & Accounting** (invoices, expenses, payroll), per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).
+Next: **Sprint 6 — Reports & Analytics** (attendance, project, financial reports with PDF/Excel export), per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).

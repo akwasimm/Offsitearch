@@ -8,12 +8,17 @@ from app.api.routes import (
     departments,
     documents,
     employees,
+    expenses,
+    finance,
+    invoices,
     leaves,
+    payroll,
     projects,
     system,
     tasks,
     timesheets,
     users,
+    vendors,
 )
 
 api_router = APIRouter()
@@ -30,3 +35,8 @@ api_router.include_router(clients.router)
 api_router.include_router(tasks.router)
 api_router.include_router(timesheets.router)
 api_router.include_router(documents.router)
+api_router.include_router(finance.router)
+api_router.include_router(invoices.router)
+api_router.include_router(expenses.router)
+api_router.include_router(payroll.router)
+api_router.include_router(vendors.router)

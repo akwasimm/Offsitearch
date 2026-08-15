@@ -50,3 +50,46 @@ class LeaveStatus(str, Enum):
     APPROVED = "approved"
     REJECTED = "rejected"
     CANCELLED = "cancelled"
+
+
+class ProjectType(str, Enum):
+    RESIDENTIAL = "residential"
+    COMMERCIAL = "commercial"
+    INTERIOR = "interior"
+    INSTITUTIONAL = "institutional"
+    LANDSCAPE = "landscape"
+    URBAN_PLANNING = "urban_planning"
+    RENOVATION = "renovation"
+    MIXED_USE = "mixed_use"
+
+
+class ProjectStatus(str, Enum):
+    DRAFT = "draft"
+    CONCEPT = "concept"
+    DESIGN = "design"
+    UNDER_REVIEW = "under_review"
+    IN_CONSTRUCTION = "in_construction"
+    COMPLETED = "completed"
+    ON_HOLD = "on_hold"
+    CANCELLED = "cancelled"
+
+
+class PhaseStatus(str, Enum):
+    NOT_STARTED = "not_started"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    DELAYED = "delayed"
+
+
+class ClientType(str, Enum):
+    INDIVIDUAL = "individual"
+    COMPANY = "company"
+    DEVELOPER = "developer"
+    GOVERNMENT = "government"
+
+
+class CommunicationType(str, Enum):
+    CALL = "call"
+    EMAIL = "email"
+    MEETING = "meeting"
+    SITE_VISIT = "site_visit"

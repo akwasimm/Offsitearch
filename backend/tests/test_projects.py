@@ -1,0 +1,269 @@
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.core.config import settings
+from app.core.security import hash_password
+from app.db.session import AsyncSessionLocal
+from app.main import app
+from app.models import User
+from app.schemas.project import ProjectCreate
+from app.services import project_service
+from app.utils.enums import ProjectType, UserRole
+
+SUPERUSER_EMAIL = settings.first_superuser_email
+SUPERUSER_PASSWORD = settings.first_superuser_password
+
+LEAD_EMAIL = "proj.lead@studioerp.dev"
+LEAD_PASSWORD = "proj-lead-pass-123"
+MEMBER_EMAIL = "proj.member@studioerp.dev"
+MEMBER_PASSWORD = "proj-member-pass-123"
+EMP_EMAIL = "proj.emp@studioerp.dev"
+EMP_PASSWORD = "proj-emp-pass-123"
+
+
+def _client() -> AsyncClient:
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+async def _login(client: AsyncClient, email: str, password: str) -> str:
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+async def _create_user(email: str, password: str, name: str, role: UserRole) -> User:
+    async with AsyncSessionLocal() as db:
+        user = User(
+            email=email,
+            name=name,
+            role=role,
+            password_hash=hash_password(password),
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        return user
+
+
+@pytest.fixture(scope="session")
+async def project_lead():
+    return await _create_user(LEAD_EMAIL, LEAD_PASSWORD, "Project Lead", UserRole.PROJECT_LEAD)
+
+
+@pytest.fixture(scope="session")
+async def team_member():
+    return await _create_user(MEMBER_EMAIL, MEMBER_PASSWORD, "Team Member", UserRole.EMPLOYEE)
+
+
+@pytest.fixture(scope="session")
+async def regular_employee():
+    return await _create_user(EMP_EMAIL, EMP_PASSWORD, "Regular Employee", UserRole.EMPLOYEE)
+
+
+async def _make_project(admin_token: str) -> dict:
+    async with _client() as client:
+        headers = {"Authorization": f"Bearer {admin_token}"}
+        response = await client.post(
+            "/api/v1/projects",
+            json={
+                "name": "Test Residential Villa",
+                "project_type": "residential",
+                "status": "draft",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        return response.json()
+
+
+async def test_create_project_auto_generates_phases(project_lead: User) -> None:
+    async with _client() as client:
+        super_token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = {"Authorization": f"Bearer {super_token}"}
+        payload = {
+            "name": "Residential Template Check",
+            "project_type": "residential",
+            "start_date": "2026-09-01",
+            "end_date": "2027-02-28",
+        }
+        created = await client.post("/api/v1/projects", json=payload, headers=headers)
+        assert created.status_code == 201
+        body = created.json()
+        assert body["project_code"].startswith("ARC-2026-")
+        assert len(body["phases"]) == 6
+        assert body["phases"][0]["name"] == "Concept"
+        assert body["phases"][-1]["name"] == "Construction Administration"
+        assert body["phases"][0]["start_date"] == "2026-09-01"
+        assert body["progress_pct"] == "0.00"
+
+
+async def test_create_project_bad_client_404(project_lead: User) -> None:
+    async with _client() as client:
+        super_token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = {"Authorization": f"Bearer {super_token}"}
+        response = await client.post(
+            "/api/v1/projects",
+            json={"name": "Bad Client Project", "project_type": "commercial", "client_id": 99999},
+            headers=headers,
+        )
+        assert response.status_code == 404
+
+
+async def test_employee_cannot_create_project(regular_employee: User) -> None:
+    async with _client() as client:
+        token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await client.post(
+            "/api/v1/projects",
+            json={"name": "Nope", "project_type": "interior"},
+            headers=headers,
+        )
+        assert response.status_code == 403
+
+
+async def test_list_projects_filters(project_lead: User) -> None:
+    async with _client() as client:
+        token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        listing = await client.get("/api/v1/projects?project_type=residential", headers=headers)
+        assert listing.status_code == 200
+        assert all(item["project_type"] == "residential" for item in listing.json()["items"])
+        assert listing.json()["total"] >= 1
+
+
+async def test_team_add_duplicate_and_remove(project_lead: User, team_member: User) -> None:
+    async with _client() as client:
+        token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        project = await _make_project(token)
+
+        added = await client.post(
+            f"/api/v1/projects/{project['id']}/team",
+            json={"user_id": team_member.id, "role": "Architect"},
+            headers=headers,
+        )
+        assert added.status_code == 200
+        assert added.json()["name"] == "Team Member"
+
+        duplicate = await client.post(
+            f"/api/v1/projects/{project['id']}/team",
+            json={"user_id": team_member.id, "role": "Architect"},
+            headers=headers,
+        )
+        assert duplicate.status_code == 409
+
+        removed = await client.delete(
+            f"/api/v1/projects/{project['id']}/team/{team_member.id}", headers=headers
+        )
+        assert removed.status_code == 204
+
+
+async def test_phase_update_recomputes_progress(project_lead: User) -> None:
+    async with _client() as client:
+        token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        project = await _make_project(token)
+        first_phase = project["phases"][0]
+
+        updated = await client.patch(
+            f"/api/v1/projects/{project['id']}/phases/{first_phase['id']}",
+            json={"status": "completed", "completion_pct": 100},
+            headers=headers,
+        )
+        assert updated.status_code == 200
+        assert updated.json()["status"] == "completed"
+
+        detail = await client.get(f"/api/v1/projects/{project['id']}", headers=headers)
+        assert detail.json()["progress_pct"] == "16.67"
+
+
+async def test_board_and_timeline(project_lead: User) -> None:
+    async with _client() as client:
+        token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        project = await _make_project(token)
+
+        board = await client.get(f"/api/v1/projects/{project['id']}/board", headers=headers)
+        assert board.status_code == 200
+        assert {col["status"] for col in board.json()["columns"]} == {
+            "not_started",
+            "in_progress",
+            "completed",
+            "delayed",
+        }
+
+        timeline = await client.get(f"/api/v1/projects/{project['id']}/timeline", headers=headers)
+        assert timeline.status_code == 200
+        assert len(timeline.json()["rows"]) == 6
+
+        templates = await client.get("/api/v1/projects/templates", headers=headers)
+        assert templates.status_code == 200
+        assert len(templates.json()) == 8
+
+
+async def test_project_permissions(project_lead: User, regular_employee: User) -> None:
+    async with _client() as client:
+        super_token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        super_headers = {"Authorization": f"Bearer {super_token}"}
+        project = await _make_project(super_token)
+
+        emp_token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        emp_headers = {"Authorization": f"Bearer {emp_token}"}
+        forbidden = await client.patch(
+            f"/api/v1/projects/{project['id']}",
+            json={"priority": "high"},
+            headers=emp_headers,
+        )
+        assert forbidden.status_code == 403
+
+        lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        lead_headers = {"Authorization": f"Bearer {lead_token}"}
+        ok = await client.patch(
+            f"/api/v1/projects/{project['id']}",
+            json={"priority": "high"},
+            headers=lead_headers,
+        )
+        assert ok.status_code == 200
+
+        admin_no_delete = await client.delete(
+            f"/api/v1/projects/{project['id']}", headers=lead_headers
+        )
+        assert admin_no_delete.status_code == 403
+
+        deleted = await client.delete(f"/api/v1/projects/{project['id']}", headers=super_headers)
+        assert deleted.status_code == 204
+
+        gone = await client.get(f"/api/v1/projects/{project['id']}", headers=super_headers)
+        assert gone.status_code == 404
+
+
+async def test_service_create_with_team_and_progress(project_lead: User, team_member: User) -> None:
+    from sqlalchemy import select
+
+    from app.models import ProjectPhase, ProjectTeam
+
+    async with AsyncSessionLocal() as db:
+        project = await project_service.create_project(
+            db,
+            ProjectCreate(
+                name="Service Level Project",
+                project_type=ProjectType.RENOVATION,
+                team=[{"user_id": team_member.id, "role": "Draftsman"}],
+            ),
+        )
+        assert project.project_code.startswith("ARC-")
+
+        phases = (
+            (await db.execute(select(ProjectPhase).where(ProjectPhase.project_id == project.id)))
+            .scalars()
+            .all()
+        )
+        assert len(phases) == 6
+
+        team = (
+            (await db.execute(select(ProjectTeam).where(ProjectTeam.project_id == project.id)))
+            .scalars()
+            .all()
+        )
+        assert len(team) == 1
+        assert team[0].role == "Draftsman"

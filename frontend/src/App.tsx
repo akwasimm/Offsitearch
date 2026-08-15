@@ -14,12 +14,15 @@ import EmployeeDirectoryPage from './features/employees/EmployeeDirectoryPage';
 import EmployeeProfilePage from './features/employees/EmployeeProfilePage';
 import OrgChartPage from './features/employees/OrgChartPage';
 import DepartmentsPage from './features/employees/DepartmentsPage';
+import ProjectsPage from './features/projects/ProjectsPage';
+import ProjectDetailPage from './features/projects/ProjectDetailPage';
+import ProjectBoardPage from './features/projects/ProjectBoardPage';
+import ClientsPage from './features/clients/ClientsPage';
+import ClientProfilePage from './features/clients/ClientProfilePage';
 import NotFoundPage from './features/errors/NotFoundPage';
 import { Placeholder } from './components/Placeholder';
 
 const MODULES = [
-  { path: '/projects', module: 'Project Management', sprint: 'Sprint 3', description: 'Projects, phases, boards, timelines.' },
-  { path: '/clients', module: 'Client Management', sprint: 'Sprint 3', description: 'CRM, profiles, communication log.' },
   { path: '/documents', module: 'Document Management', sprint: 'Sprint 4', description: 'Folder tree, versioning, sharing.' },
   { path: '/finance', module: 'Finance & Accounting', sprint: 'Sprint 5', description: 'Invoices, expenses, payroll.' },
   { path: '/tasks', module: 'Tasks & Timesheets', sprint: 'Sprint 4', description: 'Kanban board, weekly timesheets.' },
@@ -59,6 +62,13 @@ export default function App() {
           <Route element={<RequireRole minRole="admin" />}>
             <Route path="/departments" element={<DepartmentsPage />} />
           </Route>
+
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/projects/board" element={<ProjectBoardPage />} />
+          <Route path="/projects/:id" element={<ProjectDetailPage />} />
+
+          <Route path="/clients" element={<ClientsPage />} />
+          <Route path="/clients/:id" element={<ClientProfilePage />} />
 
           {MODULES.map((mod) => (
             <Route

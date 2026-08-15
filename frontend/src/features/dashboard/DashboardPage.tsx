@@ -64,12 +64,11 @@ export default function DashboardPage() {
               (check-in/out, calendar, bulk entry)
             </li>
             <li className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-text-secondary/50" /> Sprint 2 — Leave
-              management & employee profiles
+              <span className="h-2 w-2 rounded-full bg-secondary" /> Sprint 2 — Leave management &
+              employee profiles
             </li>
             <li className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-text-secondary/50" /> Sprint 3 — Projects &
-              clients
+              <span className="h-2 w-2 rounded-full bg-secondary" /> Sprint 3 — Projects & clients
             </li>
             <li className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-text-secondary/50" /> Sprint 4+ — Documents,

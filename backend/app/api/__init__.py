@@ -3,10 +3,12 @@ from fastapi import APIRouter
 from app.api.routes import (
     attendance,
     auth,
+    clients,
     dashboard,
     departments,
     employees,
     leaves,
+    projects,
     system,
     users,
 )
@@ -20,3 +22,5 @@ api_router.include_router(attendance.router)
 api_router.include_router(leaves.router)
 api_router.include_router(employees.router)
 api_router.include_router(departments.router)
+api_router.include_router(projects.router)
+api_router.include_router(clients.router)

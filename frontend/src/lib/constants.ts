@@ -1,4 +1,14 @@
-import type { AttendanceStatus, LeaveStatus, LeaveType, UserRole } from './types';
+import type {
+  AttendanceStatus,
+  ClientType,
+  CommunicationType,
+  LeaveStatus,
+  LeaveType,
+  PhaseStatus,
+  ProjectStatus,
+  ProjectType,
+  UserRole,
+} from './types';
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: 'Super Admin',
@@ -88,4 +98,99 @@ export function leaveTypeLabel(type: LeaveType): string {
 
 export function leaveStatusMeta(status: LeaveStatus) {
   return LEAVE_STATUS_META[status] ?? LEAVE_STATUS_META.pending;
+}
+
+export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
+  residential: 'Residential',
+  commercial: 'Commercial',
+  interior: 'Interior',
+  institutional: 'Institutional',
+  landscape: 'Landscape',
+  urban_planning: 'Urban Planning',
+  renovation: 'Renovation',
+  mixed_use: 'Mixed-Use',
+};
+
+export const PROJECT_TYPE_OPTIONS: ProjectType[] = [
+  'residential',
+  'commercial',
+  'interior',
+  'institutional',
+  'landscape',
+  'urban_planning',
+  'renovation',
+  'mixed_use',
+];
+
+export const PROJECT_STATUS_META: Record<ProjectStatus, StatusMeta> = {
+  draft: { label: 'Draft', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  concept: { label: 'Concept', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  design: { label: 'Design', dot: 'bg-indigo-500', cell: 'bg-indigo-50', badge: 'bg-indigo-100 text-indigo-700' },
+  under_review: { label: 'Under Review', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
+  in_construction: { label: 'In Construction', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
+  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  on_hold: { label: 'On Hold', dot: 'bg-orange-500', cell: 'bg-orange-50', badge: 'bg-orange-100 text-orange-700' },
+  cancelled: { label: 'Cancelled', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export const PROJECT_STATUS_OPTIONS: ProjectStatus[] = [
+  'draft',
+  'concept',
+  'design',
+  'under_review',
+  'in_construction',
+  'completed',
+  'on_hold',
+  'cancelled',
+];
+
+export const PHASE_STATUS_META: Record<PhaseStatus, StatusMeta> = {
+  not_started: { label: 'Not Started', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  in_progress: { label: 'In Progress', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  delayed: { label: 'Delayed', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
+  individual: 'Individual',
+  company: 'Company',
+  developer: 'Developer',
+  government: 'Government',
+};
+
+export const CLIENT_TYPE_OPTIONS: ClientType[] = ['individual', 'company', 'developer', 'government'];
+
+export const COMMUNICATION_TYPE_LABELS: Record<CommunicationType, string> = {
+  call: 'Call',
+  email: 'Email',
+  meeting: 'Meeting',
+  site_visit: 'Site Visit',
+};
+
+export const COMMUNICATION_TYPE_OPTIONS: CommunicationType[] = ['call', 'email', 'meeting', 'site_visit'];
+
+export function projectTypeLabel(type: ProjectType): string {
+  return PROJECT_TYPE_LABELS[type] ?? type;
+}
+
+export function projectStatusMeta(status: ProjectStatus) {
+  return PROJECT_STATUS_META[status] ?? PROJECT_STATUS_META.draft;
+}
+
+export function phaseStatusMeta(status: PhaseStatus) {
+  return PHASE_STATUS_META[status] ?? PHASE_STATUS_META.not_started;
+}
+
+export function clientTypeLabel(type: ClientType): string {
+  return CLIENT_TYPE_LABELS[type] ?? type;
+}
+
+export function formatINR(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const num = Number(value);
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(num);
 }

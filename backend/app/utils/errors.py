@@ -31,3 +31,21 @@ class EmployeeError(Exception):
         self.message = message
         self.status_code = status_code
         super().__init__(message)
+
+
+class ProjectError(Exception):
+    """Raised when a project operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class ClientError(Exception):
+    """Raised when a client/CRM operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)

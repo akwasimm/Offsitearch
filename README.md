@@ -111,25 +111,24 @@ studio-erp/
 
 ## ✅ Current Status
 
-**Sprint 2 complete — Leave Management & Employees/HR are live.** (Sprint 1 — Attendance — also complete.)
+**Sprint 3 complete — Project & Client Management are live.** (Sprints 1–2 — Attendance, Leave, Employees/HR — also complete.)
 
 Backend (FastAPI, layered api → services → repositories → models):
-- **Leaves**: `Leave` & `LeaveBalance` models + Alembic migration `0003` (CHECK constraints for leave type/status). Annual balances auto-seeded from the `leave` settings policy (casual 12, sick 8, earned 15, maternity 90, etc.) and auto-created for new users on first access.
-- Leave lifecycle: apply (working-day count excludes weekends/holidays, overlap check, insufficient-balance → `409`), cancel own pending request, approve (deducts balance **and** writes `ON_LEAVE` attendance rows for each working day), reject with reason.
-- Admin/lead: pending approvals queue, team-availability overview for a date range, per-employee leave history.
-- **Employees/HR**: paginated directory with search + department/role/status filters, employee profile (personal/professional/emergency contact/skills), create employee with user account + temporary password, self-edit limited to own contact fields, soft-delete by super_admin, org chart built from `reporting_to_id`, salary components (admin CRUD), document upload/download (stored in the `uploads` volume), monthly attendance summary per employee (for payroll prep), department management.
-- RBAC: employees self-service (balance/mine/apply/cancel); project_lead+ approve/reject; admin+ directory/HR; super_admin deletes/departments.
+- **Projects**: `Project`, `ProjectTeam`, `ProjectPhase` models + Alembic migration `0004` (uppercase CHECK constraints for project type/status, phase status). Auto `ARC-{year}-{NNN}` code generation. Phases auto-created from per-type templates (8 types × 6 phases, in `seeds/data.py`) with dates auto-distributed across the project timeline. Overall progress computed as the average phase completion. Soft-delete by super_admin; deleted projects are excluded everywhere (404 on direct access).
+- Boards & timeline: `GET /projects/{id}/board` (phases grouped by status) and `GET /projects/{id}/timeline` (Gantt rows) — used by the frontend kanban and CSS Gantt. Phase PATCH updates status/completion and recomputes project progress.
+- RBAC: list/detail/board/timeline/templates = all authenticated; create = admin+; update/team/phases = admin/lead+; delete = super_admin.
+- **Clients (CRM)**: `Client` + `ClientCommunication` models in migration `0004`. Client profile aggregates their projects + financial summary (total budget, studio fee, invoiced/received/outstanding). Communication log with type (call/email/meeting/site_visit), subject, notes, timestamp.
+- RBAC: clients list/create/comms = all authenticated; update = admin+; delete = super_admin.
+- Demo seeds: 3 clients (Sharma, Skyline Developers, Kaveri Art Gallery) + 3 projects (ARC-2026-001/002/003) created idempotently at startup.
 
 Frontend (React + TS + Tailwind):
-- `/leaves/my` — balance cards with usage bars + full history table (cancel pending).
-- `/leaves/apply` — type/dates/half-day/reason form with live remaining-balance hint.
-- `/leaves/approvals` — pending queue with inline approve/reject (+ required reason) and team-availability panel (lead+).
-- `/employees` — directory with search/filters/pagination + "Add Employee" modal (admin+).
-- `/employees/:id` — profile with Overview / Salary / Documents tabs (attendance summary, salary editor, doc upload/download).
-- `/employees/org-chart` — reporting tree (admin+).
-- `/departments` — team cards with headcount (super_admin can add).
+- `/projects` — card grid with search + type/status filters, "New Project" modal (auto-creates phases from the type template, shows phase count).
+- `/projects/:id` — tabs: Overview, Phases (mark complete / reset / add phase), Team (add/remove members), Timeline (pure-CSS Gantt with month axis).
+- `/projects/board` — phase kanban; click a card to advance Not Started → In Progress → Completed (lead+), reset on completed.
+- `/clients` — card grid with search + type filters, "Add Client" modal.
+- `/clients/:id` — profile: financial summary cards, projects table, communication log with "Log Communication" form.
 
-Verified: `npm run build` passes, `pytest` 33/33 passing, ruff clean, full leave + employee API smoke tests OK (apply → approve → balance deduction → `ON_LEAVE` attendance, salary, org chart, documents).
+Verified: `npm run build` passes, `pytest` 46/46 passing, ruff clean, full project + client API smoke tests OK (create → phases auto-generated with distributed dates → phase complete → progress recomputed; board/timeline/templates; client profile + communication log).
 
 ```bash
 # Local dev credentials
@@ -141,4 +140,4 @@ email:    demo.designer@studioerp.dev
 password: demo-pass-123
 ```
 
-Next: **Sprint 3 — Project & Client management**, per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).
+Next: **Sprint 4 — Documents (DMS) & Tasks/Timesheets**, per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).

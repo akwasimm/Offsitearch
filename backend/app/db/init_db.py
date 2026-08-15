@@ -1,8 +1,10 @@
 from app.db.session import AsyncSessionLocal
 from app.seeds.data import (
+    seed_clients,
     seed_departments,
     seed_holidays,
     seed_leave_balances,
+    seed_projects,
     seed_settings,
     seed_superuser,
 )
@@ -16,3 +18,5 @@ async def init_db() -> None:
         await seed_holidays(db)
         await seed_superuser(db)
         await seed_leave_balances(db)
+        await seed_clients(db)
+        await seed_projects(db)

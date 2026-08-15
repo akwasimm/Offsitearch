@@ -49,3 +49,30 @@ class ClientError(Exception):
         self.message = message
         self.status_code = status_code
         super().__init__(message)
+
+
+class TaskError(Exception):
+    """Raised when a task operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class TimesheetError(Exception):
+    """Raised when a timesheet operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class DocumentError(Exception):
+    """Raised when a document operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)

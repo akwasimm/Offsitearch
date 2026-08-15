@@ -19,13 +19,14 @@ import ProjectDetailPage from './features/projects/ProjectDetailPage';
 import ProjectBoardPage from './features/projects/ProjectBoardPage';
 import ClientsPage from './features/clients/ClientsPage';
 import ClientProfilePage from './features/clients/ClientProfilePage';
+import TaskBoardPage from './features/tasks/TaskBoardPage';
+import TimesheetsPage from './features/timesheets/TimesheetsPage';
+import DocumentsPage from './features/documents/DocumentsPage';
 import NotFoundPage from './features/errors/NotFoundPage';
 import { Placeholder } from './components/Placeholder';
 
 const MODULES = [
-  { path: '/documents', module: 'Document Management', sprint: 'Sprint 4', description: 'Folder tree, versioning, sharing.' },
   { path: '/finance', module: 'Finance & Accounting', sprint: 'Sprint 5', description: 'Invoices, expenses, payroll.' },
-  { path: '/tasks', module: 'Tasks & Timesheets', sprint: 'Sprint 4', description: 'Kanban board, weekly timesheets.' },
   { path: '/reports', module: 'Reports & Analytics', sprint: 'Sprint 6', description: 'Attendance, project, financial reports.' },
 ];
 
@@ -69,6 +70,10 @@ export default function App() {
 
           <Route path="/clients" element={<ClientsPage />} />
           <Route path="/clients/:id" element={<ClientProfilePage />} />
+
+          <Route path="/tasks" element={<TaskBoardPage />} />
+          <Route path="/timesheets" element={<TimesheetsPage />} />
+          <Route path="/documents" element={<DocumentsPage />} />
 
           {MODULES.map((mod) => (
             <Route

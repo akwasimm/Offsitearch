@@ -108,6 +108,7 @@ class ProjectListItem(BaseModel):
     start_date: date | None
     end_date: date | None
     progress_pct: Decimal
+    hours_logged: Decimal = Decimal("0")
     budget: Decimal | None
     studio_fee: Decimal | None
 
@@ -137,6 +138,7 @@ class ProjectOut(BaseModel):
     lead_name: str | None
     priority: str
     progress_pct: Decimal
+    hours_logged: Decimal = Decimal("0")
     team: list[ProjectTeamOut] = []
     phases: list[PhaseOut] = []
     created_at: datetime

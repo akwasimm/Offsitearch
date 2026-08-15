@@ -71,8 +71,12 @@ export default function DashboardPage() {
               <span className="h-2 w-2 rounded-full bg-secondary" /> Sprint 3 — Projects & clients
             </li>
             <li className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-text-secondary/50" /> Sprint 4+ — Documents,
-              finance, reports…
+              <span className="h-2 w-2 rounded-full bg-secondary" /> Sprint 4 — Tasks, timesheets &
+              document management
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-text-secondary/50" /> Sprint 5+ — Finance,
+              reports…
             </li>
           </ul>
         </div>

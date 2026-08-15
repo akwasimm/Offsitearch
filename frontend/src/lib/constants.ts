@@ -7,6 +7,9 @@ import type {
   PhaseStatus,
   ProjectStatus,
   ProjectType,
+  TaskPriority,
+  TaskStatus,
+  TimesheetStatus,
   UserRole,
 } from './types';
 
@@ -183,6 +186,55 @@ export function phaseStatusMeta(status: PhaseStatus) {
 
 export function clientTypeLabel(type: ClientType): string {
   return CLIENT_TYPE_LABELS[type] ?? type;
+}
+
+export const TASK_PRIORITY_META: Record<TaskPriority, { label: string; badge: string; dot: string }> = {
+  low: { label: 'Low', badge: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
+  medium: { label: 'Medium', badge: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
+  high: { label: 'High', badge: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' },
+  urgent: { label: 'Urgent', badge: 'bg-red-100 text-red-700', dot: 'bg-red-500' },
+};
+
+export const TASK_PRIORITY_OPTIONS: TaskPriority[] = ['low', 'medium', 'high', 'urgent'];
+
+export const TASK_STATUS_META: Record<TaskStatus, StatusMeta> = {
+  todo: { label: 'To Do', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  in_progress: { label: 'In Progress', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  review: { label: 'In Review', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
+  done: { label: 'Done', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  blocked: { label: 'Blocked', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export const TASK_STATUS_ORDER: TaskStatus[] = ['todo', 'in_progress', 'review', 'done'];
+
+export const TASK_STATUS_OPTIONS: TaskStatus[] = ['todo', 'in_progress', 'review', 'done', 'blocked'];
+
+export function taskStatusMeta(status: TaskStatus) {
+  return TASK_STATUS_META[status] ?? TASK_STATUS_META.todo;
+}
+
+export function taskPriorityMeta(priority: TaskPriority) {
+  return TASK_PRIORITY_META[priority] ?? TASK_PRIORITY_META.medium;
+}
+
+export const TIMESHEET_STATUS_META: Record<TimesheetStatus, StatusMeta> = {
+  draft: { label: 'Draft', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  submitted: { label: 'Submitted', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  approved: { label: 'Approved', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  rejected: { label: 'Rejected', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export function timesheetStatusMeta(status: TimesheetStatus) {
+  return TIMESHEET_STATUS_META[status] ?? TIMESHEET_STATUS_META.draft;
+}
+
+export const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export function formatFileSize(bytes: number | null): string {
+  if (bytes === null || bytes === undefined) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function formatINR(value: string | number | null | undefined): string {

@@ -38,6 +38,7 @@ class Project(TimestampMixin, Base):
     project_lead_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     priority: Mapped[str] = mapped_column(String(10), default="medium")
     progress_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0)
+    hours_logged: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     client = relationship("Client", back_populates="projects")

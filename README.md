@@ -111,24 +111,22 @@ studio-erp/
 
 ## ✅ Current Status
 
-**Sprint 3 complete — Project & Client Management are live.** (Sprints 1–2 — Attendance, Leave, Employees/HR — also complete.)
+**Sprint 4 complete — Tasks, Timesheets & Documents (DMS) are live.** (Sprints 1–3 — Attendance, Leave, Employees/HR, Projects & Clients — also complete.)
 
 Backend (FastAPI, layered api → services → repositories → models):
-- **Projects**: `Project`, `ProjectTeam`, `ProjectPhase` models + Alembic migration `0004` (uppercase CHECK constraints for project type/status, phase status). Auto `ARC-{year}-{NNN}` code generation. Phases auto-created from per-type templates (8 types × 6 phases, in `seeds/data.py`) with dates auto-distributed across the project timeline. Overall progress computed as the average phase completion. Soft-delete by super_admin; deleted projects are excluded everywhere (404 on direct access).
-- Boards & timeline: `GET /projects/{id}/board` (phases grouped by status) and `GET /projects/{id}/timeline` (Gantt rows) — used by the frontend kanban and CSS Gantt. Phase PATCH updates status/completion and recomputes project progress.
-- RBAC: list/detail/board/timeline/templates = all authenticated; create = admin+; update/team/phases = admin/lead+; delete = super_admin.
-- **Clients (CRM)**: `Client` + `ClientCommunication` models in migration `0004`. Client profile aggregates their projects + financial summary (total budget, studio fee, invoiced/received/outstanding). Communication log with type (call/email/meeting/site_visit), subject, notes, timestamp.
-- RBAC: clients list/create/comms = all authenticated; update = admin+; delete = super_admin.
-- Demo seeds: 3 clients (Sharma, Skyline Developers, Kaveri Art Gallery) + 3 projects (ARC-2026-001/002/003) created idempotently at startup.
+- **Tasks**: `Task`, `TaskChecklist` models in migration `0005` (priority low/medium/high/urgent, status todo/in_progress/review/done/blocked, tags, estimated/actual hours, parent task). `GET /tasks/board` returns all columns for a project (or all), `GET /tasks` list + search/filter, POST/PATCH/DELETE with RBAC (create/delete = admin/lead+; update = assignee, creator or lead), checklist add/toggle.
+- **Timesheets**: `Timesheet`, `TimesheetEntry` models in migration `0005` (status draft/submitted/approved/rejected). Weekly full-save `POST /timesheets/mine?week_start=` upserts entries by id (empty `entries` payload preserves existing — submit checks there is ≥1 entry), submit locks editing (409 otherwise), `GET /timesheets/pending` for approvers, approve/reject (reject requires reason, 422 otherwise). Approved hours roll up into `Project.hours_logged` (recomputed on approve and on every save, `hours_logged` also exposed in project detail/list).
+- **Documents (DMS)**: `DocumentFolder`, `Document`, `DocumentVersion` models in migration `0005`. Folder tree (`GET /documents/tree`), upload with folder/project/description/tags, auto-versioning on re-upload (`POST /documents/{id}/versions`, version counter + full history), metadata PATCH (name/description/tags/access_level/shared_with_client), search across name/tags/description, download latest version. Share links (`POST /documents/{id}/share`, admin/lead+) are HMAC-signed tokens valid 7 days; `GET /documents/shared/{token}` is public (no auth) so clients can download without logging in. Delete = admin+ (soft).
+- RBAC: task board/list/detail and timesheet mine = all authenticated; timesheet approvals = admin/lead+; document create/share = lead+; document delete = admin.
+- Verified: `pytest` 56/56 passing, ruff clean, live API smoke tests OK (task create → checklist → advance; timesheet save → submit → approve → project `hours_logged` updated; upload → version → share token → public download).
 
 Frontend (React + TS + Tailwind):
-- `/projects` — card grid with search + type/status filters, "New Project" modal (auto-creates phases from the type template, shows phase count).
-- `/projects/:id` — tabs: Overview, Phases (mark complete / reset / add phase), Team (add/remove members), Timeline (pure-CSS Gantt with month axis).
-- `/projects/board` — phase kanban; click a card to advance Not Started → In Progress → Completed (lead+), reset on completed.
-- `/clients` — card grid with search + type filters, "Add Client" modal.
-- `/clients/:id` — profile: financial summary cards, projects table, communication log with "Log Communication" form.
+- `/tasks` — kanban board (all 5 statuses), project filter, "New Task" modal, task detail modal with checklist add/toggle, status advance, delete (lead+).
+- `/timesheets` — weekly grid (Mon–Sun × active projects) with week navigation, auto-populated from saved entries, save-draft / submit buttons, status banner (draft/submitted/approved/rejected + rejection reason); "Approvals" tab (lead+) lists pending weeks with per-project totals and approve / reject-with-reason.
+- `/documents` — folder tree sidebar, search, project filter, upload modal, table with type/version/tags, download, delete; detail modal with full version history, upload-new-version, and share-link creation + copy (public client link).
+- Sidebar now also routes `/timesheets`; `/tasks` and `/documents` no longer placeholders.
 
-Verified: `npm run build` passes, `pytest` 46/46 passing, ruff clean, full project + client API smoke tests OK (create → phases auto-generated with distributed dates → phase complete → progress recomputed; board/timeline/templates; client profile + communication log).
+Verified: `npm run build` passes, all new page modules compile in the dev server.
 
 ```bash
 # Local dev credentials
@@ -140,4 +138,4 @@ email:    demo.designer@studioerp.dev
 password: demo-pass-123
 ```
 
-Next: **Sprint 4 — Documents (DMS) & Tasks/Timesheets**, per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).
+Next: **Sprint 5 — Finance & Accounting** (invoices, expenses, payroll), per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).

@@ -6,10 +6,13 @@ from app.api.routes import (
     clients,
     dashboard,
     departments,
+    documents,
     employees,
     leaves,
     projects,
     system,
+    tasks,
+    timesheets,
     users,
 )
 
@@ -24,3 +27,6 @@ api_router.include_router(employees.router)
 api_router.include_router(departments.router)
 api_router.include_router(projects.router)
 api_router.include_router(clients.router)
+api_router.include_router(tasks.router)
+api_router.include_router(timesheets.router)
+api_router.include_router(documents.router)

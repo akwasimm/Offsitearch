@@ -511,3 +511,189 @@ export interface CommunicationInput {
   notes?: string;
   occurred_at?: string;
 }
+
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+
+export type TaskStatus = 'todo' | 'in_progress' | 'review' | 'done' | 'blocked';
+
+export interface ChecklistItem {
+  id: number;
+  task_id: number;
+  text: string;
+  is_done: boolean;
+}
+
+export interface Task {
+  id: number;
+  title: string;
+  description: string | null;
+  project_id: number | null;
+  project_name: string | null;
+  phase_id: number | null;
+  assigned_to: number | null;
+  assignee_name: string | null;
+  priority: TaskPriority;
+  status: TaskStatus;
+  start_date: string | null;
+  due_date: string | null;
+  estimated_hours: string | null;
+  actual_hours: string | null;
+  parent_task_id: number | null;
+  tags: string[] | null;
+  checklist: ChecklistItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskPage {
+  items: Task[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface TaskBoardColumn {
+  status: TaskStatus;
+  tasks: Task[];
+}
+
+export interface TaskBoardData {
+  columns: TaskBoardColumn[];
+}
+
+export interface TaskCreateInput {
+  title: string;
+  description?: string;
+  project_id?: number | null;
+  phase_id?: number | null;
+  assigned_to?: number | null;
+  priority?: TaskPriority;
+  status?: TaskStatus;
+  start_date?: string | null;
+  due_date?: string | null;
+  estimated_hours?: number | null;
+  tags?: string[];
+}
+
+export interface TaskUpdateInput {
+  title?: string;
+  description?: string;
+  project_id?: number | null;
+  phase_id?: number | null;
+  assigned_to?: number | null;
+  priority?: TaskPriority;
+  status?: TaskStatus;
+  start_date?: string | null;
+  due_date?: string | null;
+  estimated_hours?: number | null;
+  actual_hours?: number | null;
+  tags?: string[];
+}
+
+export type TimesheetStatus = 'draft' | 'submitted' | 'approved' | 'rejected';
+
+export interface TimesheetEntry {
+  id: number;
+  timesheet_id: number;
+  project_id: number | null;
+  project_name: string | null;
+  task_id: number | null;
+  task_title: string | null;
+  date: string;
+  hours: string;
+  description: string | null;
+}
+
+export interface Timesheet {
+  id: number;
+  user_id: number;
+  user_name: string | null;
+  week_start: string;
+  status: TimesheetStatus;
+  submitted_at: string | null;
+  approved_by: number | null;
+  approved_at: string | null;
+  rejection_reason: string | null;
+  total_hours: string;
+  entries: TimesheetEntry[];
+}
+
+export interface TimesheetEntryInput {
+  id?: number | null;
+  project_id?: number | null;
+  task_id?: number | null;
+  date: string;
+  hours: number;
+  description?: string | null;
+}
+
+export interface TimesheetSaveInput {
+  entries: TimesheetEntryInput[];
+  submit?: boolean;
+}
+
+export interface PendingTimesheetPage {
+  items: Timesheet[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface DocumentFolder {
+  id: number;
+  parent_id: number | null;
+  name: string;
+  project_id: number | null;
+}
+
+export interface FolderNode extends DocumentFolder {
+  children: FolderNode[];
+}
+
+export interface DocumentVersion {
+  id: number;
+  document_id: number;
+  version: number;
+  file_path: string | null;
+  notes: string | null;
+  uploaded_by: number | null;
+  uploaded_at: string | null;
+}
+
+export type DocumentAccessLevel = 'public' | 'team' | 'client' | 'private';
+
+export interface DocumentItem {
+  id: number;
+  name: string;
+  file_type: string | null;
+  file_size: number | null;
+  folder_id: number | null;
+  project_id: number | null;
+  project_name: string | null;
+  phase_id: number | null;
+  uploaded_by: number | null;
+  uploader_name: string | null;
+  version: number;
+  description: string | null;
+  tags: string[] | null;
+  access_level: DocumentAccessLevel;
+  is_shared: boolean;
+  shared_with_client: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DocumentDetail extends DocumentItem {
+  versions: DocumentVersion[];
+}
+
+export interface DocumentSearchPage {
+  items: DocumentItem[];
+  total: number;
+}
+
+export interface DocumentShareLink {
+  share_link: string;
+  token: string;
+  expires_at: string | null;
+}

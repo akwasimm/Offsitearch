@@ -154,6 +154,7 @@ async def list_projects(
             "start_date": project.start_date,
             "end_date": project.end_date,
             "progress_pct": project.progress_pct,
+            "hours_logged": project.hours_logged,
             "budget": project.budget,
             "studio_fee": project.studio_fee,
         }
@@ -221,6 +222,7 @@ async def get_project(db: AsyncSession, project_id: int) -> dict:
         "lead_name": lead_name,
         "priority": project.priority,
         "progress_pct": project.progress_pct,
+        "hours_logged": project.hours_logged,
         "team": team,
         "phases": [
             {

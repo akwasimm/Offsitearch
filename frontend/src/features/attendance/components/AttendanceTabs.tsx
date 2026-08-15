@@ -20,7 +20,7 @@ const TABS: Tab[] = [
 export function AttendanceTabs({ role }: { role: UserRole | undefined }) {
   const visible = TABS.filter((tab) => canAccess(role, tab.minRole));
   return (
-    <div className="flex flex-wrap gap-2">
+    <nav aria-label="Attendance sections" className="flex flex-wrap items-center gap-1 border-b border-border">
       {visible.map((tab) => {
         const Icon = tab.icon;
         return (
@@ -28,10 +28,10 @@ export function AttendanceTabs({ role }: { role: UserRole | undefined }) {
             key={tab.to}
             to={tab.to}
             className={({ isActive }) =>
-              `inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+              `inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition ${
                 isActive
-                  ? 'bg-primary text-white'
-                  : 'border border-gray-200 bg-card text-text-secondary hover:bg-gray-50 hover:text-text'
+                  ? 'border-orange text-ink'
+                  : 'border-transparent text-muted hover:border-border hover:text-ink'
               }`
             }
           >
@@ -40,6 +40,6 @@ export function AttendanceTabs({ role }: { role: UserRole | undefined }) {
           </NavLink>
         );
       })}
-    </div>
+    </nav>
   );
 }

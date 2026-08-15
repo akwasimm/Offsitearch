@@ -1,17 +1,75 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, XCircle } from 'lucide-react';
+import { AlertCircle, CalendarPlus, CheckCircle2, ChevronDown, RefreshCw, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { cancelLeave, getLeaveBalances, getMyLeaves } from '../../api/leave';
-import { leaveTypeLabel, LEAVE_TYPE_OPTIONS } from '../../lib/constants';
-import { toISODate } from '../../lib/date';
+import { leaveTypeLabel } from '../../lib/constants';
+import { formatDateRange, formatDayCount, toISODate } from '../../lib/date';
+import type { LeaveBalance, LeaveRecord, LeaveType } from '../../lib/types';
 import { LeaveTabs } from './components/LeaveTabs';
 import { LeaveStatusBadge } from './components/LeaveStatusBadge';
-import type { LeaveRecord } from '../../lib/types';
+
+const PRIMARY_TYPES: LeaveType[] = ['casual', 'sick', 'earned', 'compensatory'];
+const OTHER_TYPES: LeaveType[] = ['maternity', 'paternity', 'work_from_home', 'unpaid'];
+
+const smallBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+const cancelBtnClass =
+  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-muted transition hover:bg-dangerSoft hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60';
+
+function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
+}
+
+function BalanceCard({ row, type }: { row: LeaveBalance | undefined; type: LeaveType }) {
+  const label = leaveTypeLabel(type);
+  const available = Number(row?.remaining ?? 0);
+  const used = Number(row?.used ?? 0);
+  const allocated = Number(row?.allocated ?? 0);
+  const pct = allocated > 0 ? Math.round((used / allocated) * 100) : 0;
+  const dayWord = (n: number) => (n === 1 ? 'day' : 'days');
+
+  return (
+    <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</p>
+      {row ? (
+        <>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">
+            {available} <span className="text-sm font-normal text-muted">{dayWord(available)} available</span>
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {used} used · {allocated} allotted
+          </p>
+          {allocated > 0 && (
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border/70">
+              <div
+                className={`h-full rounded-full ${available > 0 ? 'bg-orange' : 'bg-graphite/40'}`}
+                style={{ width: `${Math.min(pct, 100)}%` }}
+              />
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">—</p>
+          <p className="mt-1 text-xs text-muted">Not configured yet</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function MyLeavesPage() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
   const year = new Date().getFullYear();
+  const today = toISODate(new Date());
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
+
+  const notice = (location.state as { leaveNotice?: string } | null)?.leaveNotice ?? null;
 
   const balances = useQuery({
     queryKey: ['leaves', 'balance', year],
@@ -29,119 +87,177 @@ export default function MyLeavesPage() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['leaves', 'mine'] }),
         queryClient.invalidateQueries({ queryKey: ['leaves', 'balance'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       ]),
   });
 
-  const today = toISODate(new Date());
+  function handleCancel(id: number) {
+    setCancellingId(id);
+    cancelMutation.mutate(id, {
+      onSettled: () => setCancellingId(null),
+    });
+  }
+
+  const balanceMap = new Map((balances.data ?? []).map((b) => [b.leave_type, b]));
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <header className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Leave</h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Your annual balances and leave history.
-          </p>
+          <h1 className="text-[28px] font-semibold tracking-tight text-ink">Leave</h1>
+          <p className="mt-1 text-sm text-muted">View your leave balance and request history.</p>
         </div>
         <LeaveTabs role={user?.role} />
-      </div>
+      </header>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      {notice && (
+        <div
+          className="flex items-start gap-2 rounded-md border border-success/25 bg-successSoft px-4 py-3 text-sm text-success"
+          role="status"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{notice}</span>
+          <button
+            onClick={() => navigate(location.pathname, { replace: true, state: null })}
+            className="ml-auto text-xs font-medium underline-offset-2 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Your balance</h2>
+            <p className="mt-0.5 text-xs text-muted">Days available for the {year} calendar year.</p>
+          </div>
+        </div>
+
         {balances.isPending ? (
-          <Loader2 className="h-5 w-5 animate-spin text-text-secondary" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-32 w-full" />
+            ))}
+          </div>
+        ) : balances.isError ? (
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-10 text-center">
+            <AlertCircle className="h-6 w-6 text-danger" />
+            <p className="text-sm font-medium text-ink">Couldn't load leave balances.</p>
+            <button onClick={() => balances.refetch()} className={smallBtnClass}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </button>
+          </div>
         ) : (
-          LEAVE_TYPE_OPTIONS.map((type) => {
-            const row = balances.data?.find((b) => b.leave_type === type);
-            if (!row) return null;
-            const pct = Number(row.allocated) > 0 ? Math.round((Number(row.used) / Number(row.allocated)) * 100) : 0;
-            return (
-              <div key={type} className="rounded-xl border border-gray-200 bg-card p-4 shadow-sm">
-                <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">
-                  {leaveTypeLabel(type)}
-                </p>
-                <p className="mt-2 text-2xl font-bold text-text">
-                  {row.remaining}
-                  <span className="text-sm font-normal text-text-secondary"> / {row.allocated}</span>
-                </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
-                  <div
-                    className={`h-full rounded-full ${
-                      Number(row.remaining) > 0 ? 'bg-emerald-500' : 'bg-red-400'
-                    }`}
-                    style={{ width: `${Math.min(pct, 100)}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PRIMARY_TYPES.map((type) => (
+              <BalanceCard key={type} type={type} row={balanceMap.get(type)} />
+            ))}
+          </div>
         )}
-      </div>
+      </section>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-card shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-text-secondary">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Type</th>
-              <th className="px-4 py-3 font-semibold">From</th>
-              <th className="px-4 py-3 font-semibold">To</th>
-              <th className="px-4 py-3 font-semibold">Days</th>
-              <th className="px-4 py-3 font-semibold">Reason</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {history.isPending ? (
+      <details className="group rounded-lg border border-border bg-surface shadow-card">
+        <summary className="flex cursor-pointer items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-ink select-none">
+          <span>Other leave types</span>
+          <ChevronDown className="h-4 w-4 text-muted transition group-open:rotate-180" />
+        </summary>
+        <div className="grid grid-cols-1 gap-4 border-t border-border px-5 py-5 sm:grid-cols-2 lg:grid-cols-4">
+          {OTHER_TYPES.map((type) => (
+            <BalanceCard key={type} type={type} row={balanceMap.get(type)} />
+          ))}
+        </div>
+      </details>
+
+      <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="text-sm font-semibold text-ink">Leave history</h2>
+          <p className="mt-0.5 text-xs text-muted">Every request you've submitted, with its current status.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center">
-                  <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-secondary" />
-                </td>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Dates</th>
+                <th className="px-4 py-3">Days</th>
+                <th className="px-4 py-3">Reason</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Action</th>
               </tr>
-            ) : history.data?.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-text-secondary">
-                  No leave requests yet.
-                </td>
-              </tr>
-            ) : (
-              history.data?.map((leave: LeaveRecord) => (
-                <tr key={leave.id} className="transition hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-text">
-                    {leaveTypeLabel(leave.leave_type)}
-                  </td>
-                  <td className="px-4 py-3 text-text-secondary">{leave.from_date}</td>
-                  <td className="px-4 py-3 text-text-secondary">{leave.to_date}</td>
-                  <td className="px-4 py-3 text-text-secondary">{leave.total_days}</td>
-                  <td className="max-w-xs truncate px-4 py-3 text-text-secondary">
-                    {leave.reason ?? '—'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <LeaveStatusBadge status={leave.status} />
-                    {leave.status === 'rejected' && leave.rejection_reason && (
-                      <p className="mt-1 max-w-xs truncate text-xs text-red-600">
-                        {leave.rejection_reason}
-                      </p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {leave.status === 'pending' && leave.from_date >= today && (
-                      <button
-                        onClick={() => cancelMutation.mutate(leave.id)}
-                        disabled={cancelMutation.isPending}
-                        title="Cancel request"
-                        className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-red-50 hover:text-red-600"
-                      >
-                        <XCircle className="h-3.5 w-3.5" />
-                        Cancel
-                      </button>
-                    )}
+            </thead>
+            <tbody className="divide-y divide-border">
+              {history.isPending ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8">
+                    <div className="space-y-3">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Skeleton key={i} className="h-5 w-full" />
+                      ))}
+                    </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : history.isError ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                      <AlertCircle className="h-6 w-6 text-danger" />
+                      <p className="text-sm font-medium text-ink">Couldn't load leave history.</p>
+                      <button onClick={() => history.refetch()} className={smallBtnClass}>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Retry
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : history.data?.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12 text-center">
+                    <CalendarPlus className="mx-auto h-8 w-8 text-border" />
+                    <p className="mt-2 text-sm font-medium text-ink">No leave requests yet.</p>
+                    <p className="mt-0.5 text-xs text-muted">Your submitted leave requests will appear here.</p>
+                    <Link to="/leaves/apply" className={`${smallBtnClass} mt-4`}>
+                      <CalendarPlus className="h-4 w-4" />
+                      Apply for Leave
+                    </Link>
+                  </td>
+                </tr>
+              ) : (
+                history.data?.map((leave: LeaveRecord) => (
+                  <tr key={leave.id} className="transition hover:bg-surfaceWarm">
+                    <td className="px-4 py-3 font-medium text-ink">{leaveTypeLabel(leave.leave_type)}</td>
+                    <td className="px-4 py-3 text-muted">{formatDateRange(leave.from_date, leave.to_date)}</td>
+                    <td className="px-4 py-3 text-muted">{formatDayCount(leave.total_days)}</td>
+                    <td className="max-w-xs truncate px-4 py-3 text-muted">{leave.reason ?? '—'}</td>
+                    <td className="px-4 py-3">
+                      <LeaveStatusBadge status={leave.status} />
+                      {leave.status === 'rejected' && leave.rejection_reason && (
+                        <p className="mt-1 max-w-[220px] text-xs text-muted">
+                          <span className="font-medium">Reason:</span> {leave.rejection_reason}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {leave.status === 'pending' && leave.from_date >= today && (
+                        <button
+                          onClick={() => handleCancel(leave.id)}
+                          disabled={cancellingId === leave.id}
+                          title="Cancel request"
+                          className={cancelBtnClass}
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          {cancellingId === leave.id ? 'Cancelling…' : 'Cancel'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

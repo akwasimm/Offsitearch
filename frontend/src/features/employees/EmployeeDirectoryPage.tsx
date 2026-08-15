@@ -1,11 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Plus, Search, UserRound } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Plus, RefreshCw, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createEmployee, getDepartments, getEmployees } from '../../api/employees';
-import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
+import { ROLE_LABELS, ROLE_ORDER, employmentTypeLabel } from '../../lib/constants';
 import type { UserRole } from '../../lib/types';
 import { EmployeeTabs } from './components/EmployeeTabs';
+
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
+const inputClass =
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+const pageBtnClass =
+  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40';
+const modalBtnClass =
+  'inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+const modalPrimaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
+
+function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
+}
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
 
 export default function EmployeeDirectoryPage() {
   const queryClient = useQueryClient();
@@ -37,31 +62,28 @@ export default function EmployeeDirectoryPage() {
 
   const total = employees.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / 10));
+  const start = total === 0 ? 0 : (page - 1) * 10 + 1;
+  const end = Math.min(page * 10, total);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-text">Employees</h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Directory of everyone at the studio.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <EmployeeTabs />
-          <button
-            onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark"
-          >
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-[28px] font-semibold tracking-tight text-ink">Employees</h1>
+            <p className="mt-1 text-sm text-muted">Directory of everyone at the studio.</p>
+          </div>
+          <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
             <Plus className="h-4 w-4" />
             Add Employee
           </button>
         </div>
-      </div>
+        <EmployeeTabs />
+      </header>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             value={search}
             onChange={(e) => {
@@ -69,7 +91,7 @@ export default function EmployeeDirectoryPage() {
               setPage(1);
             }}
             placeholder="Search name, email, employee id…"
-            className="w-72 rounded-lg border border-gray-200 bg-card py-2 pl-9 pr-3 text-sm text-text focus:border-primary focus:outline-none"
+            className={`${inputClass} w-72 pl-9`}
           />
         </label>
         <select
@@ -78,7 +100,7 @@ export default function EmployeeDirectoryPage() {
             setDepartmentId(e.target.value === '' ? '' : Number(e.target.value));
             setPage(1);
           }}
-          className="rounded-lg border border-gray-200 bg-card px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
+          className={inputClass}
         >
           <option value="">All departments</option>
           {departments.data
@@ -89,98 +111,124 @@ export default function EmployeeDirectoryPage() {
               </option>
             ))}
         </select>
+        {!employees.isPending && employees.data && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink">
+            {total} {total === 1 ? 'employee' : 'employees'}
+          </span>
+        )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-card shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-text-secondary">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Employee</th>
-              <th className="px-4 py-3 font-semibold">Department</th>
-              <th className="px-4 py-3 font-semibold">Designation</th>
-              <th className="px-4 py-3 font-semibold">Role</th>
-              <th className="px-4 py-3 font-semibold">Type</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {employees.isPending ? (
+      <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center">
-                  <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-secondary" />
-                </td>
+                <th className="px-4 py-3">Employee</th>
+                <th className="px-4 py-3">Department</th>
+                <th className="px-4 py-3">Designation</th>
+                <th className="px-4 py-3">Role</th>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Status</th>
               </tr>
-            ) : employees.data?.items.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-text-secondary">
-                  No employees found.
-                </td>
-              </tr>
-            ) : (
-              employees.data?.items.map((emp) => (
-                <tr key={emp.id} className="transition hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <Link to={`/employees/${emp.id}`} className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        <UserRound className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-text hover:underline">{emp.name}</p>
-                        <p className="text-xs text-text-secondary">
-                          {emp.employee_id ?? '—'} · {emp.email}
-                        </p>
-                      </div>
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-text-secondary">{emp.department ?? '—'}</td>
-                  <td className="px-4 py-3 text-text-secondary">{emp.designation ?? '—'}</td>
-                  <td className="px-4 py-3 text-text">{ROLE_LABELS[emp.role]}</td>
-                  <td className="px-4 py-3 text-text-secondary">{emp.employment_type}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        emp.is_active
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
-                      />
-                      {emp.is_active ? 'Active' : 'Inactive'}
-                    </span>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {employees.isPending ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8">
+                    <div className="space-y-3">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <Skeleton key={i} className="h-5 w-full" />
+                      ))}
+                    </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex items-center justify-between text-sm text-text-secondary">
-        <span>
-          Showing {total === 0 ? 0 : (page - 1) * 10 + 1}–{Math.min(page * 10, total)} of {total}
-        </span>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="rounded-lg border border-gray-200 bg-card px-3 py-1.5 font-medium transition hover:bg-gray-50 disabled:opacity-40"
-          >
-            ← Prev
-          </button>
-          <button
-            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-            disabled={page >= pageCount}
-            className="rounded-lg border border-gray-200 bg-card px-3 py-1.5 font-medium transition hover:bg-gray-50 disabled:opacity-40"
-          >
-            Next →
-          </button>
+              ) : employees.isError ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                      <AlertCircle className="h-6 w-6 text-danger" />
+                      <p className="text-sm font-medium text-ink">Couldn't load the employee directory.</p>
+                      <button onClick={() => employees.refetch()} className={pageBtnClass}>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Retry
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : employees.data?.items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12 text-center">
+                    <p className="text-sm font-medium text-ink">No employees found.</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Try a different search or clear the department filter.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                employees.data?.items.map((emp) => (
+                  <tr key={emp.id} className="transition hover:bg-surfaceWarm">
+                    <td className="px-4 py-3">
+                      <Link to={`/employees/${emp.id}`} className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy/5 text-xs font-semibold text-navy">
+                          {initials(emp.name)}
+                        </span>
+                        <span>
+                          <span className="font-medium text-ink hover:underline">{emp.name}</span>
+                          <span className="block text-xs text-muted">
+                            {emp.employee_id ?? '—'} · {emp.email}
+                          </span>
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-muted">{emp.department ?? '—'}</td>
+                    <td className="px-4 py-3 text-muted">{emp.designation ?? '—'}</td>
+                    <td className="px-4 py-3 text-ink">{ROLE_LABELS[emp.role]}</td>
+                    <td className="px-4 py-3 text-muted">{employmentTypeLabel(emp.employment_type)}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          emp.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
+                        />
+                        {emp.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm text-muted">
+          <span>
+            Showing {start}–{end} of {total}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className={pageBtnClass}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Prev
+            </button>
+            <button
+              onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+              disabled={page >= pageCount}
+              className={pageBtnClass}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </footer>
+      </section>
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
           <CreateEmployeeModal
             departments={departments.data ?? []}
             onClose={() => setShowCreate(false)}
@@ -223,6 +271,10 @@ function CreateEmployeeModal({
   const [departmentId, setDepartmentId] = useState<number | ''>('');
   const [role, setRole] = useState<UserRole>('employee');
 
+  const fieldClass =
+    'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  const labelClass = 'mb-1 block text-xs font-medium text-muted';
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     onSubmit({
@@ -237,94 +289,97 @@ function CreateEmployeeModal({
   }
 
   return (
-    <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
-      <h2 className="text-lg font-bold text-text">Add Employee</h2>
-      <p className="mt-1 text-sm text-text-secondary">Creates the user account too.</p>
-      <form onSubmit={submit} className="mt-4 space-y-3">
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Full name"
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-        />
-        <input
-          required
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-        />
-        <input
-          required
-          type="password"
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Temporary password"
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-        />
-        <div className="grid grid-cols-2 gap-3">
+    <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+      <h2 className="text-lg font-semibold tracking-tight text-ink">Add Employee</h2>
+      <p className="mt-0.5 text-sm text-muted">Creates the user account too.</p>
+      <form onSubmit={submit} className="mt-4 space-y-4">
+        <label className="block">
+          <span className={labelClass}>Full name</span>
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className={fieldClass} />
+        </label>
+        <label className="block">
+          <span className={labelClass}>Email</span>
           <input
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-            placeholder="Employee ID (e.g. EMP-006)"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            required
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@studio.com"
+            className={fieldClass}
           />
+        </label>
+        <label className="block">
+          <span className={labelClass}>Temporary password</span>
           <input
-            value={designation}
-            onChange={(e) => setDesignation(e.target.value)}
-            placeholder="Designation"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            required
+            type="password"
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Minimum 6 characters"
+            className={fieldClass}
           />
+        </label>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={labelClass}>Employee ID</span>
+            <input
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
+              placeholder="EMP-006"
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Designation</span>
+            <input
+              value={designation}
+              onChange={(e) => setDesignation(e.target.value)}
+              placeholder="Designation"
+              className={fieldClass}
+            />
+          </label>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <select
-            value={departmentId}
-            onChange={(e) => setDepartmentId(e.target.value === '' ? '' : Number(e.target.value))}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          >
-            <option value="">No department</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          >
-            {ROLE_ORDER.filter((r) => r === 'admin' || r === 'project_lead' || r === 'employee' || r === 'intern').map(
-              (r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={labelClass}>Department</span>
+            <select
+              value={departmentId}
+              onChange={(e) => setDepartmentId(e.target.value === '' ? '' : Number(e.target.value))}
+              className={fieldClass}
+            >
+              <option value="">No department</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
                 </option>
-              ),
-            )}
-          </select>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Role</span>
+            <select value={role} onChange={(e) => setRole(e.target.value as UserRole)} className={fieldClass}>
+              {ROLE_ORDER.filter((r) => r === 'admin' || r === 'project_lead' || r === 'employee' || r === 'intern').map(
+                (r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
         </div>
         {error?.response?.data?.detail && (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
             {error.response.data.detail}
           </div>
         )}
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-          >
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" onClick={onClose} className={modalBtnClass}>
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
-          >
-            {pending ? 'Creating…' : 'Create'}
+          <button type="submit" disabled={pending} className={modalPrimaryBtnClass}>
+            {pending ? 'Creating…' : 'Create Employee'}
           </button>
         </div>
       </form>

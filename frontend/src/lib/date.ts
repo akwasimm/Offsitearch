@@ -1,4 +1,37 @@
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Formats an ISO date (date-only or datetime) as "14 Aug 2026". Returns '—' for empty/invalid input. */
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return '—';
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** Formats a leave date range: single day, "14–16 Aug 2026", or "14 Aug – 16 Sep 2026". */
+export function formatDateRange(from: string, to: string): string {
+  const f = new Date(`${from.slice(0, 10)}T00:00:00`);
+  const e = new Date(`${to.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(f.getTime()) || Number.isNaN(e.getTime())) return formatDate(from);
+  if (from === to) return formatDate(from);
+  if (f.getFullYear() === e.getFullYear()) {
+    if (f.getMonth() === e.getMonth()) {
+      return `${f.getDate()}–${e.getDate()} ${MONTHS_SHORT[f.getMonth()]} ${f.getFullYear()}`;
+    }
+    return `${f.getDate()} ${MONTHS_SHORT[f.getMonth()]} – ${e.getDate()} ${MONTHS_SHORT[e.getMonth()]} ${f.getFullYear()}`;
+  }
+  return `${formatDate(from)} – ${formatDate(to)}`;
+}
+
+/** Formats a backend day count as "1 day", "2 days", or "0.5 day". */
+export function formatDayCount(totalDays: string | number | null | undefined): string {
+  if (totalDays === null || totalDays === undefined || totalDays === '') return '—';
+  const n = Number(totalDays);
+  if (!Number.isFinite(n)) return '—';
+  const text = String(Math.round(n * 100) / 100);
+  return `${text} ${n === 1 ? 'day' : 'days'}`;
+}
 
 export interface CalendarCell {
   date: Date;
@@ -38,6 +71,22 @@ export function monthLabel(year: number, month: number): string {
     month: 'long',
     year: 'numeric',
   });
+}
+
+/** Formats a minute count as a human-readable duration: 8h 42m / 45m / 0m. */
+export function formatMinutesDuration(totalMinutes: number): string {
+  if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return '0m';
+  if (totalMinutes < 60) return `${Math.round(totalMinutes)}m`;
+  const rounded = Math.round(totalMinutes);
+  return `${Math.floor(rounded / 60)}h ${rounded % 60}m`;
+}
+
+/** Formats decimal hours from the backend as a duration. Returns '' for null/undefined. */
+export function formatDuration(hours: string | number | null | undefined): string {
+  if (hours === null || hours === undefined || hours === '') return '';
+  const h = Number(hours);
+  if (!Number.isFinite(h)) return '';
+  return formatMinutesDuration(Math.round(h * 60));
 }
 
 export { WEEKDAYS };

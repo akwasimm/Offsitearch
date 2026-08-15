@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertCircle,
   Banknote,
   CalendarClock,
   FileText,
-  Loader2,
   Pencil,
+  RefreshCw,
   Trash2,
   Upload,
   UserRound,
@@ -23,13 +24,45 @@ import {
   updateEmployee,
   uploadEmployeeDocument,
 } from '../../api/employees';
-import { ROLE_LABELS } from '../../lib/constants';
+import {
+  ATTENDANCE_STATUS_META,
+  ATTENDANCE_STATUS_OPTIONS,
+  ROLE_LABELS,
+  employmentTypeLabel,
+} from '../../lib/constants';
+import { formatDate, formatDuration } from '../../lib/date';
 import type { EmployeeProfile } from '../../lib/types';
 import { EmployeeTabs } from './components/EmployeeTabs';
 
 type Section = 'overview' | 'salary' | 'documents';
 
 const DOC_TYPES = ['offer_letter', 'resume', 'id_proof', 'education', 'appraisal', 'other'];
+
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
+const secondaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+const dangerBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:cursor-not-allowed disabled:opacity-60';
+const smallBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+const labelClass = 'mb-1 block text-xs font-medium text-muted';
+
+function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
+}
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
 
 export default function EmployeeProfilePage() {
   const { id } = useParams();
@@ -75,83 +108,123 @@ export default function EmployeeProfilePage() {
 
   if (profile.isPending) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+      <div className="space-y-6">
+        <header className="flex items-center gap-4">
+          <Skeleton className="h-14 w-14 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-56" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+        </header>
+        <Skeleton className="h-10 w-full" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-72 w-full" />
+          </div>
+          <div className="space-y-6">
+            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!p) {
-    return <p className="py-20 text-center text-text-secondary">Employee not found.</p>;
+    return (
+      <div className="flex flex-col items-center gap-3 py-20 text-center">
+        <AlertCircle className="h-8 w-8 text-danger" />
+        <p className="text-sm font-medium text-ink">Couldn't load this employee.</p>
+        <button onClick={() => profile.refetch()} className={smallBtnClass}>
+          <RefreshCw className="h-3.5 w-3.5" />
+          Retry
+        </button>
+      </div>
+    );
   }
+
+  const sectionTabs: { key: Section; label: string; icon: typeof FileText }[] = [
+    { key: 'overview', label: 'Overview', icon: UserRound },
+    { key: 'salary', label: 'Salary', icon: Banknote },
+    { key: 'documents', label: 'Documents', icon: FileText },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <UserRound className="h-6 w-6" />
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-navy/5 text-lg font-semibold text-navy">
+              {initials(p.name)}
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-[28px] font-semibold tracking-tight text-ink">{p.name}</h1>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${p.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+                  {p.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-muted">
+                {p.employee_id ?? '—'} · {p.designation ?? '—'} · {ROLE_LABELS[p.role]}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text">{p.name}</h1>
-            <p className="text-sm text-text-secondary">
-              {p.employee_id ?? '—'} · {p.designation ?? '—'} · {ROLE_LABELS[p.role]}
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <button onClick={() => setEditing(!editing)} className={secondaryBtnClass}>
+                <Pencil className="h-4 w-4" />
+                {editing ? 'Done' : 'Edit'}
+              </button>
+            )}
+            {isSuperAdmin && (
+              <button
+                onClick={() => deactivateMutation.mutate(p.id)}
+                disabled={deactivateMutation.isPending}
+                className={dangerBtnClass}
+              >
+                <Trash2 className="h-4 w-4" />
+                {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
+              </button>
+            )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          {isAdmin && (
-            <button
-              onClick={() => setEditing(!editing)}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-card px-3 py-1.5 text-sm font-medium text-text-secondary transition hover:bg-gray-50 hover:text-text"
-            >
-              <Pencil className="h-4 w-4" />
-              {editing ? 'Done' : 'Edit'}
-            </button>
-          )}
-          {isSuperAdmin && (
-            <button
-              onClick={() => deactivateMutation.mutate(p.id)}
-              disabled={deactivateMutation.isPending}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-card px-3 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
-            >
-              <Trash2 className="h-4 w-4" />
-              Deactivate
-            </button>
-          )}
-          <EmployeeTabs />
-        </div>
-      </div>
+        <EmployeeTabs />
+      </header>
 
-      <div className="flex gap-2 border-b border-gray-200">
-        {(
-          [
-            ['overview', 'Overview'],
-            ['salary', 'Salary'],
-            ['documents', 'Documents'],
-          ] as [Section, string][]
-        )
-          .filter(([key]) => key !== 'salary' || isAdmin)
-          .map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setSection(key)}
-              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
-                section === key
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-secondary hover:text-text'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-      </div>
+      <nav aria-label="Employee details" className="flex flex-wrap items-center gap-1 border-b border-border">
+        {sectionTabs
+          .filter((tab) => tab.key !== 'salary' || isAdmin)
+          .map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setSection(tab.key)}
+                className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition ${
+                  section === tab.key
+                    ? 'border-orange text-ink'
+                    : 'border-transparent text-muted hover:border-border hover:text-ink'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {tab.label}
+              </button>
+            );
+          })}
+      </nav>
 
       {section === 'overview' && (
         <Overview
           profile={p}
           editing={editing}
           attendance={attendance.data}
+          attendancePending={attendance.isPending}
           onSaved={() => {
             setEditing(false);
             queryClient.invalidateQueries({ queryKey: ['employees', userId] });
@@ -160,7 +233,14 @@ export default function EmployeeProfilePage() {
       )}
       {section === 'salary' && isAdmin && <SalarySection userId={userId} salary={salary.data} />}
       {section === 'documents' && (
-        <DocumentsSection userId={userId} documents={documents.data ?? []} isAdmin={isAdmin} />
+        <DocumentsSection
+          userId={userId}
+          documents={documents.data ?? []}
+          isAdmin={isAdmin}
+          pending={documents.isPending}
+          error={documents.isError}
+          onRetry={() => documents.refetch()}
+        />
       )}
     </div>
   );
@@ -168,9 +248,9 @@ export default function EmployeeProfilePage() {
 
 function Row({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="rounded-lg bg-gray-50 px-4 py-2.5">
-      <dt className="text-xs font-medium uppercase tracking-wide text-text-secondary">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium text-text">{value || '—'}</dd>
+    <div className="rounded-md bg-surfaceWarm px-4 py-3">
+      <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-ink">{value || '—'}</dd>
     </div>
   );
 }
@@ -179,11 +259,13 @@ function Overview({
   profile,
   editing,
   attendance,
+  attendancePending,
   onSaved,
 }: {
   profile: EmployeeProfile;
   editing: boolean;
   attendance: { totals: Record<string, number>; total_hours: string; days_worked: number } | undefined;
+  attendancePending: boolean;
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -212,130 +294,172 @@ function Overview({
       onSaved();
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
-      setError(err.response?.data?.detail ?? 'Failed to save');
+      setError(err.response?.data?.detail ?? 'Failed to save changes. Please try again.');
     },
   });
+
+  const summaryOrder = ATTENDANCE_STATUS_OPTIONS;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
-        <div className="rounded-xl border border-gray-200 bg-card p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-text">Professional</h2>
+        <section className="rounded-lg border border-border bg-surface shadow-card">
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="text-sm font-semibold text-ink">Professional</h2>
+            <p className="mt-0.5 text-xs text-muted">Role and position at the studio.</p>
           </div>
-          <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
             <Row label="Department" value={profile.department} />
             <Row label="Designation" value={profile.designation} />
-            <Row label="Employment type" value={profile.employment_type} />
-            <Row label="Date of joining" value={profile.date_of_joining} />
+            <Row label="Employment type" value={employmentTypeLabel(profile.employment_type)} />
+            <Row label="Date of joining" value={profile.date_of_joining ? formatDate(profile.date_of_joining) : null} />
             <Row label="Reports to" value={profile.reports_to_name} />
             <Row label="Email" value={profile.email} />
           </dl>
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-gray-200 bg-card p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-text">Personal & Contact</h2>
+        <section className="rounded-lg border border-border bg-surface shadow-card">
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="text-sm font-semibold text-ink">Personal & Contact</h2>
+            <p className="mt-0.5 text-xs text-muted">Contact details and emergency information.</p>
+          </div>
           {editing ? (
             <form
-              className="mt-4 space-y-3"
+              className="space-y-4 p-5"
               onSubmit={(e) => {
                 e.preventDefault();
                 setError(null);
                 mutation.mutate(form);
               }}
             >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="Phone"
-                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                />
-                <input
-                  value={form.emergency_contact_name}
-                  onChange={(e) => setForm({ ...form, emergency_contact_name: e.target.value })}
-                  placeholder="Emergency contact name"
-                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                />
-                <input
-                  value={form.emergency_contact_phone}
-                  onChange={(e) => setForm({ ...form, emergency_contact_phone: e.target.value })}
-                  placeholder="Emergency contact phone"
-                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                />
-                <input
-                  value={form.skills}
-                  onChange={(e) => setForm({ ...form, skills: e.target.value })}
-                  placeholder="Skills (comma separated)"
-                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className={labelClass}>Phone</span>
+                  <input
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    placeholder="Phone"
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block">
+                  <span className={labelClass}>Emergency contact</span>
+                  <input
+                    value={form.emergency_contact_name}
+                    onChange={(e) => setForm({ ...form, emergency_contact_name: e.target.value })}
+                    placeholder="Emergency contact name"
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block">
+                  <span className={labelClass}>Emergency phone</span>
+                  <input
+                    value={form.emergency_contact_phone}
+                    onChange={(e) => setForm({ ...form, emergency_contact_phone: e.target.value })}
+                    placeholder="Emergency contact phone"
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block">
+                  <span className={labelClass}>Skills</span>
+                  <input
+                    value={form.skills}
+                    onChange={(e) => setForm({ ...form, skills: e.target.value })}
+                    placeholder="Skills (comma separated)"
+                    className={inputClass}
+                  />
+                </label>
               </div>
-              <textarea
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                rows={2}
-                placeholder="Address"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-              />
+              <label className="block">
+                <span className={labelClass}>Address</span>
+                <textarea
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  rows={2}
+                  placeholder="Address"
+                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </label>
               {error && (
-                <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+                <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+                  {error}
+                </div>
               )}
-              <button
-                type="submit"
-                disabled={mutation.isPending}
-                className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
-              >
+              <button type="submit" disabled={mutation.isPending} className={primaryBtnClass}>
                 {mutation.isPending ? 'Saving…' : 'Save changes'}
               </button>
             </form>
           ) : (
-            <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
               <Row label="Phone" value={profile.phone} />
-              <Row label="Date of birth" value={profile.date_of_birth} />
+              <Row label="Date of birth" value={profile.date_of_birth ? formatDate(profile.date_of_birth) : null} />
               <Row label="Gender" value={profile.gender} />
               <Row label="Blood group" value={profile.blood_group} />
               <Row label="Emergency contact" value={profile.emergency_contact_name} />
               <Row label="Emergency phone" value={profile.emergency_contact_phone} />
-              <Row label="Skills" value={(profile.skills ?? []).join(', ')} />
+              <Row label="Skills" value={(profile.skills ?? []).join(', ') || null} />
               <div className="sm:col-span-2">
                 <Row label="Address" value={profile.address} />
               </div>
             </dl>
           )}
-        </div>
+        </section>
       </div>
 
       <div className="space-y-6">
-        <div className="rounded-xl border border-gray-200 bg-card p-6 shadow-sm">
-          <div className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5 text-primary" />
-            <h2 className="text-base font-semibold text-text">This month</h2>
+        <section className="rounded-lg border border-border bg-surface shadow-card">
+          <div className="flex items-center gap-2 border-b border-border px-5 py-4">
+            <CalendarClock className="h-4 w-4 text-orange" />
+            <h2 className="text-sm font-semibold text-ink">This month</h2>
           </div>
-          {!attendance ? (
-            <p className="mt-3 text-sm text-text-secondary">No attendance data yet.</p>
+          {attendancePending ? (
+            <div className="space-y-3 p-5">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          ) : !attendance ? (
+            <p className="p-5 text-sm text-muted">No attendance data yet.</p>
           ) : (
-            <div className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-text-secondary">Days worked</span>
-                <span className="font-semibold text-text">{attendance.days_worked ?? 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-text-secondary">Total hours</span>
-                <span className="font-semibold text-text">{attendance.total_hours ?? '0'} h</span>
-              </div>
-              <div className="my-2 border-t border-gray-100" />
-              {Object.entries(attendance.totals ?? {}).map(([key, count]) => (
-                <div key={key} className="flex justify-between">
-                  <span className="capitalize text-text-secondary">{key.replace('_', ' ')}</span>
-                  <span className="font-semibold text-text">{count}</span>
+            <div className="p-5">
+              <dl className="space-y-2 text-sm">
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted">Days worked</dt>
+                  <dd className="font-semibold tabular-nums text-ink">{attendance.days_worked ?? 0}</dd>
                 </div>
-              ))}
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted">Total hours</dt>
+                  <dd className="font-semibold tabular-nums text-ink">
+                    {formatDuration(attendance.total_hours) || '0h'}
+                  </dd>
+                </div>
+              </dl>
+              <div className="my-3 border-t border-border" />
+              <div className="space-y-1">
+                {summaryOrder.map((status) => {
+                  const meta = ATTENDANCE_STATUS_META[status];
+                  const count = attendance.totals?.[status] ?? 0;
+                  const Icon = meta.icon;
+                  return (
+                    <div
+                      key={status}
+                      className="flex items-center gap-3 rounded-md px-3 py-2 transition hover:bg-surfaceWarm"
+                    >
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${meta.cell}`}>
+                        <Icon className={`h-4 w-4 ${meta.iconColor}`} />
+                      </span>
+                      <span className="flex-1 text-sm text-ink">{meta.label}</span>
+                      <span className="text-lg font-semibold tabular-nums text-ink">{count}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-gray-200 bg-card p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-text">Status</h2>
+        <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
+          <h2 className="text-sm font-semibold text-ink">Status</h2>
           <p className="mt-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -348,7 +472,10 @@ function Overview({
               {profile.is_active ? 'Active' : 'Inactive'}
             </span>
           </p>
-        </div>
+          {profile.date_of_joining && (
+            <p className="mt-3 text-xs text-muted">Joined {formatDate(profile.date_of_joining)}</p>
+          )}
+        </section>
       </div>
     </div>
   );
@@ -388,7 +515,7 @@ function SalarySection({
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees', userId, 'salary'] }),
     onError: (err: { response?: { data?: { detail?: string } } }) => {
-      setError(err.response?.data?.detail ?? 'Failed to save salary');
+      setError(err.response?.data?.detail ?? 'Failed to save salary. Please try again.');
     },
   });
 
@@ -399,108 +526,131 @@ function SalarySection({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="rounded-xl border border-gray-200 bg-card p-6 shadow-sm lg:col-span-2">
-        <div className="flex items-center gap-2">
-          <Banknote className="h-5 w-5 text-primary" />
-          <h2 className="text-base font-semibold text-text">Salary Components</h2>
+      <section className="rounded-lg border border-border bg-surface shadow-card lg:col-span-2">
+        <div className="flex items-center gap-2 border-b border-border px-5 py-4">
+          <Banknote className="h-4 w-4 text-orange" />
+          <h2 className="text-sm font-semibold text-ink">Salary Components</h2>
         </div>
         <form
-          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             setError(null);
             mutation.mutate(form);
           }}
         >
-          <input
-            value={form.ctc_annual}
-            onChange={(e) => setForm({ ...form, ctc_annual: e.target.value })}
-            placeholder="Annual CTC"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={form.basic}
-            onChange={(e) => setForm({ ...form, basic: e.target.value })}
-            placeholder="Basic / month"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={form.hra}
-            onChange={(e) => setForm({ ...form, hra: e.target.value })}
-            placeholder="HRA / month"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={form.special_allowance}
-            onChange={(e) => setForm({ ...form, special_allowance: e.target.value })}
-            placeholder="Special allowance"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={form.pf_deduction}
-            onChange={(e) => setForm({ ...form, pf_deduction: e.target.value })}
-            placeholder="PF deduction"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={form.bank_name}
-            onChange={(e) => setForm({ ...form, bank_name: e.target.value })}
-            placeholder="Bank name"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={form.account_number}
-            onChange={(e) => setForm({ ...form, account_number: e.target.value })}
-            placeholder="Account number"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={form.ifsc_code}
-            onChange={(e) => setForm({ ...form, ifsc_code: e.target.value })}
-            placeholder="IFSC code"
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
+          <label className="block">
+            <span className={labelClass}>Annual CTC</span>
+            <input
+              value={form.ctc_annual}
+              onChange={(e) => setForm({ ...form, ctc_annual: e.target.value })}
+              placeholder="Annual CTC"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Basic / month</span>
+            <input
+              value={form.basic}
+              onChange={(e) => setForm({ ...form, basic: e.target.value })}
+              placeholder="Basic / month"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>HRA / month</span>
+            <input
+              value={form.hra}
+              onChange={(e) => setForm({ ...form, hra: e.target.value })}
+              placeholder="HRA / month"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Special allowance</span>
+            <input
+              value={form.special_allowance}
+              onChange={(e) => setForm({ ...form, special_allowance: e.target.value })}
+              placeholder="Special allowance"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>PF deduction</span>
+            <input
+              value={form.pf_deduction}
+              onChange={(e) => setForm({ ...form, pf_deduction: e.target.value })}
+              placeholder="PF deduction"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Bank name</span>
+            <input
+              value={form.bank_name}
+              onChange={(e) => setForm({ ...form, bank_name: e.target.value })}
+              placeholder="Bank name"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Account number</span>
+            <input
+              value={form.account_number}
+              onChange={(e) => setForm({ ...form, account_number: e.target.value })}
+              placeholder="Account number"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>IFSC code</span>
+            <input
+              value={form.ifsc_code}
+              onChange={(e) => setForm({ ...form, ifsc_code: e.target.value })}
+              placeholder="IFSC code"
+              className={inputClass}
+            />
+          </label>
           {error && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 sm:col-span-2">
+            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger sm:col-span-2">
               {error}
             </div>
           )}
           <div className="sm:col-span-2">
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
-            >
+            <button type="submit" disabled={mutation.isPending} className={primaryBtnClass}>
               {mutation.isPending ? 'Saving…' : 'Save salary'}
             </button>
           </div>
         </form>
-      </div>
-      <div className="rounded-xl border border-gray-200 bg-card p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-text">Current package</h2>
-        <p className="mt-4 text-3xl font-bold text-text">{salary ? fmt(salary.ctc_annual) : '—'}</p>
-        <p className="text-sm text-text-secondary">INR / annum</p>
+      </section>
+
+      <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
+        <h2 className="text-sm font-semibold text-ink">Current package</h2>
+        <p className="mt-3 text-3xl font-semibold tracking-tight text-ink">
+          {salary ? fmt(salary.ctc_annual) : '—'}
+        </p>
+        <p className="text-sm text-muted">INR / annum</p>
         <dl className="mt-6 space-y-2 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-text-secondary">Basic</dt>
-            <dd className="font-medium text-text">{salary ? fmt(salary.basic) : '—'}</dd>
+          <div className="flex items-center justify-between">
+            <dt className="text-muted">Basic</dt>
+            <dd className="font-medium tabular-nums text-ink">{salary ? fmt(salary.basic) : '—'}</dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-text-secondary">HRA</dt>
-            <dd className="font-medium text-text">{salary ? fmt(salary.hra) : '—'}</dd>
+          <div className="flex items-center justify-between">
+            <dt className="text-muted">HRA</dt>
+            <dd className="font-medium tabular-nums text-ink">{salary ? fmt(salary.hra) : '—'}</dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-text-secondary">Special</dt>
-            <dd className="font-medium text-text">
+          <div className="flex items-center justify-between">
+            <dt className="text-muted">Special</dt>
+            <dd className="font-medium tabular-nums text-ink">
               {salary ? fmt(salary.special_allowance) : '—'}
             </dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-text-secondary">PF deduction</dt>
-            <dd className="font-medium text-text">{salary ? fmt(salary.pf_deduction) : '—'}</dd>
+          <div className="flex items-center justify-between">
+            <dt className="text-muted">PF deduction</dt>
+            <dd className="font-medium tabular-nums text-ink">{salary ? fmt(salary.pf_deduction) : '—'}</dd>
           </div>
         </dl>
-      </div>
+      </section>
     </div>
   );
 }
@@ -509,109 +659,156 @@ function DocumentsSection({
   userId,
   documents,
   isAdmin,
+  pending,
+  error,
+  onRetry,
 }: {
   userId: number;
   documents: { id: number; doc_type: string; file_name: string; uploaded_at: string }[];
   isAdmin: boolean;
+  pending: boolean;
+  error: boolean;
+  onRetry: () => void;
 }) {
   const queryClient = useQueryClient();
   const [docType, setDocType] = useState(DOC_TYPES[0]);
   const [file, setFile] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const upload = useMutation({
     mutationFn: () => uploadEmployeeDocument(userId, file as File, docType),
     onSuccess: () => {
       setFile(null);
+      setUploadError(null);
       queryClient.invalidateQueries({ queryKey: ['employees', userId, 'documents'] });
     },
+    onError: () => setUploadError("Couldn't upload the document. Please try again."),
   });
 
   return (
     <div className="space-y-6">
       {isAdmin && (
-        <div className="rounded-xl border border-gray-200 bg-card p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-text">
-            <Upload className="h-5 w-5 text-primary" />
+        <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Upload className="h-4 w-4 text-orange" />
             Upload document
           </h2>
           <div className="mt-4 flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-text-secondary">Type</span>
+              <span className={labelClass}>Type</span>
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value)}
-                className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={inputClass}
               >
                 {DOC_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {type.replace('_', ' ')}
+                    {type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
                   </option>
                 ))}
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-text-secondary">File</span>
+              <span className={labelClass}>File</span>
               <input
                 type="file"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white"
+                className="h-10 text-sm text-muted file:mr-3 file:h-10 file:rounded-md file:border-0 file:bg-navy file:px-3 file:text-xs file:font-semibold file:text-white"
               />
             </label>
             <button
               onClick={() => file && upload.mutate()}
               disabled={!file || upload.isPending}
-              className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+              className={primaryBtnClass}
             >
               {upload.isPending ? 'Uploading…' : 'Upload'}
             </button>
           </div>
-        </div>
+          {uploadError && (
+            <div className="mt-3 rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+              {uploadError}
+            </div>
+          )}
+        </section>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-card shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-text-secondary">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Document</th>
-              <th className="px-4 py-3 font-semibold">Type</th>
-              <th className="px-4 py-3 font-semibold">Uploaded</th>
-              <th className="px-4 py-3 font-semibold">Download</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {documents.length === 0 ? (
+      <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="text-sm font-semibold text-ink">Documents</h2>
+          <p className="mt-0.5 text-xs text-muted">Employment and personal records.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-text-secondary">
-                  No documents uploaded yet.
-                </td>
+                <th className="px-4 py-3">Document</th>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Uploaded</th>
+                <th className="px-4 py-3">Download</th>
               </tr>
-            ) : (
-              documents.map((doc) => (
-                <tr key={doc.id} className="transition hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <span className="flex items-center gap-2 font-medium text-text">
-                      <FileText className="h-4 w-4 text-text-secondary" />
-                      {doc.file_name}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-text-secondary">{doc.doc_type}</td>
-                  <td className="px-4 py-3 text-text-secondary">
-                    {new Date(doc.uploaded_at).toLocaleDateString('en-IN')}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => downloadEmployeeDocument(userId, doc.id)}
-                      className="text-sm font-medium text-primary hover:underline"
-                    >
-                      Download
-                    </button>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {pending ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8">
+                    <div className="space-y-3">
+                      {Array.from({ length: 3 }).map((_, i) => (
+                        <Skeleton key={i} className="h-5 w-full" />
+                      ))}
+                    </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : error ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-12">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                      <AlertCircle className="h-6 w-6 text-danger" />
+                      <p className="text-sm font-medium text-ink">Couldn't load documents.</p>
+                      <button onClick={onRetry} className={smallBtnClass}>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Retry
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : documents.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-12 text-center">
+                    <FileText className="mx-auto h-8 w-8 text-border" />
+                    <p className="mt-2 text-sm font-medium text-ink">No documents uploaded yet.</p>
+                    <p className="mt-0.5 text-xs text-muted">Uploaded documents will appear here.</p>
+                  </td>
+                </tr>
+              ) : (
+                documents.map((doc) => (
+                  <tr key={doc.id} className="transition hover:bg-surfaceWarm">
+                    <td className="px-4 py-3">
+                      <span className="flex items-center gap-2 font-medium text-ink">
+                        <FileText className="h-4 w-4 shrink-0 text-muted" />
+                        <span className="truncate">{doc.file_name}</span>
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy">
+                        {doc.doc_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted">{formatDate(doc.uploaded_at)}</td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => downloadEmployeeDocument(userId, doc.id)}
+                        className="text-sm font-medium text-navy underline-offset-2 hover:underline"
+                      >
+                        Download
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

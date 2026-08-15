@@ -17,6 +17,8 @@ import type {
   UserRole,
   VendorCategory,
 } from './types';
+import type { LucideIcon } from 'lucide-react';
+import { CheckCircle2, Clock, Home, MinusCircle, Palmtree, XCircle } from 'lucide-react';
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: 'Super Admin',
@@ -36,11 +38,25 @@ export const ROLE_ORDER: UserRole[] = [
   'client',
 ];
 
-export function roleRank(role: UserRole): number {
-  return ROLE_ORDER.indexOf(role);
+const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
+  FULL_TIME: 'Full Time',
+  PART_TIME: 'Part Time',
+  CONTRACT: 'Contract',
+  INTERNSHIP: 'Internship',
+};
+
+/** Formats an employment type (e.g. "FULL_TIME") as "Full Time". */
+export function employmentTypeLabel(type: string | null | undefined): string {
+  if (!type) return '—';
+  return (
+    EMPLOYMENT_TYPE_LABELS[type] ??
+    type.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+  );
 }
 
-/** True when the user's role is equal or higher than the required role. */
+export function roleRank(role: UserRole): number {
+  return ROLE_ORDER.indexOf(role);
+}/** True when the user's role is equal or higher than the required role. */
 export function canAccess(userRole: UserRole | undefined, required: UserRole): boolean {
   if (!userRole) return false;
   return roleRank(userRole) <= roleRank(required);
@@ -53,13 +69,74 @@ interface StatusMeta {
   badge: string;
 }
 
-export const ATTENDANCE_STATUS_META: Record<AttendanceStatus, StatusMeta> = {
-  present: { label: 'Present', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  late: { label: 'Late', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
-  half_day: { label: 'Half Day', dot: 'bg-orange-500', cell: 'bg-orange-50', badge: 'bg-orange-100 text-orange-700' },
-  absent: { label: 'Absent', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
-  work_from_home: { label: 'Work From Home', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  on_leave: { label: 'On Leave', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
+interface AttendanceStatusMeta extends StatusMeta {
+  onDark: string;
+  iconColor: string;
+  icon: LucideIcon;
+  short: string;
+}
+
+export const ATTENDANCE_STATUS_META: Record<AttendanceStatus, AttendanceStatusMeta> = {
+  present: {
+    label: 'Present',
+    short: 'Present',
+    dot: 'bg-emerald-500',
+    cell: 'bg-emerald-50',
+    badge: 'bg-emerald-100 text-emerald-700',
+    onDark: 'text-emerald-300',
+    iconColor: 'text-emerald-700',
+    icon: CheckCircle2,
+  },
+  late: {
+    label: 'Late',
+    short: 'Late',
+    dot: 'bg-orange-500',
+    cell: 'bg-orange-50',
+    badge: 'bg-orange-100 text-orange-700',
+    onDark: 'text-orange-300',
+    iconColor: 'text-orange-700',
+    icon: Clock,
+  },
+  half_day: {
+    label: 'Half Day',
+    short: 'Half Day',
+    dot: 'bg-purple-500',
+    cell: 'bg-purple-50',
+    badge: 'bg-purple-100 text-purple-700',
+    onDark: 'text-purple-300',
+    iconColor: 'text-purple-700',
+    icon: MinusCircle,
+  },
+  work_from_home: {
+    label: 'Work From Home',
+    short: 'WFH',
+    dot: 'bg-blue-500',
+    cell: 'bg-blue-50',
+    badge: 'bg-blue-100 text-blue-700',
+    onDark: 'text-blue-300',
+    iconColor: 'text-blue-700',
+    icon: Home,
+  },
+  absent: {
+    label: 'Absent',
+    short: 'Absent',
+    dot: 'bg-red-500',
+    cell: 'bg-red-50',
+    badge: 'bg-red-100 text-red-700',
+    onDark: 'text-red-300',
+    iconColor: 'text-red-700',
+    icon: XCircle,
+  },
+  on_leave: {
+    label: 'On Leave',
+    short: 'On Leave',
+    dot: 'bg-violet-500',
+    cell: 'bg-violet-50',
+    badge: 'bg-violet-100 text-violet-700',
+    onDark: 'text-violet-300',
+    iconColor: 'text-violet-700',
+    icon: Palmtree,
+  },
 };
 
 export const ATTENDANCE_STATUS_OPTIONS: AttendanceStatus[] = [
@@ -135,9 +212,9 @@ export const PROJECT_STATUS_META: Record<ProjectStatus, StatusMeta> = {
   concept: { label: 'Concept', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
   design: { label: 'Design', dot: 'bg-indigo-500', cell: 'bg-indigo-50', badge: 'bg-indigo-100 text-indigo-700' },
   under_review: { label: 'Under Review', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
-  in_construction: { label: 'In Construction', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
+  in_construction: { label: 'In Construction', dot: 'bg-orange-500', cell: 'bg-orange-50', badge: 'bg-orange-100 text-orange-700' },
   completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  on_hold: { label: 'On Hold', dot: 'bg-orange-500', cell: 'bg-orange-50', badge: 'bg-orange-100 text-orange-700' },
+  on_hold: { label: 'On Hold', dot: 'bg-orange-400', cell: 'bg-orange-50', badge: 'bg-orange-50 text-orange-600' },
   cancelled: { label: 'Cancelled', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
 };
 
@@ -167,6 +244,17 @@ export const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
 };
 
 export const CLIENT_TYPE_OPTIONS: ClientType[] = ['individual', 'company', 'developer', 'government'];
+
+export const CLIENT_TYPE_META: Record<ClientType, StatusMeta> = {
+  individual: { label: 'Individual', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  company: { label: 'Company', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  developer: { label: 'Developer', dot: 'bg-indigo-500', cell: 'bg-indigo-50', badge: 'bg-indigo-100 text-indigo-700' },
+  government: { label: 'Government', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
+};
+
+export function clientTypeMeta(type: ClientType) {
+  return CLIENT_TYPE_META[type] ?? CLIENT_TYPE_META.individual;
+}
 
 export const COMMUNICATION_TYPE_LABELS: Record<CommunicationType, string> = {
   call: 'Call',

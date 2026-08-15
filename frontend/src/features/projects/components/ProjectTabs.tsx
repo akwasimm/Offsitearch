@@ -17,10 +17,10 @@ export function ProjectTabs() {
             to={tab.to}
             end={tab.to === '/projects'}
             className={({ isActive }) =>
-              `inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+              `inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                 isActive
-                  ? 'bg-primary text-white'
-                  : 'border border-gray-200 bg-card text-text-secondary hover:bg-gray-50 hover:text-text'
+                  ? 'border-navy bg-navy text-white'
+                  : 'border-border bg-surface text-muted hover:bg-surfaceWarm hover:text-ink'
               }`
             }
           >

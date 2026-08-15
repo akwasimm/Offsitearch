@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertCircle,
   ChevronRight,
   Copy,
   Download,
@@ -7,7 +8,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
-  Loader2,
+  RefreshCw,
   Search,
   Share2,
   Trash2,
@@ -30,6 +31,24 @@ import {
 import { canAccess, formatFileSize } from '../../lib/constants';
 import { useAuthStore } from '../../store/authStore';
 import type { FolderNode } from '../../lib/types';
+
+const inputClass =
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+const iconBtnClass =
+  'rounded-md p-2 text-muted transition hover:bg-surfaceWarm hover:text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+const iconBtnDangerClass =
+  'rounded-md p-2 text-muted transition hover:bg-dangerSoft hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40';
+const fieldClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+const labelClass = 'mb-1 block text-xs font-medium text-muted';
+
+function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
+}
 
 export default function DocumentsPage() {
   const queryClient = useQueryClient();
@@ -93,42 +112,44 @@ export default function DocumentsPage() {
   }
 
   const activeFolder = folderId === null ? null : findFolder(tree.data ?? [], folderId);
+  const total = docs.data?.total ?? 0;
+  const filtersActive = Boolean(search || projectId !== '');
+
+  function clearFilters() {
+    setSearch('');
+    setProjectId('');
+    setFolderId(null);
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Documents</h1>
-          <p className="mt-1 text-sm text-text-secondary">
+          <h1 className="text-[28px] font-semibold tracking-tight text-ink">Documents</h1>
+          <p className="mt-1 text-sm text-muted">
             Versioned file store — folders, tags, and client share links.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowFolder(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-card px-3 py-2 text-sm font-medium text-text transition hover:bg-gray-50"
-          >
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={() => setShowFolder(true)} className={secondaryBtnClass}>
             <FolderPlus className="h-4 w-4" />
             New folder
           </button>
-          <button
-            onClick={() => setShowUpload(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark"
-          >
+          <button onClick={() => setShowUpload(true)} className={primaryBtnClass}>
             <Upload className="h-4 w-4" />
             Upload
           </button>
         </div>
-      </div>
+      </header>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, tag…"
-            className="w-72 rounded-lg border border-gray-200 bg-card py-2 pl-9 pr-3 text-sm text-text focus:border-primary focus:outline-none"
+            className={`${inputClass} w-72 pl-9`}
           />
         </label>
         <select
@@ -137,7 +158,7 @@ export default function DocumentsPage() {
             setProjectId(e.target.value === '' ? '' : Number(e.target.value));
             setFolderId(null);
           }}
-          className="rounded-lg border border-gray-200 bg-card px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
+          className={inputClass}
         >
           <option value="">All projects</option>
           {projects.data?.items.map((p) => (
@@ -146,14 +167,25 @@ export default function DocumentsPage() {
             </option>
           ))}
         </select>
+        {filtersActive && (
+          <button onClick={clearFilters} className={secondaryBtnClass}>
+            <X className="h-4 w-4" />
+            Clear filters
+          </button>
+        )}
+        {!docs.isPending && docs.data && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink">
+            {total} {total === 1 ? 'document' : 'documents'}
+          </span>
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-        <aside className="rounded-xl border border-gray-200 bg-card p-3">
+        <aside className="h-fit rounded-lg border border-border bg-surface p-3 shadow-card">
           <button
             onClick={() => setFolderId(null)}
-            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
-              folderId === null ? 'bg-primary text-white' : 'text-text hover:bg-gray-50'
+            className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+              folderId === null ? 'bg-navy text-white' : 'text-ink hover:bg-surfaceWarm'
             }`}
           >
             <Folder className="h-4 w-4" />
@@ -171,25 +203,42 @@ export default function DocumentsPage() {
 
         <div className="space-y-3">
           {activeFolder && (
-            <p className="flex items-center gap-1 text-sm text-text-secondary">
+            <p className="flex items-center gap-1 text-sm text-muted">
               <Folder className="h-4 w-4" />
               {activeFolder.name}
             </p>
           )}
 
           {docs.isPending ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+            <div className="overflow-hidden rounded-lg border border-border bg-surface">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-14 rounded-none border-b border-border last:border-b-0" />
+              ))}
+            </div>
+          ) : docs.isError ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-16 text-center">
+              <AlertCircle className="h-6 w-6 text-danger" />
+              <p className="text-sm font-medium text-ink">Documents couldn't be loaded.</p>
+              <button onClick={() => docs.refetch()} className={secondaryBtnClass}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </button>
             </div>
           ) : (docs.data?.items ?? []).length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-text-secondary">
-              No documents found. Upload one to get started.
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-16 text-center">
+              <Upload className="h-8 w-8 text-border" />
+              <p className="text-sm font-medium text-ink">No documents found.</p>
+              <p className="text-xs text-muted">Upload one to get started.</p>
+              <button onClick={() => setShowUpload(true)} className={`${primaryBtnClass} mt-3`}>
+                <Upload className="h-4 w-4" />
+                Upload
+              </button>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-gray-200 bg-card">
+            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-text-secondary">
+                  <tr className="border-b border-border bg-paper/60 text-left text-[11px] uppercase tracking-wide text-muted">
                     <th className="px-4 py-3 font-semibold">Name</th>
                     <th className="px-3 py-3 font-semibold">Type</th>
                     <th className="px-3 py-3 font-semibold">Version</th>
@@ -200,61 +249,48 @@ export default function DocumentsPage() {
                 </thead>
                 <tbody>
                   {docs.data?.items.map((doc) => (
-                    <tr key={doc.id} className="border-b border-gray-100">
+                    <tr key={doc.id} className="divide-x-0 border-b border-border last:border-b-0 hover:bg-surfaceWarm">
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => setSelected(doc.id)}
-                          className="flex items-center gap-2 text-left"
-                        >
-                          <FileIcon className="h-4 w-4 shrink-0 text-primary" />
-                          <span className="font-medium text-text hover:text-primary">{doc.name}</span>
+                        <button onClick={() => setSelected(doc.id)} className="flex items-center gap-2 text-left">
+                          <FileIcon className="h-4 w-4 shrink-0 text-navy" />
+                          <span className="font-medium text-ink hover:text-navy">{doc.name}</span>
                         </button>
-                        <p className="mt-0.5 text-xs text-text-secondary">
+                        <p className="mt-0.5 text-xs text-muted">
                           {doc.description ?? formatFileSize(doc.file_size)}
                         </p>
                       </td>
-                      <td className="px-3 py-3 text-text-secondary">
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs uppercase">
+                      <td className="px-3 py-3">
+                        <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium uppercase text-muted">
                           {doc.file_type ?? 'file'}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-text-secondary">v{doc.version}</td>
-                      <td className="px-3 py-3 text-text-secondary">{doc.uploader_name ?? '—'}</td>
+                      <td className="px-3 py-3 text-muted">v{doc.version}</td>
+                      <td className="px-3 py-3 text-muted">{doc.uploader_name ?? '—'}</td>
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap gap-1">
                           {(doc.tags ?? []).slice(0, 2).map((tag) => (
-                            <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-text-secondary">
+                            <span key={tag} className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-muted">
                               {tag}
                             </span>
                           ))}
                           {(doc.tags?.length ?? 0) > 2 && (
-                            <span className="text-xs text-text-secondary">
-                              +{doc.tags!.length - 2}
-                            </span>
+                            <span className="text-xs text-muted">+{doc.tags!.length - 2}</span>
                           )}
                         </div>
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex justify-end gap-1">
-                          <button
-                            onClick={() => downloadDocument(doc.id)}
-                            title="Download"
-                            className="rounded-lg p-2 text-text-secondary transition hover:bg-gray-100 hover:text-primary"
-                          >
+                          <button onClick={() => downloadDocument(doc.id)} title="Download" className={iconBtnClass}>
                             <Download className="h-4 w-4" />
                           </button>
-                          <button
-                            onClick={() => setSelected(doc.id)}
-                            title="Version history"
-                            className="rounded-lg p-2 text-text-secondary transition hover:bg-gray-100 hover:text-primary"
-                          >
+                          <button onClick={() => setSelected(doc.id)} title="Version history" className={iconBtnClass}>
                             <FileText className="h-4 w-4" />
                           </button>
                           {canDelete && (
                             <button
                               onClick={() => deleteMutation.mutate(doc.id)}
                               title="Delete"
-                              className="rounded-lg p-2 text-text-secondary transition hover:bg-red-50 hover:text-red-600"
+                              className={iconBtnDangerClass}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -327,8 +363,8 @@ function FolderBranch({
         <div key={node.id} style={{ paddingLeft: depth * 12 }}>
           <button
             onClick={() => onSelect(node.id)}
-            className={`flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition ${
-              activeId === node.id ? 'bg-primary text-white' : 'text-text hover:bg-gray-50'
+            className={`flex w-full items-center gap-1.5 rounded-md px-3 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+              activeId === node.id ? 'bg-navy text-white' : 'text-ink hover:bg-surfaceWarm'
             }`}
           >
             <Folder className="h-4 w-4 shrink-0" />
@@ -364,11 +400,11 @@ function UploadModal({
   const [tags, setTags] = useState('');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">Upload document</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-semibold tracking-tight text-ink">Upload document</h2>
+          <button onClick={onClose} className={iconBtnClass}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -385,12 +421,12 @@ function UploadModal({
               });
             }
           }}
-          className="mt-4 space-y-3"
+          className="mt-4 space-y-4"
         >
-          <label className="block cursor-pointer rounded-lg border-2 border-dashed border-gray-200 px-4 py-6 text-center transition hover:border-primary/40">
-            <Upload className="mx-auto h-6 w-6 text-text-secondary" />
-            <p className="mt-2 text-sm font-medium text-text">{file ? file.name : 'Choose a file'}</p>
-            <p className="mt-0.5 text-xs text-text-secondary">{file ? formatFileSize(file.size) : 'PDF, DWG, images…'}</p>
+          <label className="block cursor-pointer rounded-lg border-2 border-dashed border-border px-4 py-6 text-center transition hover:border-primary/40">
+            <Upload className="mx-auto h-6 w-6 text-muted" />
+            <p className="mt-2 text-sm font-medium text-ink">{file ? file.name : 'Choose a file'}</p>
+            <p className="mt-0.5 text-xs text-muted">{file ? formatFileSize(file.size) : 'PDF, DWG, images…'}</p>
             <input
               type="file"
               required
@@ -399,52 +435,56 @@ function UploadModal({
             />
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <select
-              value={folder}
-              onChange={(e) => setFolder(e.target.value === '' ? '' : Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-            >
-              <option value="">No folder</option>
-              {folderId !== null && <option value={folderId}>Current folder</option>}
-            </select>
-            <select
-              value={project}
-              onChange={(e) => setProject(e.target.value === '' ? '' : Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-            >
-              <option value="">No project</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.code}
-                </option>
-              ))}
-            </select>
+            <label className="block">
+              <span className={labelClass}>Folder</span>
+              <select
+                value={folder}
+                onChange={(e) => setFolder(e.target.value === '' ? '' : Number(e.target.value))}
+                className={fieldClass}
+              >
+                <option value="">No folder</option>
+                {folderId !== null && <option value={folderId}>Current folder</option>}
+              </select>
+            </label>
+            <label className="block">
+              <span className={labelClass}>Project</span>
+              <select
+                value={project}
+                onChange={(e) => setProject(e.target.value === '' ? '' : Number(e.target.value))}
+                className={fieldClass}
+              >
+                <option value="">No project</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Description (optional)"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-            placeholder="Tags, comma separated (optional)"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+          <label className="block">
+            <span className={labelClass}>Description (optional)</span>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Description"
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Tags (optional)</span>
+            <input
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="Comma separated"
+              className={fieldClass}
+            />
+          </label>
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={pending || !file}
-              className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
-            >
+            <button type="submit" disabled={pending || !file} className={primaryBtnClass}>
               {pending ? 'Uploading…' : 'Upload'}
             </button>
           </div>
@@ -467,36 +507,31 @@ function NewFolderModal({
 }) {
   const [name, setName] = useState('');
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-sm rounded-xl bg-card p-6 shadow-xl">
-        <h2 className="text-lg font-bold text-text">New folder</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">New folder</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             if (name.trim()) onSubmit({ name: name.trim(), parent_id: parentId });
           }}
-          className="mt-4 space-y-3"
+          className="mt-4 space-y-4"
         >
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Folder name"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+          <label className="block">
+            <span className={labelClass}>Folder name</span>
+            <input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Folder name"
+              className={fieldClass}
+            />
+          </label>
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={pending || !name.trim()}
-              className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
-            >
+            <button type="submit" disabled={pending || !name.trim()} className={primaryBtnClass}>
               {pending ? 'Creating…' : 'Create'}
             </button>
           </div>
@@ -543,29 +578,27 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
     : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-card shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-overlay">
+        <div className="flex items-start justify-between gap-3 border-b border-border px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-text">{doc.data?.name ?? '…'}</h2>
-            <p className="text-sm text-text-secondary">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">{doc.data?.name ?? '…'}</h2>
+            <p className="text-sm text-muted">
               v{doc.data?.version} · {doc.data?.file_type?.toUpperCase() ?? 'File'} ·{' '}
               {formatFileSize(doc.data?.file_size ?? null)}
             </p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <button onClick={onClose} className={iconBtnClass}>
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-4">
-          {doc.data?.description && (
-            <p className="text-sm text-text-secondary">{doc.data.description}</p>
-          )}
+          {doc.data?.description && <p className="text-sm text-muted">{doc.data.description}</p>}
           {doc.data?.tags && doc.data.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {doc.data.tags.map((tag) => (
-                <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-text-secondary">
+                <span key={tag} className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-muted">
                   {tag}
                 </span>
               ))}
@@ -573,13 +606,13 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
           )}
 
           <div>
-            <h3 className="text-sm font-semibold text-text">Version history</h3>
+            <h3 className="text-sm font-semibold text-ink">Version history</h3>
             <ul className="mt-2 space-y-2">
               {doc.data?.versions.map((v) => (
-                <li key={v.id} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
+                <li key={v.id} className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2">
                   <div>
-                    <p className="text-sm font-medium text-text">Version {v.version}</p>
-                    <p className="text-xs text-text-secondary">
+                    <p className="text-sm font-medium text-ink">Version {v.version}</p>
+                    <p className="text-xs text-muted">
                       {v.notes ?? 'No notes'} ·{' '}
                       {v.uploaded_at ? new Date(v.uploaded_at).toLocaleString('en-IN') : ''}
                     </p>
@@ -587,7 +620,7 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
                   <button
                     onClick={() => downloadDocument(id)}
                     title="Download this version"
-                    className="rounded-lg p-2 text-text-secondary transition hover:bg-gray-100 hover:text-primary"
+                    className={iconBtnClass}
                   >
                     <Download className="h-4 w-4" />
                   </button>
@@ -595,12 +628,12 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
               ))}
             </ul>
             {doc.data?.versions.length === 0 && (
-              <p className="text-sm text-text-secondary">No versions yet.</p>
+              <p className="text-sm text-muted">No versions yet.</p>
             )}
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-text">Upload new version</h3>
+            <h3 className="text-sm font-semibold text-ink">Upload new version</h3>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -611,14 +644,18 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
                   versionMutation.mutate({ file, notes: notesInput.value });
                 }
               }}
-              className="mt-2 flex gap-2"
+              className="mt-2 flex flex-wrap gap-2"
             >
-              <input name="versionNotes" placeholder="What changed? (optional)" className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none" />
-              <input name="newVersion" type="file" className="text-sm" />
+              <input
+                name="versionNotes"
+                placeholder="What changed? (optional)"
+                className={`${fieldClass} h-10 flex-1`}
+              />
+              <input name="newVersion" type="file" className="text-sm text-ink" />
               <button
                 type="submit"
                 disabled={versionMutation.isPending}
-                className="rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-text transition hover:bg-gray-200 disabled:opacity-50"
+                className={secondaryBtnClass}
               >
                 Upload
               </button>
@@ -626,44 +663,37 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
           </div>
 
           {canShare && (
-            <div className="rounded-lg bg-gray-50 p-3">
+            <div className="rounded-lg bg-surfaceWarm p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Share2 className="h-4 w-4 text-text-secondary" />
+                <Share2 className="h-4 w-4 text-muted" />
                 <button
                   onClick={() => shareMutation.mutate()}
                   disabled={shareMutation.isPending || !!shareMutation.data}
-                  className="rounded-lg bg-secondary px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+                  className={primaryBtnClass}
                 >
                   {shareMutation.data ? 'Shared' : 'Create share link'}
                 </button>
               </div>
               {shareLink && (
                 <div className="mt-2 flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-lg border border-gray-200 bg-card px-2 py-1.5 text-xs text-text-secondary">
+                  <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-muted">
                     {shareLink}
                   </code>
-                  <button
-                    onClick={copyShare}
-                    title="Copy link"
-                    className="rounded-lg p-2 text-text-secondary transition hover:bg-gray-100"
-                  >
+                  <button onClick={copyShare} title="Copy link" className={iconBtnClass}>
                     <Copy className="h-4 w-4" />
                   </button>
-                  {copied && <span className="text-xs text-emerald-600">Copied!</span>}
+                  {copied && <span className="text-xs text-success">Copied!</span>}
                 </div>
               )}
-              <p className="mt-1.5 text-xs text-text-secondary">
+              <p className="mt-1.5 text-xs text-muted">
                 Link expires in 7 days and can be opened by clients without logging in.
               </p>
             </div>
           )}
         </div>
 
-        <div className="flex justify-end border-t border-gray-200 px-6 py-3">
-          <button
-            onClick={onClose}
-            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-          >
+        <div className="flex justify-end border-t border-border px-6 py-3">
+          <button onClick={onClose} className={secondaryBtnClass}>
             Close
           </button>
         </div>

@@ -27,7 +27,8 @@ stays in one place.
 
 - **Category chips** — vendor categories with live counts (e.g. Contractor, Material Supplier, Furniture, Electrical); click to filter.
 - **Search** by name/contact/GST.
-- **Cards** — vendor icon, name, star rating (out of 5), category badge, phone/contact, GST, linked-project count, and an **Inactive** tag for disabled vendors.
+- **Min rating filter** — narrow to 3★+/4★+/5★ only (backend-sourced).
+- **Cards** — vendor icon, name, star rating (out of 5), category badge, phone/contact, GST, linked-project count, a **bank-on-file** tag, a notes hint, and an **Inactive** tag for disabled vendors.
 - **Add / Edit Vendor modal** — name, category, contact person, phone, email, GST, address, bank details, rating, notes, and linked projects.
 - **Vendor profile modal** — full details (contact, GST, address, bank, notes), the list of linked projects, and **Deactivate / Activate**.
 
@@ -47,7 +48,8 @@ stays in one place.
 
 - Create, edit, and view vendor records (contact, GST, address, bank).
 - Rate vendors 1–5 stars and show the rating on cards.
-- Filter by category with live counts and search the book.
+- Filter by category with live counts, search the book, and filter by minimum rating.
+- See bank-details presence and notes hints directly on cards.
 - Link vendors to projects and see that linkage on the card and profile.
 - Deactivate (soft-disable) and reactivate a vendor.
 
@@ -85,16 +87,14 @@ stays in one place.
 
 ## 9. Backend capabilities not used in the UI
 
-- **`rating` filter** — `GET /vendors` accepts a `rating` query param, but the frontend `getVendors()` only passes `category` + `search`.
 - **`DELETE /vendors/{id}`** — soft delete (`super_admin`) is implemented and **is** used by the page for the deactivate action.
-- **`bank_details` / `notes`** — stored and returned; shown only inside the profile modal, not on cards.
 - **Category breadth** — backend `VendorCategory` includes `consultant`, `photographer`, `printing`, `material_supplier`, `contractor`, `other`; the UI's category chips should cover all of them.
 
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Add a "min rating" filter (backend-ready) so procurement can find the best suppliers.
-- Show `bank_details` presence and `notes` hints on cards so admins don't have to open each profile.
+- Add a "min rating" filter (backend-ready) — **done**.
+- Show `bank_details` presence and `notes` hints on cards — **done** (bank tag + notes line; `bank_details`/`notes` added to `VendorListItem` on the backend list response).
 
 **Indirect (cross-module):**
 - Expenses have `subcontract`/`material` categories and a `project_id` — link vendors ↔ expenses to show "spent with this vendor".

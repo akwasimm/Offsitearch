@@ -61,6 +61,18 @@ LEAVE_SETTINGS = {
     }
 }
 
+COMPANY_SETTINGS = {
+    "profile": {
+        "name": "StudioERP Architecture Studio",
+        "tagline": "Designing spaces that inspire",
+        "address": "42 Studio Lane, Block C, Bengaluru, Karnataka 560001",
+        "phone": "+91 80 4123 4567",
+        "email": "hello@studioerp.dev",
+        "gstin": "29AAAAA0000A1Z5",
+        "website": "https://studioerp.dev",
+    }
+}
+
 HOLIDAYS = [
     {"name": "Republic Day", "date": date(2026, 1, 26)},
     {"name": "Holi", "date": date(2026, 3, 4)},
@@ -256,6 +268,7 @@ async def seed_settings(db) -> None:
     for group, group_settings in {
         "attendance": ATTENDANCE_SETTINGS,
         "leave": LEAVE_SETTINGS,
+        "company": COMPANY_SETTINGS,
     }.items():
         for key, value in group_settings.items():
             exists = await db.execute(

@@ -40,6 +40,7 @@ class EmployeeUpdate(BaseModel):
     emergency_contact_phone: str | None = Field(default=None, max_length=20)
     skills: list[str] | None = None
     employment_type: EmploymentType | None = None
+    is_active: bool | None = None
 
 
 class ProfileOut(BaseModel):

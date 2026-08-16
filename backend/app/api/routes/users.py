@@ -1,18 +1,21 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_roles
+from app.core.security import hash_password
 from app.db.session import get_db
 from app.models import Department, User
-from app.schemas.users import UserBriefOut
+from app.schemas.users import UserAdminOut, UserBriefOut, UserCreateIn, UserUpdateIn
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
+SuperAdminRoles = (UserRole.SUPER_ADMIN,)
 
 
 @router.get("", response_model=list[UserBriefOut])
@@ -32,6 +35,148 @@ async def list_users(
 
     rows: list[UserBriefOut] = []
     for user, department_name in result.all():
-        row = UserBriefOut.model_validate(user)
-        rows.append(row.model_copy(update={"department": department_name}))
+        rows.append(
+            UserBriefOut(
+                id=user.id,
+                employee_id=user.employee_id,
+                name=user.name,
+                email=user.email,
+                role=user.role,
+                department_id=user.department_id,
+                department=department_name,
+                designation=user.designation,
+                is_active=user.is_active,
+            )
+        )
     return rows
+
+
+@router.post("", response_model=UserAdminOut, status_code=status.HTTP_201_CREATED)
+async def create_user(
+    payload: UserCreateIn,
+    current_user: Annotated[User, Depends(require_roles(*SuperAdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> UserAdminOut:
+    existing = await db.execute(select(User).where(User.email == payload.email))
+    if existing.scalar_one_or_none() is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
+    if payload.employee_id:
+        emp_exists = await db.execute(
+            select(User).where(User.employee_id == payload.employee_id)
+        )
+        if emp_exists.scalar_one_or_none() is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Employee ID already in use"
+            )
+    if payload.department_id is not None:
+        department = await db.get(Department, payload.department_id)
+        if department is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
+    user = User(
+        name=payload.name,
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        role=payload.role,
+        department_id=payload.department_id,
+        designation=payload.designation,
+        employee_id=payload.employee_id,
+        phone=payload.phone,
+        date_of_joining=payload.date_of_joining,
+    )
+    db.add(user)
+    await db.flush()
+    await log_audit(
+        db,
+        current_user,
+        "create",
+        "user",
+        entity_id=str(user.id),
+        details={"email": user.email, "role": user.role.value},
+    )
+    await db.commit()
+    await db.refresh(user)
+    return await _to_admin_out(db, user)
+
+
+async def _to_admin_out(db: AsyncSession, user: User) -> UserAdminOut:
+    department_name = None
+    if user.department_id is not None:
+        department = await db.get(Department, user.department_id)
+        department_name = department.name if department else None
+    return UserAdminOut(
+        id=user.id,
+        employee_id=user.employee_id,
+        name=user.name,
+        email=user.email,
+        role=user.role.value,
+        department_id=user.department_id,
+        department=department_name,
+        designation=user.designation,
+        is_active=user.is_active,
+        phone=user.phone,
+        date_of_joining=user.date_of_joining,
+    )
+
+
+@router.patch("/{user_id}", response_model=UserAdminOut)
+async def update_user(
+    user_id: int,
+    payload: UserUpdateIn,
+    current_user: Annotated[User, Depends(require_roles(*SuperAdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> UserAdminOut:
+    user = await db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if payload.name is not None:
+        user.name = payload.name
+    if payload.email is not None and payload.email != user.email:
+        existing = await db.execute(select(User).where(User.email == payload.email))
+        if existing.scalar_one_or_none() is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
+        user.email = payload.email
+    if payload.employee_id is not None and payload.employee_id != user.employee_id:
+        emp_exists = await db.execute(
+            select(User).where(User.employee_id == payload.employee_id)
+        )
+        if emp_exists.scalar_one_or_none() is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Employee ID already in use"
+            )
+        user.employee_id = payload.employee_id
+    if payload.role is not None:
+        user.role = payload.role
+    if payload.department_id is not None:
+        if payload.department_id == 0:
+            user.department_id = None
+        else:
+            department = await db.get(Department, payload.department_id)
+            if department is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND, detail="Department not found"
+                )
+            user.department_id = payload.department_id
+    if payload.designation is not None:
+        user.designation = payload.designation
+    if payload.phone is not None:
+        user.phone = payload.phone
+    if payload.password is not None:
+        user.password_hash = hash_password(payload.password)
+    if payload.is_active is not None:
+        user.is_active = payload.is_active
+    await log_audit(
+        db,
+        current_user,
+        "update",
+        "user",
+        entity_id=str(user.id),
+        details={
+            "email": user.email,
+            "role": user.role.value,
+            "is_active": user.is_active,
+            "password_reset": payload.password is not None,
+        },
+    )
+    await db.commit()
+    await db.refresh(user)
+    return await _to_admin_out(db, user)

@@ -74,7 +74,12 @@ export async function bulkMark(date: string, entries: BulkEntry[]): Promise<void
 
 export async function updateAttendance(
   id: number,
-  patch: { status?: string; check_in_time?: string | null; check_out_time?: string | null },
+  patch: {
+    status?: string;
+    check_in_time?: string | null;
+    check_out_time?: string | null;
+    notes?: string | null;
+  },
 ): Promise<AttendanceRecord> {
   const { data } = await api.patch<AttendanceRecord>(`/attendance/${id}`, patch);
   return data;

@@ -164,3 +164,34 @@ class VendorCategory(str, Enum):
     PRINTING = "printing"
     PHOTOGRAPHER = "photographer"
     OTHER = "other"
+
+
+class NoticeImportance(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class MeetingType(str, Enum):
+    INTERNAL = "internal"
+    CLIENT = "client"
+    SITE = "site"
+    VIDEO = "video"
+
+
+class MeetingStatus(str, Enum):
+    SCHEDULED = "scheduled"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class RsvpStatus(str, Enum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+
+
+class SiteVisitStatus(str, Enum):
+    SCHEDULED = "scheduled"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"

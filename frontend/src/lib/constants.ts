@@ -1,4 +1,5 @@
 import type {
+  AttendanceMethod,
   AttendanceStatus,
   ClientType,
   CommunicationType,
@@ -7,10 +8,15 @@ import type {
   InvoiceStatus,
   LeaveStatus,
   LeaveType,
+  MeetingStatus,
+  MeetingType,
+  NoticeImportance,
   PaymentMethod,
   PhaseStatus,
   ProjectStatus,
   ProjectType,
+  RsvpStatus,
+  SiteVisitStatus,
   TaskPriority,
   TaskStatus,
   TimesheetStatus,
@@ -147,6 +153,14 @@ export const ATTENDANCE_STATUS_OPTIONS: AttendanceStatus[] = [
   'absent',
   'on_leave',
 ];
+
+export const ATTENDANCE_METHOD_LABELS: Record<AttendanceMethod, string> = {
+  web: 'Web',
+  manual: 'Manual',
+  qr: 'QR',
+  gps: 'GPS',
+  ip: 'IP',
+};
 
 export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
   casual: 'Casual Leave',
@@ -450,4 +464,67 @@ export function formatINR(value: string | number | null | undefined): string {
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(num);
+}
+
+export const NOTICE_IMPORTANCE_META: Record<NoticeImportance, StatusMeta> = {
+  low: { label: 'Low', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  medium: { label: 'Medium', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  high: { label: 'High', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export function noticeImportanceMeta(importance: NoticeImportance) {
+  return NOTICE_IMPORTANCE_META[importance] ?? NOTICE_IMPORTANCE_META.medium;
+}
+
+export const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
+  internal: 'Internal',
+  client: 'Client',
+  site: 'Site',
+  video: 'Video call',
+};
+
+export const MEETING_TYPE_OPTIONS: MeetingType[] = ['internal', 'client', 'site', 'video'];
+
+export function meetingTypeLabel(type: MeetingType): string {
+  return MEETING_TYPE_LABELS[type] ?? type;
+}
+
+export const MEETING_STATUS_META: Record<MeetingStatus, StatusMeta> = {
+  scheduled: { label: 'Scheduled', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  cancelled: { label: 'Cancelled', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export function meetingStatusMeta(status: MeetingStatus) {
+  return MEETING_STATUS_META[status] ?? MEETING_STATUS_META.scheduled;
+}
+
+export const RSVP_STATUS_META: Record<RsvpStatus, StatusMeta> = {
+  pending: { label: 'Pending', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
+  accepted: { label: 'Accepted', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  declined: { label: 'Declined', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export function rsvpStatusMeta(status: RsvpStatus | null | undefined) {
+  return RSVP_STATUS_META[status ?? 'pending'] ?? RSVP_STATUS_META.pending;
+}
+
+export const SITE_VISIT_STATUS_META: Record<SiteVisitStatus, StatusMeta> = {
+  scheduled: { label: 'Scheduled', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
+  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  cancelled: { label: 'Cancelled', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+};
+
+export function siteVisitStatusMeta(status: SiteVisitStatus) {
+  return SITE_VISIT_STATUS_META[status] ?? SITE_VISIT_STATUS_META.scheduled;
+}
+
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  create: 'Created',
+  update: 'Updated',
+  delete: 'Deleted',
+};
+
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABELS[action] ?? action;
 }

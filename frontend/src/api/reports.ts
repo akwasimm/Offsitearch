@@ -1,0 +1,125 @@
+import { api } from './client';
+import type { AttendanceReportRow, ReportResponse } from '../lib/types';
+
+export async function getProjectsReport(params: {
+  status?: string;
+  project_type?: string;
+  format?: 'json';
+}): Promise<ReportResponse>;
+
+export async function getProjectsReport(params: {
+  status?: string;
+  project_type?: string;
+  format: 'csv' | 'xlsx';
+}): Promise<Blob>;
+
+export async function getProjectsReport(params: {
+  status?: string;
+  project_type?: string;
+  format?: 'json' | 'csv' | 'xlsx';
+}): Promise<ReportResponse | Blob> {
+  return fetchExport('/reports/projects', params);
+}
+
+export async function getFinanceReport(params: {
+  period?: 'month' | 'quarter' | 'year' | 'all';
+  format?: 'json';
+}): Promise<ReportResponse>;
+
+export async function getFinanceReport(params: {
+  period?: 'month' | 'quarter' | 'year' | 'all';
+  format: 'csv' | 'xlsx';
+}): Promise<Blob>;
+
+export async function getFinanceReport(params: {
+  period?: 'month' | 'quarter' | 'year' | 'all';
+  format?: 'json' | 'csv' | 'xlsx';
+}): Promise<ReportResponse | Blob> {
+  return fetchExport('/reports/finance', params);
+}
+
+export async function getHrReport(params: {
+  month: number;
+  year: number;
+  format?: 'json';
+}): Promise<ReportResponse>;
+
+export async function getHrReport(params: {
+  month: number;
+  year: number;
+  format: 'csv' | 'xlsx';
+}): Promise<Blob>;
+
+export async function getHrReport(params: {
+  month: number;
+  year: number;
+  format?: 'json' | 'csv' | 'xlsx';
+}): Promise<ReportResponse | Blob> {
+  return fetchExport('/reports/hr', params);
+}
+
+export async function getAttendanceReport(
+  from_date: string,
+  to_date: string,
+  format: 'json',
+  department_id?: number,
+): Promise<AttendanceReportRow[]>;
+
+export async function getAttendanceReport(
+  from_date: string,
+  to_date: string,
+  format: 'csv' | 'xlsx',
+  department_id?: number,
+): Promise<Blob>;
+
+export async function getAttendanceReport(
+  from_date: string,
+  to_date: string,
+  format: 'json' | 'csv' | 'xlsx',
+  department_id?: number,
+): Promise<AttendanceReportRow[] | Blob> {
+  return fetchExport('/attendance/report', { from_date, to_date, format, department_id }) as Promise<
+    AttendanceReportRow[] | Blob
+  >;
+}
+
+async function fetchExport(
+  path: string,
+  params: Record<string, string | number | undefined>,
+): Promise<ReportResponse | Blob> {
+  const { data } = await api.get(path, { params });
+  return data as ReportResponse;
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export async function downloadReportFile(
+  path: '/reports/projects' | '/reports/finance' | '/reports/hr',
+  params: Record<string, string | number | undefined>,
+  filename: string,
+): Promise<void> {
+  const { data } = await api.get(path, { params, responseType: 'blob' });
+  downloadBlob(data as Blob, filename);
+}
+
+export async function downloadAttendanceFile(
+  from_date: string,
+  to_date: string,
+  format: 'csv' | 'xlsx',
+  department_id?: number,
+): Promise<void> {
+  const { data } = await api.get('/attendance/report', {
+    params: { from_date, to_date, format, department_id },
+    responseType: 'blob',
+  });
+  downloadBlob(data as Blob, `attendance_report.${format}`);
+}

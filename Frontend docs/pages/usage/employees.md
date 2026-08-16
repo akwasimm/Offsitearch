@@ -31,24 +31,29 @@ themselves here.
 
 ### Directory (`/employees`)
 - **Search** by name/email and a **department filter** with a count chip.
+- **Skill filter** — dropdown of distinct skills from the roster (backend `GET /employees/skills`).
+- **Status filter** — All / Active / Inactive (backend `active_only` + `inactive_only`).
 - **Roster cards/rows** — initials avatar with role-based tint, name, role chip, department, status (Active / Inactive badge).
+- **Restore** — inactive rows show a Restore action (super admin) that reactivates the employee.
 - **Pagination** for large rosters.
 - **Add Employee modal** — name, email, phone, role, department, joining date, employment type, salary basics.
 
 ### Profile (`/employees/:id`)
-- **Header** — avatar, name, role, department, employee status.
+- **Header** — avatar, name, role, department, employee status; **Edit** (contact/personal fields) and **Deactivate** (super admin) actions.
 - **Section tabs — Overview / Salary / Documents.**
-- **Overview** — professional & personal info cards (phone, email, location, join date, employment type).
+- **Overview** — professional & personal info cards (phone, email, location, join date, employment type, skills).
 - **This-month attendance summary card** — quick read of the person's month.
-- **Salary** — current package summary + salary form (update), with history where applicable.
+- **Leave history card** — recent leave records with type, date range, days, and status.
+- **Salary** — current package summary + salary form (update), where applicable.
 - **Documents** — upload and table of the person's files (offer letter, ID, etc.).
 
 ### Org Chart (`/employees/org-chart`)
 - Hierarchical nodes with initials avatars, name, and role chips; connectors between levels.
 
 ### Departments (`/departments`)
-- **Cards** — icon tile, department name, member-count badge, department head with role dot.
-- **New / Edit Department modal** — name, head, description.
+- **Cards** — icon tile, department name, member-count badge, head with role dot, Inactive badge when disabled.
+- **New / Edit Department modal** — name, description, head, and an Active toggle (edit only, super admin).
+- **Edit** — per-card pencil button (super admin) to update details or deactivate/reactivate.
 
 ---
 
@@ -66,10 +71,11 @@ themselves here.
 ## 5. What it can do
 
 - Create and view employee records with roles, departments, and status.
-- Edit core profile fields and record salary changes.
+- Edit core profile fields, record salary changes, and manage skills.
+- Deactivate and restore employees (super admin), with status filters to find them.
 - Upload and list per-employee documents.
-- Show a per-employee attendance summary for the current month.
-- Render the studio org chart and manage departments with heads.
+- Show a per-employee attendance summary for the current month and leave history.
+- Render the studio org chart and manage departments (create/edit/deactivate) with heads.
 
 ---
 
@@ -79,15 +85,14 @@ themselves here.
 - **No bulk import/export** of the roster.
 - **No attendance editing from the profile** — the attendance summary is read-only; edits happen via Attendance bulk entry.
 - **No full salary-history table in the UI** — only the current package summary is shown.
-- **No deactivation from the profile page** — roster removal/deactivation is not surfaced here.
+- **No leave balance per employee** — the profile shows leave *history* but not remaining days (see §10).
 
 ---
 
 ## 7. What it should have been doing (gaps)
 
 - **Attendance corrections per employee** — the spec's attendance correction flow belongs on the profile, so an admin can fix a single day; it is missing.
-- **Leave balances per employee** — the profile should show the person's leave balance at a glance; it is not present.
-- **Deactivate/restore flow** — the roster should allow deactivating a leaver with a confirmation; not currently exposed.
+- **Leave balances per employee** — the profile should show the person's leave balance at a glance; only history is shown (backend has no per-user balance endpoint yet — see §10).
 - **Salary history** — showing the record of past changes alongside the current package would aid payroll.
 - **Document management depth** — no download/edit/delete controls are guaranteed for all roles; upload-only limits maintenance.
 
@@ -104,20 +109,21 @@ themselves here.
 
 ## 9. Backend capabilities not used in the UI
 
-- **`GET /employees/{id}/leaves`** — per-employee leave history (lead+). The frontend helper `getEmployeeLeaves()` exists but no page calls it; the profile should show a person's leave record next to their attendance.
-- **`PATCH /departments` / `DELETE /departments`** — update (including `is_active`) and soft-delete a department are implemented in the backend and the frontend API, but the Departments page only uses create + list.
+- **`GET /employees/{id}/leaves`** — per-employee leave history (lead+). Now shown on the profile as a **Leave history** card (`getEmployeeLeaves()` typed to `LeaveRecord[]`).
+- **`PATCH /departments`** — update (including `is_active`) and department head management are now used via the Departments page edit modal; `DELETE /departments` (soft-delete) remains unused in favour of the Active toggle.
 - **`GET /departments` is open to every authenticated user** — the backend uses `get_current_user` (not admin-only), while the frontend treats Departments as admin-only. The route/sidebar gate can be relaxed if desired.
-- **`EmployeeUpdate.skills`** — skills are stored and editable on the backend but never surfaced or searched in the directory.
+- **`EmployeeUpdate.skills` + `GET /employees?skill=` + `GET /employees/skills`** — skills are now surfaced (profile), filterable (directory dropdown), and the distinct-skills endpoint feeds the filter. Note: clearing skills must send `[]` (a `null`/omitted value is skipped by the service).
+- **`EmployeeUpdate.is_active`** — now used for restore/activate; guarded to super admin on the backend (`PATCH /employees/{id}`).
 - Salary, attendance-summary, documents, and org-chart endpoints — all already used.
 
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Add per-employee leave history + "remaining days" to the profile via `getEmployeeLeaves()`.
-- Add department edit/deactivate actions to the Departments page (endpoints ready).
-- Expose `skills` on the profile and add a skill filter to the directory.
+- Add a restore/activate action on the profile page — already present in the directory; the profile header switches Deactivate ↔ Restore based on status.
+- Highlight inactive departments (e.g. de-prioritise their cards) once the Active toggle sees use.
 
 **Indirect:**
+- **Remaining leave days per employee** — `GET /leaves/balance` is self-only (uses the current user); a per-employee balance endpoint (e.g. `GET /employees/{id}/leaves/balance` on the backend) is required before the profile can show "remaining days". Documented as a backend-round item.
 - `GET /employees/{id}/attendance-summary` + Payroll runs enable a "this month cost" card on the profile (payroll already computes from attendance/salary).
 - Org-chart `reports_to_id` data can drive "who covers whom while on leave".
 - `reporting_to` is editable but unused — wiring it makes the org chart and coverage logic real.

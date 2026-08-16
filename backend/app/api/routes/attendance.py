@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -183,9 +183,20 @@ async def report(
     from_date: date,
     to_date: date,
     department_id: int | None = None,
-    format: str = Query(default="json", pattern="^(json|csv)$"),
+    format: str = Query(default="json", pattern="^(json|csv|xlsx)$"),
 ):
     rows = await attendance_service.report_rows(db, from_date, to_date, department_id)
+
+    if format == "xlsx":
+        from app.services.reports_service import _attendance_sheets
+        from app.utils.xlsx import write_xlsx
+
+        content = write_xlsx(_attendance_sheets(rows))
+        return Response(
+            content=content,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": "attachment; filename=attendance_report.xlsx"},
+        )
 
     if format == "csv":
         import csv

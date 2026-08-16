@@ -72,7 +72,7 @@ reject with a reason.
 ## 6. What it cannot do
 
 - **No withdrawal of approved or rejected requests** — Cancel is deliberately restricted to pending-future.
-- **No leave detail view** — reviewer, reviewed-at timestamp, and approval chain are not shown in a dedicated detail; only the inline status badge.
+- **No dedicated leave detail view** — the history shows submission date, review date, and rejection reason, but not the approver's *name* (the backend only returns `approved_by` as an id, so the name can't be resolved frontend-only).
 - **No admin balance editing** — admins cannot grant/adjust annual leave in the UI.
 - **No date-range filtering** in the history table for large histories.
 - **No leave carry-over explanation** — balances are shown as numbers only.
@@ -83,9 +83,9 @@ reject with a reason.
 
 Referenced against `pages/leave.md`:
 
-- **Leave detail view** (§20–21) — reviewer name, reviewed date, and the review context should be visible; currently only a status badge exists.
+- **Leave detail view** (§20–21) — reviewer name, reviewed date, and the review context should be visible; currently only a status badge exists. **Partially closed:** the history now shows submission + review dates and the rejection reason; the approver's *name* is still missing (backend-only gap).
 - **Admin balance management** (§36) — a UI for leads/admins to adjust annual/sick leave balances is specified but absent.
-- **Apply again after rejection** (§23) — after a rejection the UI should make re-applying easy; today the user must start a fresh request manually.
+- **Apply again after rejection** (§23) — after a rejection the UI should make re-applying easy; today the user must start a fresh request manually. **Done:** rejected rows now offer an "Apply again" action pre-filled from the request.
 - **Empty/“all good” states** — an approvals queue with no pending items should show a reassuring empty message; today it may render as an empty list.
 - **Balance breakdown clarity** — showing how many days remain *and* the allocation period would prevent confusion.
 
@@ -112,10 +112,13 @@ Referenced against `pages/leave.md`:
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Show `approved_by` + `approved_at` and `created_at` in My Leaves history — closes most of the leave-detail gap with data already in hand.
-- Add an attachment upload to the Apply form (backend field exists).
-- After a rejection, offer "Apply again" pre-filled from the rejected request (type, dates, reason are all returned).
+- Show `approved_by` + `approved_at` and `created_at` in My Leaves history — closes most of the leave-detail gap with data already in hand. **Done:** the history has a "Submitted" column and a "Reviewed" line on approved/rejected rows.
+- After a rejection, offer "Apply again" pre-filled from the rejected request (type, dates, reason are all returned). **Done:** rejected rows show an "Apply again" button that pre-fills the Apply form.
+
+**Backend (next round):**
+- Add an approver *name* to `LeaveOut` (e.g. `approver_name` filled from the `Leave.approver` relationship) so the history can say who reviewed — today only the reviewer id is returned.
+- The `attachment` field on `LeaveApplyRequest` is a plain `str` that is never returned by `LeaveOut` and has no file storage behind it — a real medical-certificate upload needs backend work, not just a UI field.
 
 **Indirect:**
 - Use `getEmployeeLeaves()` on the Employees profile so a lead sees a person's leave history next to their attendance.
-- `team-availability` over a date range can power a "Who's out" strip on the Dashboard.
+- `team-availability` over a date range can power a "Who's out" strip on the Dashboard (already done on the Dashboard).

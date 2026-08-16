@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, Plus, RefreshCw } from 'lucide-react';
+import { AlertCircle, Building2, Pencil, Plus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
-import { createDepartment, getDepartments } from '../../api/employees';
+import { createDepartment, getDepartments, getEmployees, updateDepartment } from '../../api/employees';
 import { EmployeeTabs } from './components/EmployeeTabs';
 
 const primaryBtnClass =
@@ -21,6 +21,13 @@ export default function DepartmentsPage() {
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
+  const [editing, setEditing] = useState<{
+    id: number;
+    name: string;
+    head_id: number | null;
+    description: string;
+    is_active: boolean;
+  } | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +35,12 @@ export default function DepartmentsPage() {
   const isSuperAdmin = currentUser?.role === 'super_admin';
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: getDepartments });
+
+  const employees = useQuery({
+    queryKey: ['employees', 'department-heads'],
+    queryFn: () => getEmployees({ active_only: true, page_size: 100 }),
+    enabled: isSuperAdmin,
+  });
 
   const createMutation = useMutation({
     mutationFn: () => createDepartment({ name, description: description || undefined }),
@@ -39,6 +52,23 @@ export default function DepartmentsPage() {
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
       setError(err.response?.data?.detail ?? 'Failed to create department. Please try again.');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: {
+      id: number;
+      name?: string;
+      description?: string;
+      head_id?: number | null;
+      is_active?: boolean;
+    }) => updateDepartment(payload.id, payload),
+    onSuccess: () => {
+      setEditing(null);
+      queryClient.invalidateQueries({ queryKey: ['departments'] });
+    },
+    onError: (err: { response?: { data?: { detail?: string } } }) => {
+      setError(err.response?.data?.detail ?? 'Failed to update department. Please try again.');
     },
   });
 
@@ -89,13 +119,37 @@ export default function DepartmentsPage() {
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy/5 text-navy">
                   <Building2 className="h-5 w-5" />
                 </span>
-                <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    dept.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
-                  }`}
-                >
-                  {dept.member_count} {dept.member_count === 1 ? 'member' : 'members'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      dept.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
+                    }`}
+                  >
+                    {dept.member_count} {dept.member_count === 1 ? 'member' : 'members'}
+                  </span>
+                  {!dept.is_active && (
+                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                      Inactive
+                    </span>
+                  )}
+                  {isSuperAdmin && (
+                    <button
+                      onClick={() =>
+                        setEditing({
+                          id: dept.id,
+                          name: dept.name,
+                          head_id: dept.head_id ?? null,
+                          description: dept.description ?? '',
+                          is_active: dept.is_active,
+                        })
+                      }
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition hover:bg-surfaceWarm hover:text-ink"
+                      aria-label={`Edit ${dept.name}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
               <h2 className="mt-3 text-base font-semibold tracking-tight text-ink">{dept.name}</h2>
               {dept.description && <p className="mt-1 text-sm text-muted">{dept.description}</p>}
@@ -160,6 +214,128 @@ export default function DepartmentsPage() {
           </div>
         </div>
       )}
+
+      {editing && (
+        <EditDepartmentModal
+          initial={editing}
+          employees={employees.data?.items ?? []}
+          error={error}
+          pending={updateMutation.isPending}
+          onClose={() => {
+            setEditing(null);
+            setError(null);
+          }}
+          onSubmit={(payload) => {
+            setError(null);
+            updateMutation.mutate({ id: editing.id, ...payload });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function EditDepartmentModal({
+  initial,
+  employees,
+  error,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  initial: { id: number; name: string; head_id: number | null; description: string; is_active: boolean };
+  employees: { id: number; name: string }[];
+  error: string | null;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (payload: {
+    name: string;
+    description?: string;
+    head_id?: number | null;
+    is_active?: boolean;
+  }) => void;
+}) {
+  const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description);
+  const [headId, setHeadId] = useState<number | ''>(initial.head_id ?? '');
+  const [isActive, setIsActive] = useState(initial.is_active);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">Edit Department</h2>
+        <p className="mt-0.5 text-sm text-muted">Update the team's details or status.</p>
+        <form
+          className="mt-4 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit({
+              name,
+              description: description || undefined,
+              head_id: headId === '' ? null : headId,
+              is_active: isActive,
+            });
+          }}
+        >
+          <label className="block">
+            <span className={labelClass}>Department name</span>
+            <input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Department name"
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Description</span>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              placeholder="Description (optional)"
+              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Department head</span>
+            <select
+              value={headId}
+              onChange={(e) => setHeadId(e.target.value === '' ? '' : Number(e.target.value))}
+              className={fieldClass}
+            >
+              <option value="">No head</option>
+              {employees.map((emp) => (
+                <option key={emp.id} value={emp.id}>
+                  {emp.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-4 w-4 rounded border-border text-orange accent-orange"
+            />
+            Active department
+          </label>
+          {error && (
+            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+              {error}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
+              Cancel
+            </button>
+            <button type="submit" disabled={pending} className={primaryBtnClass}>
+              {pending ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -70,7 +70,7 @@ studio-wide view and bulk entry for a date.
 
 ## 6. What it cannot do
 
-- **No attendance corrections** — there is no "forgot to check out" self-service request flow; records can only be fixed by an admin through bulk entry.
+- **No self-service corrections** — there is no employee "forgot to check out" request flow; admins can fix a record from the Today page (edit status / times / note), and bulk entry still works for whole teams.
 - **No location/GPS/QR/geofence methods** — the UI does not capture method metadata.
 - **No notes per day** — you cannot attach a reason/note to a single attendance record.
 - **No WFH switching mid-day** — status is set by backend rules, not toggled by the employee.
@@ -111,11 +111,13 @@ Referenced against `pages/attendance.md`:
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Add an "Edit record" action (admin) on Today/Calendar rows wired to `PATCH /attendance/{id}` — closes the corrections gap with zero backend work.
-- Send `location`/`notes` on check-in and surface `check_in_method`/`check_in_location` in the history table (proves WFH / field days).
-- Extend the Bulk modal with time + notes per employee.
+- Add an "Edit record" action (admin) on Today/Calendar rows wired to `PATCH /attendance/{id}` — closes the corrections gap with zero backend work. **Done (Today page):** the pencil button on each row opens a modal to edit status, check-in/check-out times, and a note.
+- Send `location`/`notes` on check-in and surface `check_in_method`/`check_in_location` in the history table (proves WFH / field days). **Done:** My Attendance has an optional location + note with check-in, and both the Today table and the My-history day detail show method / location / note.
+
+**Deferred (enhancement, not a gap):**
+- Extend the Bulk page with per-employee times + notes (the API accepts `check_in_time`, `check_out_time`, `notes` per `BulkEntryItem`) — useful for backfilling a whole day, but adds two columns per row.
 
 **Indirect:**
 - `late_minutes` + `total_hours` (already returned) can feed an admin lateness report and payroll variable-pay logic.
-- `marked_by` gives an audit trail of who corrected what.
+- `marked_by` gives an audit trail of who corrected what (the backend stores it; the UI does not display it yet).
 - `/attendance/employee/{user_id}` lets the Employees profile show a full monthly view, not just a summary.

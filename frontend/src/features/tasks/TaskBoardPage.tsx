@@ -5,13 +5,14 @@ import {
   Circle,
   Clock,
   Loader2,
+  Pencil,
   Plus,
   Tag,
   Trash2,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { getProjects } from '../../api/projects';
+import { getProject, getProjects } from '../../api/projects';
 import { getEmployees } from '../../api/employees';
 import {
   addChecklistItem,
@@ -29,6 +30,7 @@ import {
   taskStatusMeta,
 } from '../../lib/constants';
 import { useAuthStore } from '../../store/authStore';
+import { toISODate } from '../../lib/date';
 import type { Task, TaskPriority, TaskStatus } from '../../lib/types';
 
 const FLOW: TaskStatus[] = ['todo', 'in_progress', 'review', 'done'];
@@ -122,25 +124,42 @@ export default function TaskBoardPage() {
                   )}
                   {col.tasks.map((task) => {
                     const pmeta = taskPriorityMeta(task.priority);
+                    const isOverdue =
+                      task.due_date &&
+                      task.status !== 'done' &&
+                      toISODate(new Date()) > String(task.due_date).slice(0, 10);
                     return (
                       <button
                         key={task.id}
                         onClick={() => setSelected(task)}
-                        className="w-full rounded-lg border border-gray-200 bg-card p-3 text-left shadow-sm transition hover:border-primary/40"
+                        className={`w-full rounded-lg border border-gray-200 bg-card p-3 text-left shadow-sm transition hover:border-primary/40 ${
+                          task.priority === 'urgent' ? 'border-l-4 border-l-red-500' : ''
+                        }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-medium leading-snug text-text">{task.title}</p>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${pmeta.badge}`}>
-                            {pmeta.label}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {task.priority === 'urgent' && (
+                              <span className={`h-2 w-2 rounded-full ${pmeta.dot}`} title="Urgent" />
+                            )}
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${pmeta.badge}`}>
+                              {pmeta.label}
+                            </span>
+                          </div>
                         </div>
                         {task.project_name && (
                           <p className="mt-1 text-xs text-text-secondary">{task.project_name}</p>
                         )}
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
                           {task.due_date && (
-                            <span className="inline-flex items-center gap-1">
-                              <CalendarDays className="h-3 w-3" /> {task.due_date}
+                            <span
+                              className={`inline-flex items-center gap-1 ${
+                                isOverdue ? 'font-medium text-red-600' : ''
+                              }`}
+                            >
+                              <CalendarDays className="h-3 w-3" />
+                              {task.due_date}
+                              {isOverdue && ' · overdue'}
                             </span>
                           )}
                           {task.estimated_hours && (
@@ -188,6 +207,7 @@ export default function TaskBoardPage() {
         <TaskDetailModal
           taskId={selected.id}
           canEdit={canEdit(selected)}
+          employees={(employees.data?.items ?? []).map((e) => ({ id: e.id, name: e.name }))}
           onClose={() => setSelected(null)}
         />
       )}
@@ -208,37 +228,63 @@ function CreateTaskModal({
   onClose: () => void;
   onSubmit: (payload: {
     title: string;
+    description?: string;
     project_id: number | null;
+    phase_id?: number | null;
     assigned_to: number | null;
     priority: TaskPriority;
+    start_date?: string | null;
     due_date: string | null;
     estimated_hours: number | null;
+    tags?: string[];
   }) => void;
   pending: boolean;
   error: { response?: { data?: { detail?: string } } } | null;
 }) {
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [projectId, setProjectId] = useState<number | ''>('');
+  const [phaseId, setPhaseId] = useState<number | ''>('');
   const [assignee, setAssignee] = useState<number | ''>('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [startDate, setStartDate] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [hours, setHours] = useState('');
+  const [tags, setTags] = useState('');
+
+  const phases = useQuery({
+    queryKey: ['task-create-phases', projectId],
+    queryFn: () => getProject(Number(projectId)),
+    enabled: projectId !== '',
+    select: (p) => p.phases,
+  });
+
+  const phaseOptions = projectId === '' ? [] : phases.data ?? [];
+  const fieldClass =
+    'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none';
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     onSubmit({
       title,
+      description: description || undefined,
       project_id: projectId === '' ? null : Number(projectId),
+      phase_id: phaseId === '' ? null : Number(phaseId),
       assigned_to: assignee === '' ? null : Number(assignee),
       priority,
+      start_date: startDate || null,
       due_date: dueDate || null,
       estimated_hours: hours ? Number(hours) : null,
+      tags: tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
     });
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-text">New Task</h2>
           <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
@@ -251,13 +297,23 @@ function CreateTaskModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Task title"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className={fieldClass}
+          />
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Description (optional)"
+            rows={3}
+            className={fieldClass}
           />
           <div className="grid grid-cols-2 gap-3">
             <select
               value={projectId}
-              onChange={(e) => setProjectId(e.target.value === '' ? '' : Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              onChange={(e) => {
+                setProjectId(e.target.value === '' ? '' : Number(e.target.value));
+                setPhaseId('');
+              }}
+              className={fieldClass}
             >
               <option value="">No project</option>
               {projects.map((p) => (
@@ -269,7 +325,7 @@ function CreateTaskModal({
             <select
               value={assignee}
               onChange={(e) => setAssignee(e.target.value === '' ? '' : Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className={fieldClass}
             >
               <option value="">Unassigned</option>
               {employees.map((e) => (
@@ -279,13 +335,13 @@ function CreateTaskModal({
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-text-secondary">
               Priority
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${fieldClass} mt-1`}
               >
                 {TASK_PRIORITY_OPTIONS.map((p) => (
                   <option key={p} value={p}>
@@ -295,13 +351,30 @@ function CreateTaskModal({
               </select>
             </label>
             <label className="text-xs text-text-secondary">
+              Phase
+              <select
+                value={phaseId}
+                onChange={(e) => setPhaseId(e.target.value === '' ? '' : Number(e.target.value))}
+                disabled={projectId === ''}
+                className={`${fieldClass} mt-1 disabled:opacity-50`}
+              >
+                <option value="">No phase</option>
+                {phaseOptions.map((ph) => (
+                  <option key={ph.id} value={ph.id}>
+                    {ph.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <label className="text-xs text-text-secondary">
+              Start date
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
               Due date
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
-              />
+              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={`${fieldClass} mt-1`} />
             </label>
             <label className="text-xs text-text-secondary">
               Est. hours
@@ -311,10 +384,16 @@ function CreateTaskModal({
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
                 placeholder="0"
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${fieldClass} mt-1`}
               />
             </label>
           </div>
+          <input
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+            placeholder="Tags, comma separated (e.g. drawings, client review)"
+            className={fieldClass}
+          />
           {error?.response?.data?.detail && (
             <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {error.response.data.detail}
@@ -345,15 +424,18 @@ function CreateTaskModal({
 function TaskDetailModal({
   taskId,
   canEdit,
+  employees,
   onClose,
 }: {
   taskId: number;
   canEdit: boolean;
+  employees: { id: number; name: string }[];
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const [newItem, setNewItem] = useState('');
+  const [edit, setEdit] = useState(false);
 
   const task = useQuery({
     queryKey: ['task', taskId],
@@ -365,6 +447,15 @@ function TaskDetailModal({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-board'] });
       queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+    },
+  });
+
+  const editMutation = useMutation({
+    mutationFn: (payload: Parameters<typeof updateTask>[1]) => updateTask(taskId, payload),
+    onSuccess: () => {
+      setEdit(false);
+      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['task-board'] });
     },
   });
 
@@ -421,40 +512,53 @@ function TaskDetailModal({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-4">
-          {data?.description && (
-            <p className="whitespace-pre-wrap text-sm text-text-secondary">{data.description}</p>
-          )}
+          {edit && data ? (
+            <EditTaskForm
+              task={data}
+              employees={employees}
+              pending={editMutation.isPending}
+              error={editMutation.error as { response?: { data?: { detail?: string } } } | null}
+              onCancel={() => setEdit(false)}
+              onSubmit={(payload) => editMutation.mutate(payload)}
+            />
+          ) : (
+            <>
+              {data?.description && (
+                <p className="whitespace-pre-wrap text-sm text-text-secondary">{data.description}</p>
+              )}
 
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            <div className="rounded-lg bg-gray-50 px-3 py-2">
-              <p className="text-xs text-text-secondary">Project</p>
-              <p className="font-medium text-text">{data?.project_name ?? '—'}</p>
-            </div>
-            <div className="rounded-lg bg-gray-50 px-3 py-2">
-              <p className="text-xs text-text-secondary">Assignee</p>
-              <p className="font-medium text-text">{data?.assignee_name ?? 'Unassigned'}</p>
-            </div>
-            <div className="rounded-lg bg-gray-50 px-3 py-2">
-              <p className="text-xs text-text-secondary">Due date</p>
-              <p className="font-medium text-text">{data?.due_date ?? '—'}</p>
-            </div>
-            <div className="rounded-lg bg-gray-50 px-3 py-2">
-              <p className="text-xs text-text-secondary">Est. / actual</p>
-              <p className="font-medium text-text">
-                {data?.estimated_hours ?? '0'}h / {data?.actual_hours ?? '0'}h
-              </p>
-            </div>
-          </div>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="rounded-lg bg-gray-50 px-3 py-2">
+                  <p className="text-xs text-text-secondary">Project</p>
+                  <p className="font-medium text-text">{data?.project_name ?? '—'}</p>
+                </div>
+                <div className="rounded-lg bg-gray-50 px-3 py-2">
+                  <p className="text-xs text-text-secondary">Assignee</p>
+                  <p className="font-medium text-text">{data?.assignee_name ?? 'Unassigned'}</p>
+                </div>
+                <div className="rounded-lg bg-gray-50 px-3 py-2">
+                  <p className="text-xs text-text-secondary">Due date</p>
+                  <p className="font-medium text-text">{data?.due_date ?? '—'}</p>
+                </div>
+                <div className="rounded-lg bg-gray-50 px-3 py-2">
+                  <p className="text-xs text-text-secondary">Est. / actual</p>
+                  <p className="font-medium text-text">
+                    {data?.estimated_hours ?? '0'}h / {data?.actual_hours ?? '0'}h
+                  </p>
+                </div>
+              </div>
 
-          {data?.tags && data.tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Tag className="h-3.5 w-3.5 text-text-secondary" />
-              {data.tags.map((tag) => (
-                <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-text-secondary">
-                  {tag}
-                </span>
-              ))}
-            </div>
+              {data?.tags && data.tags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Tag className="h-3.5 w-3.5 text-text-secondary" />
+                  {data.tags.map((tag) => (
+                    <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-text-secondary">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
           <div>
@@ -512,16 +616,28 @@ function TaskDetailModal({
 
         <div className="flex items-center justify-between gap-2 border-t border-gray-200 px-6 py-3">
           <div className="flex items-center gap-2">
-            {canEdit && nextStatus && (
-              <button
-                onClick={() => advanceMutation.mutate(nextStatus)}
-                disabled={advanceMutation.isPending}
-                className="rounded-lg bg-secondary px-3 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
-              >
-                Move to {taskStatusMeta(nextStatus).label} →
-              </button>
+            {canEdit && !edit && (
+              <>
+                {nextStatus && (
+                  <button
+                    onClick={() => advanceMutation.mutate(nextStatus)}
+                    disabled={advanceMutation.isPending}
+                    className="rounded-lg bg-secondary px-3 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+                  >
+                    Move to {taskStatusMeta(nextStatus).label} →
+                  </button>
+                )}
+                <button
+                  onClick={() => setEdit(true)}
+                  disabled={!data}
+                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <Pencil className="mr-1.5 inline h-3.5 w-3.5" />
+                  Edit
+                </button>
+              </>
             )}
-            {canDelete && (
+            {canDelete && !edit && (
               <button
                 onClick={() => deleteMutation.mutate()}
                 title="Delete task"
@@ -540,5 +656,162 @@ function TaskDetailModal({
         </div>
       </div>
     </div>
+  );
+}
+
+function EditTaskForm({
+  task,
+  employees,
+  pending,
+  error,
+  onCancel,
+  onSubmit,
+}: {
+  task: Task;
+  employees: { id: number; name: string }[];
+  pending: boolean;
+  error: { response?: { data?: { detail?: string } } } | null;
+  onCancel: () => void;
+  onSubmit: (payload: Parameters<typeof updateTask>[1]) => void;
+}) {
+  const [form, setForm] = useState({
+    title: task.title,
+    description: task.description ?? '',
+    assigned_to: task.assigned_to ?? '',
+    priority: task.priority,
+    start_date: task.start_date ?? '',
+    due_date: task.due_date ?? '',
+    estimated_hours: task.estimated_hours ?? '',
+    actual_hours: task.actual_hours ?? '',
+    tags: (task.tags ?? []).join(', '),
+  });
+
+  const fieldClass = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none';
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    onSubmit({
+      title: form.title,
+      description: form.description || undefined,
+      assigned_to: form.assigned_to === '' ? null : Number(form.assigned_to),
+      priority: form.priority,
+      start_date: form.start_date || null,
+      due_date: form.due_date || null,
+      estimated_hours: form.estimated_hours === '' ? null : Number(form.estimated_hours),
+      actual_hours: form.actual_hours === '' ? null : Number(form.actual_hours),
+      tags: form.tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+    });
+  }
+
+  const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <input
+        required
+        value={form.title}
+        onChange={(e) => set('title', e.target.value)}
+        placeholder="Task title"
+        className={fieldClass}
+      />
+      <textarea
+        value={form.description}
+        onChange={(e) => set('description', e.target.value)}
+        placeholder="Description"
+        rows={3}
+        className={fieldClass}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-xs text-text-secondary">
+          Assignee
+          <select
+            value={form.assigned_to}
+            onChange={(e) => set('assigned_to', e.target.value)}
+            className={`${fieldClass} mt-1`}
+          >
+            <option value="">Unassigned</option>
+            {employees.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs text-text-secondary">
+          Priority
+          <select
+            value={form.priority}
+            onChange={(e) => set('priority', e.target.value)}
+            className={`${fieldClass} mt-1`}
+          >
+            {TASK_PRIORITY_OPTIONS.map((p) => (
+              <option key={p} value={p}>
+                {p.charAt(0).toUpperCase() + p.slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-xs text-text-secondary">
+          Start date
+          <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} className={`${fieldClass} mt-1`} />
+        </label>
+        <label className="text-xs text-text-secondary">
+          Due date
+          <input type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} className={`${fieldClass} mt-1`} />
+        </label>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-xs text-text-secondary">
+          Est. hours
+          <input
+            type="number"
+            min="0"
+            value={form.estimated_hours}
+            onChange={(e) => set('estimated_hours', e.target.value)}
+            className={`${fieldClass} mt-1`}
+          />
+        </label>
+        <label className="text-xs text-text-secondary">
+          Actual hours
+          <input
+            type="number"
+            min="0"
+            value={form.actual_hours}
+            onChange={(e) => set('actual_hours', e.target.value)}
+            className={`${fieldClass} mt-1`}
+          />
+        </label>
+      </div>
+      <input
+        value={form.tags}
+        onChange={(e) => set('tags', e.target.value)}
+        placeholder="Tags, comma separated"
+        className={fieldClass}
+      />
+      {error?.response?.data?.detail && (
+        <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error.response.data.detail}</div>
+      )}
+      <div className="flex justify-end gap-2 pt-1">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+        >
+          {pending ? 'Saving…' : 'Save changes'}
+        </button>
+      </div>
+    </form>
   );
 }

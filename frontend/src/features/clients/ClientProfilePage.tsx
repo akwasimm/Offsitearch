@@ -7,13 +7,17 @@ import {
   Mail,
   MapPin,
   MessageSquarePlus,
+  Pencil,
   Phone,
+  Trash2,
   UserRound,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { addCommunication, getClientProfile } from '../../api/clients';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { addCommunication, deleteClient, getClientProfile, updateClient } from '../../api/clients';
 import {
+  CLIENT_TYPE_OPTIONS,
   clientTypeLabel,
   COMMUNICATION_TYPE_LABELS,
   COMMUNICATION_TYPE_OPTIONS,
@@ -21,14 +25,20 @@ import {
   projectTypeLabel,
 } from '../../lib/constants';
 import { toISODate } from '../../lib/date';
-import type { CommunicationInput, CommunicationType } from '../../lib/types';
+import type { ClientCreateInput, CommunicationInput, CommunicationType, ClientType } from '../../lib/types';
+import { useAuthStore } from '../../store/authStore';
 import { ProjectStatusBadge } from '../projects/components/ProjectStatusBadge';
 
 export default function ClientProfilePage() {
   const { id } = useParams<{ id: string }>();
   const clientId = Number(id);
+  const navigate = useNavigate();
+  const currentUser = useAuthStore((s) => s.user);
+  const isSuperAdmin = currentUser?.role === 'super_admin';
   const queryClient = useQueryClient();
   const [showCommForm, setShowCommForm] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+  const [showDeactivate, setShowDeactivate] = useState(false);
 
   const profile = useQuery({ queryKey: ['client-profile', clientId], queryFn: () => getClientProfile(clientId) });
 
@@ -37,6 +47,24 @@ export default function ClientProfilePage() {
     onSuccess: () => {
       setShowCommForm(false);
       queryClient.invalidateQueries({ queryKey: ['client-profile', clientId] });
+    },
+  });
+
+  const editMutation = useMutation({
+    mutationFn: (payload: Partial<ClientCreateInput>) => updateClient(clientId, payload),
+    onSuccess: () => {
+      setShowEdit(false);
+      queryClient.invalidateQueries({ queryKey: ['client-profile', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+  });
+
+  const deactivateMutation = useMutation({
+    mutationFn: () => deleteClient(clientId),
+    onSuccess: () => {
+      setShowDeactivate(false);
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      navigate('/clients');
     },
   });
 
@@ -86,13 +114,31 @@ export default function ClientProfilePage() {
             </p>
           </div>
         </div>
-        <button
-          onClick={() => setShowCommForm(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark"
-        >
-          <MessageSquarePlus className="h-4 w-4" />
-          Log Communication
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setShowEdit(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-card px-4 py-2 text-sm font-medium text-text transition hover:bg-gray-50"
+          >
+            <Pencil className="h-4 w-4" />
+            Edit
+          </button>
+          {isSuperAdmin && (
+            <button
+              onClick={() => setShowDeactivate(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+            >
+              <Trash2 className="h-4 w-4" />
+              Deactivate
+            </button>
+          )}
+          <button
+            onClick={() => setShowCommForm(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark"
+          >
+            <MessageSquarePlus className="h-4 w-4" />
+            Log Communication
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -213,6 +259,228 @@ export default function ClientProfilePage() {
           error={commMutation.error as { response?: { data?: { detail?: string } } } | null}
         />
       )}
+
+      {showEdit && (
+        <EditClientModal
+          client={client}
+          onClose={() => setShowEdit(false)}
+          onSubmit={(payload) => editMutation.mutate(payload)}
+          pending={editMutation.isPending}
+          error={editMutation.error as { response?: { data?: { detail?: string } } } | null}
+        />
+      )}
+
+      {showDeactivate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-card p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-text">Deactivate client</h2>
+              <button onClick={() => setShowDeactivate(false)} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-text-secondary">
+              Deactivate <span className="font-medium text-text">{client.name}</span>? The client is hidden from the
+              directory but its records are kept.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => setShowDeactivate(false)}
+                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => deactivateMutation.mutate()}
+                disabled={deactivateMutation.isPending}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EditClientModal({
+  client,
+  onClose,
+  onSubmit,
+  pending,
+  error,
+}: {
+  client: {
+    name: string;
+    client_type: string;
+    company_name: string | null;
+    contact_person: string | null;
+    phone: string | null;
+    phone_secondary: string | null;
+    email: string | null;
+    address: string | null;
+    gst_number: string | null;
+    pan_number: string | null;
+    source: string | null;
+    budget_range: string | null;
+    interest: string | null;
+    notes: string | null;
+  };
+  onClose: () => void;
+  onSubmit: (payload: Partial<ClientCreateInput>) => void;
+  pending: boolean;
+  error: { response?: { data?: { detail?: string } } } | null;
+}) {
+  const [form, setForm] = useState({
+    name: client.name,
+    client_type: client.client_type as ClientType,
+    company_name: client.company_name ?? '',
+    contact_person: client.contact_person ?? '',
+    phone: client.phone ?? '',
+    phone_secondary: client.phone_secondary ?? '',
+    email: client.email ?? '',
+    address: client.address ?? '',
+    gst_number: client.gst_number ?? '',
+    pan_number: client.pan_number ?? '',
+    source: client.source ?? '',
+    budget_range: client.budget_range ?? '',
+    interest: client.interest ?? '',
+    notes: client.notes ?? '',
+  });
+
+  const fieldClass =
+    'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none';
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    onSubmit({
+      name: form.name,
+      client_type: form.client_type,
+      company_name: form.company_name || undefined,
+      contact_person: form.contact_person || undefined,
+      phone: form.phone || undefined,
+      phone_secondary: form.phone_secondary || undefined,
+      email: form.email || undefined,
+      address: form.address || undefined,
+      gst_number: form.gst_number || undefined,
+      pan_number: form.pan_number || undefined,
+      source: form.source || undefined,
+      budget_range: form.budget_range || undefined,
+      interest: form.interest || undefined,
+      notes: form.notes || undefined,
+    });
+  }
+
+  const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-lg rounded-xl bg-card p-6 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-text">Edit client</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Name
+              <input
+                required
+                value={form.name}
+                onChange={(e) => set('name', e.target.value)}
+                className={`${fieldClass} mt-1`}
+              />
+            </label>
+            <label className="text-xs text-text-secondary">
+              Type
+              <select
+                value={form.client_type}
+                onChange={(e) => setForm({ ...form, client_type: e.target.value as ClientType })}
+                className={`${fieldClass} mt-1`}
+              >
+                {CLIENT_TYPE_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {clientTypeLabel(t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Company
+              <input value={form.company_name} onChange={(e) => set('company_name', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
+              Contact person
+              <input value={form.contact_person} onChange={(e) => set('contact_person', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Phone
+              <input value={form.phone} onChange={(e) => set('phone', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
+              Alt phone
+              <input value={form.phone_secondary} onChange={(e) => set('phone_secondary', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Email
+              <input value={form.email} onChange={(e) => set('email', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
+              GST
+              <input value={form.gst_number} onChange={(e) => set('gst_number', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              PAN
+              <input value={form.pan_number} onChange={(e) => set('pan_number', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
+              Source
+              <input value={form.source} onChange={(e) => set('source', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Budget range
+              <input value={form.budget_range} onChange={(e) => set('budget_range', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
+              Interest
+              <input value={form.interest} onChange={(e) => set('interest', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+          </div>
+          <label className="block text-xs text-text-secondary">
+            Address
+            <textarea value={form.address} onChange={(e) => set('address', e.target.value)} rows={2} className={`${fieldClass} mt-1`} />
+          </label>
+          <label className="block text-xs text-text-secondary">
+            Notes
+            <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2} className={`${fieldClass} mt-1`} />
+          </label>
+          {error?.response?.data?.detail && (
+            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error.response.data.detail}</div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50">
+              Cancel
+            </button>
+            <button type="submit" disabled={pending} className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50">
+              {pending ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

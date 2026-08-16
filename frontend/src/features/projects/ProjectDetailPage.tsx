@@ -6,13 +6,16 @@ import {
   Layers,
   Loader2,
   MapPin,
+  Pencil,
   Plus,
   Trash2,
   UserRound,
   Users,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { getClients } from '../../api/clients';
 import { getEmployees } from '../../api/employees';
 import {
   addPhase,
@@ -21,10 +24,19 @@ import {
   getProjectTimeline,
   removeTeamMember,
   updatePhase,
+  updateProject,
 } from '../../api/projects';
-import { canAccess, formatINR, phaseStatusMeta, projectTypeLabel } from '../../lib/constants';
+import {
+  canAccess,
+  formatINR,
+  phaseStatusMeta,
+  PROJECT_STATUS_OPTIONS,
+  PROJECT_TYPE_OPTIONS,
+  projectTypeLabel,
+} from '../../lib/constants';
+import { toISODate } from '../../lib/date';
 import { useAuthStore } from '../../store/authStore';
-import type { PhaseStatus, ProjectDetail } from '../../lib/types';
+import type { PhaseStatus, ProjectCreateInput, ProjectDetail, ProjectType } from '../../lib/types';
 import { ProjectStatusBadge } from './components/ProjectStatusBadge';
 
 type Tab = 'overview' | 'phases' | 'team' | 'timeline';
@@ -45,12 +57,14 @@ export default function ProjectDetailPage() {
   const user = useAuthStore((s) => s.user);
   const [tab, setTab] = useState<Tab>('overview');
   const [showAddMember, setShowAddMember] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
 
   const project = useQuery({ queryKey: ['project', projectId], queryFn: () => getProject(projectId) });
   const employees = useQuery({
     queryKey: ['employees-options'],
     queryFn: () => getEmployees({ active_only: true, page_size: 100 }),
   });
+  const clients = useQuery({ queryKey: ['clients-options'], queryFn: () => getClients({ page_size: 100 }) });
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['project', projectId] });
@@ -79,6 +93,14 @@ export default function ProjectDetailPage() {
   const addPhaseMutation = useMutation({
     mutationFn: (name: string) => addPhase(projectId, { name }),
     onSuccess: invalidate,
+  });
+
+  const editMutation = useMutation({
+    mutationFn: (payload: Partial<ProjectCreateInput>) => updateProject(projectId, payload),
+    onSuccess: () => {
+      setShowEdit(false);
+      invalidate();
+    },
   });
 
   const data = project.data;
@@ -116,6 +138,15 @@ export default function ProjectDetailPage() {
               <span className="text-xs text-text-secondary">
                 Priority · <span className="font-medium capitalize text-text">{data.priority}</span>
               </span>
+              {canManage && (
+                <button
+                  onClick={() => setShowEdit(true)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-card px-4 py-2 text-sm font-medium text-text transition hover:bg-gray-50"
+                >
+                  <Pencil className="h-4 w-4" />
+                  Edit project
+                </button>
+              )}
             </div>
           </div>
 
@@ -199,6 +230,210 @@ export default function ProjectDetailPage() {
           {tab === 'timeline' && <TimelineTab projectId={projectId} start={data.start_date} end={data.end_date} />}
         </>
       )}
+
+      {showEdit && data && (
+        <EditProjectModal
+          project={data}
+          clients={(clients.data?.items ?? []).map((c) => ({ id: c.id, name: c.name }))}
+          employees={(employees.data?.items ?? []).map((e) => ({ id: e.id, name: e.name }))}
+          onClose={() => setShowEdit(false)}
+          onSubmit={(payload) => editMutation.mutate(payload)}
+          pending={editMutation.isPending}
+          error={editMutation.error as { response?: { data?: { detail?: string } } } | null}
+        />
+      )}
+    </div>
+  );
+}
+
+function EditProjectModal({
+  project,
+  clients,
+  employees,
+  onClose,
+  onSubmit,
+  pending,
+  error,
+}: {
+  project: ProjectDetail;
+  clients: { id: number; name: string }[];
+  employees: { id: number; name: string }[];
+  onClose: () => void;
+  onSubmit: (payload: Partial<ProjectCreateInput>) => void;
+  pending: boolean;
+  error: { response?: { data?: { detail?: string } } } | null;
+}) {
+  const [form, setForm] = useState({
+    name: project.name,
+    project_type: project.project_type as ProjectType,
+    status: project.status,
+    priority: project.priority,
+    client_id: project.client_id ?? '',
+    project_lead_id: project.project_lead_id ?? '',
+    location: project.location ?? '',
+    budget: project.budget ?? '',
+    studio_fee: project.studio_fee ?? '',
+    start_date: project.start_date ?? toISODate(new Date()),
+    end_date: project.end_date ?? '',
+    description: project.description ?? '',
+  });
+
+  const fieldClass = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none';
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    onSubmit({
+      name: form.name,
+      project_type: form.project_type,
+      status: form.status,
+      priority: form.priority,
+      client_id: form.client_id === '' ? null : Number(form.client_id),
+      project_lead_id: form.project_lead_id === '' ? null : Number(form.project_lead_id),
+      location: form.location || undefined,
+      budget: form.budget === '' ? null : Number(form.budget),
+      studio_fee: form.studio_fee === '' ? null : Number(form.studio_fee),
+      start_date: form.start_date || null,
+      end_date: form.end_date || null,
+      description: form.description || undefined,
+    });
+  }
+
+  const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-text">Edit project</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <label className="block text-xs text-text-secondary">
+            Name
+            <input
+              required
+              value={form.name}
+              onChange={(e) => set('name', e.target.value)}
+              className={`${fieldClass} mt-1`}
+            />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Type
+              <select
+                value={form.project_type}
+                onChange={(e) => set('project_type', e.target.value)}
+                className={`${fieldClass} mt-1`}
+              >
+                {PROJECT_TYPE_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {projectTypeLabel(t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs text-text-secondary">
+              Status
+              <select value={form.status} onChange={(e) => set('status', e.target.value)} className={`${fieldClass} mt-1`}>
+                {PROJECT_STATUS_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Client
+              <select value={form.client_id} onChange={(e) => set('client_id', e.target.value)} className={`${fieldClass} mt-1`}>
+                <option value="">No client</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs text-text-secondary">
+              Project lead
+              <select
+                value={form.project_lead_id}
+                onChange={(e) => set('project_lead_id', e.target.value)}
+                className={`${fieldClass} mt-1`}
+              >
+                <option value="">No project lead</option>
+                {employees.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Location
+              <input value={form.location} onChange={(e) => set('location', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
+              Priority
+              <select value={form.priority} onChange={(e) => set('priority', e.target.value)} className={`${fieldClass} mt-1`}>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Budget (₹)
+              <input
+                type="number"
+                value={form.budget}
+                onChange={(e) => set('budget', e.target.value)}
+                className={`${fieldClass} mt-1`}
+              />
+            </label>
+            <label className="text-xs text-text-secondary">
+              Studio fee (₹)
+              <input
+                type="number"
+                value={form.studio_fee}
+                onChange={(e) => set('studio_fee', e.target.value)}
+                className={`${fieldClass} mt-1`}
+              />
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-text-secondary">
+              Start date
+              <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+            <label className="text-xs text-text-secondary">
+              End date
+              <input type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} className={`${fieldClass} mt-1`} />
+            </label>
+          </div>
+          <label className="block text-xs text-text-secondary">
+            Description
+            <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} className={`${fieldClass} mt-1`} />
+          </label>
+          {error?.response?.data?.detail && (
+            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error.response.data.detail}</div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50">
+              Cancel
+            </button>
+            <button type="submit" disabled={pending} className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50">
+              {pending ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

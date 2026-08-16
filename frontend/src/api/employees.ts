@@ -5,6 +5,7 @@ import type {
   EmployeeDocument,
   EmployeePage,
   EmployeeProfile,
+  LeaveRecord,
   OrgChartNode,
   SalaryRecord,
   UserRole,
@@ -42,6 +43,7 @@ export interface UpdateEmployeeInput {
   emergency_contact_phone?: string;
   skills?: string[];
   employment_type?: string;
+  is_active?: boolean;
 }
 
 export interface SalaryInput {
@@ -60,11 +62,18 @@ export async function getEmployees(params: {
   search?: string;
   department_id?: number;
   role?: string;
+  skill?: string;
   active_only?: boolean;
+  inactive_only?: boolean;
   page?: number;
   page_size?: number;
 }): Promise<EmployeePage> {
   const { data } = await api.get<EmployeePage>('/employees', { params });
+  return data;
+}
+
+export async function getEmployeeSkills(): Promise<string[]> {
+  const { data } = await api.get<string[]>('/employees/skills');
   return data;
 }
 
@@ -146,8 +155,8 @@ export async function downloadEmployeeDocument(id: number, docId: number): Promi
   URL.revokeObjectURL(url);
 }
 
-export async function getEmployeeLeaves(id: number): Promise<unknown[]> {
-  const { data } = await api.get<unknown[]>(`/employees/${id}/leaves`);
+export async function getEmployeeLeaves(id: number): Promise<LeaveRecord[]> {
+  const { data } = await api.get<LeaveRecord[]>(`/employees/${id}/leaves`);
   return data;
 }
 

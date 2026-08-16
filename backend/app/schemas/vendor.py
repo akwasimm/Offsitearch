@@ -63,5 +63,7 @@ class VendorListItem(BaseModel):
     email: str | None
     gst_number: str | None
     rating: Decimal
+    bank_details: str | None
+    notes: str | None
     is_active: bool
     project_count: int = 0

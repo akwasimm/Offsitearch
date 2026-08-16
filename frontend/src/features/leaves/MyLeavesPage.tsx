@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarPlus, CheckCircle2, ChevronDown, RefreshCw, XCircle } from 'lucide-react';
+import { AlertCircle, CalendarPlus, CheckCircle2, ChevronDown, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { cancelLeave, getLeaveBalances, getMyLeaves } from '../../api/leave';
 import { leaveTypeLabel } from '../../lib/constants';
-import { formatDateRange, formatDayCount, toISODate } from '../../lib/date';
+import { formatDate, formatDateRange, formatDayCount, toISODate } from '../../lib/date';
 import type { LeaveBalance, LeaveRecord, LeaveType } from '../../lib/types';
 import { LeaveTabs } from './components/LeaveTabs';
 import { LeaveStatusBadge } from './components/LeaveStatusBadge';
@@ -176,13 +176,14 @@ export default function MyLeavesPage() {
           <p className="mt-0.5 text-xs text-muted">Every request you've submitted, with its current status.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Dates</th>
                 <th className="px-4 py-3">Days</th>
                 <th className="px-4 py-3">Reason</th>
+                <th className="px-4 py-3">Submitted</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Action</th>
               </tr>
@@ -190,7 +191,7 @@ export default function MyLeavesPage() {
             <tbody className="divide-y divide-border">
               {history.isPending ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8">
+                  <td colSpan={7} className="px-4 py-8">
                     <div className="space-y-3">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Skeleton key={i} className="h-5 w-full" />
@@ -200,7 +201,7 @@ export default function MyLeavesPage() {
                 </tr>
               ) : history.isError ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12">
+                  <td colSpan={7} className="px-4 py-12">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertCircle className="h-6 w-6 text-danger" />
                       <p className="text-sm font-medium text-ink">Couldn't load leave history.</p>
@@ -213,7 +214,7 @@ export default function MyLeavesPage() {
                 </tr>
               ) : history.data?.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center">
+                  <td colSpan={7} className="px-4 py-12 text-center">
                     <CalendarPlus className="mx-auto h-8 w-8 text-border" />
                     <p className="mt-2 text-sm font-medium text-ink">No leave requests yet.</p>
                     <p className="mt-0.5 text-xs text-muted">Your submitted leave requests will appear here.</p>
@@ -230,8 +231,12 @@ export default function MyLeavesPage() {
                     <td className="px-4 py-3 text-muted">{formatDateRange(leave.from_date, leave.to_date)}</td>
                     <td className="px-4 py-3 text-muted">{formatDayCount(leave.total_days)}</td>
                     <td className="max-w-xs truncate px-4 py-3 text-muted">{leave.reason ?? '—'}</td>
+                    <td className="px-4 py-3 text-muted">{formatDate(leave.created_at)}</td>
                     <td className="px-4 py-3">
                       <LeaveStatusBadge status={leave.status} />
+                      {(leave.status === 'approved' || leave.status === 'rejected') && leave.approved_at && (
+                        <p className="mt-1 text-xs text-muted">Reviewed {formatDate(leave.approved_at)}</p>
+                      )}
                       {leave.status === 'rejected' && leave.rejection_reason && (
                         <p className="mt-1 max-w-[220px] text-xs text-muted">
                           <span className="font-medium">Reason:</span> {leave.rejection_reason}
@@ -239,7 +244,7 @@ export default function MyLeavesPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {leave.status === 'pending' && leave.from_date >= today && (
+                      {leave.status === 'pending' && leave.from_date >= today ? (
                         <button
                           onClick={() => handleCancel(leave.id)}
                           disabled={cancellingId === leave.id}
@@ -249,7 +254,32 @@ export default function MyLeavesPage() {
                           <XCircle className="h-3.5 w-3.5" />
                           {cancellingId === leave.id ? 'Cancelling…' : 'Cancel'}
                         </button>
-                      )}
+                      ) : leave.status === 'rejected' ? (
+                        <button
+                          onClick={() =>
+                            navigate('/leaves/apply', {
+                              state: {
+                                prefill: {
+                                  leave_type: leave.leave_type,
+                                  from_date: leave.from_date,
+                                  to_date: leave.to_date,
+                                  duration: leave.half_day_first
+                                    ? 'first'
+                                    : leave.half_day_second
+                                      ? 'second'
+                                      : 'full',
+                                  reason: leave.reason ?? '',
+                                },
+                              },
+                            })
+                          }
+                          title="Re-apply with the same details"
+                          className={cancelBtnClass}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Apply again
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))

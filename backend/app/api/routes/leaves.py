@@ -102,6 +102,7 @@ async def approve(
         leave = await leave_service.approve_leave(db, current_user, leave_id)
     except LeaveError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    await _notify_leave(db, leave, "approved")
     return _leave_out(leave)
 
 
@@ -116,4 +117,19 @@ async def reject(
         leave = await leave_service.reject_leave(db, current_user, leave_id, payload.reason)
     except LeaveError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    await _notify_leave(db, leave, "rejected")
     return _leave_out(leave)
+
+
+async def _notify_leave(db: AsyncSession, leave, decision: str) -> None:
+    from app.services.notification_service import notify
+
+    await notify(
+        db,
+        leave.user_id,
+        f"Leave {decision}",
+        f"Your {leave.leave_type.value} leave for {leave.from_date.isoformat()} was {decision}.",
+        "leave",
+        "/leaves/my",
+    )
+    await db.commit()

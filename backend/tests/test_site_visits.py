@@ -1,0 +1,157 @@
+from datetime import date, timedelta
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.core.config import settings
+from app.core.security import hash_password
+from app.db.session import AsyncSessionLocal
+from app.main import app
+from app.models import User
+from app.schemas.project import ProjectCreate
+from app.services import project_service
+from app.utils.enums import ProjectType, UserRole
+
+SUPERUSER_EMAIL = settings.first_superuser_email
+SUPERUSER_PASSWORD = settings.first_superuser_password
+
+LEAD_EMAIL = "sv.lead@studioerp.dev"
+LEAD_PASSWORD = "sv-lead-pass-123"
+EMP_EMAIL = "sv.emp@studioerp.dev"
+EMP_PASSWORD = "sv-emp-pass-123"
+
+
+def _client() -> AsyncClient:
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+async def _login(client: AsyncClient, email: str, password: str) -> str:
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+async def _create_user(email: str, password: str, name: str, role: UserRole) -> User:
+    async with AsyncSessionLocal() as db:
+        user = User(
+            email=email,
+            name=name,
+            role=role,
+            password_hash=hash_password(password),
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        return user
+
+
+async def _create_project() -> tuple[int, str]:
+    async with AsyncSessionLocal() as db:
+        project = await project_service.create_project(
+            db,
+            ProjectCreate(
+                name="Site Visit Test Tower",
+                project_type=ProjectType.COMMERCIAL,
+                status="design",
+            ),
+        )
+        return project.id, project.project_code
+
+
+@pytest.fixture(scope="session")
+async def sv_lead():
+    return await _create_user(LEAD_EMAIL, LEAD_PASSWORD, "Site Visit Lead", UserRole.PROJECT_LEAD)
+
+
+@pytest.fixture(scope="session")
+async def sv_employee():
+    return await _create_user(EMP_EMAIL, EMP_PASSWORD, "Site Visit Employee", UserRole.EMPLOYEE)
+
+
+async def test_site_visit_crud_and_pdf(sv_lead: User) -> None:
+    project_id, project_code = await _create_project()
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await client.post(
+            "/api/v1/site-visits",
+            headers=headers,
+            json={
+                "project_id": project_id,
+                "visit_date": (date.today() + timedelta(days=2)).isoformat(),
+                "purpose": "Structural inspection",
+                "location": "Plot 12, Whitefield",
+            },
+        )
+        assert response.status_code == 201, response.text
+        visit = response.json()
+        assert visit["status"] == "scheduled"
+        assert visit["project_code"] == project_code
+
+        response = await client.get(
+            "/api/v1/site-visits", headers=headers, params={"project_id": project_id}
+        )
+        assert any(v["id"] == visit["id"] for v in response.json())
+
+        response = await client.patch(
+            f"/api/v1/site-visits/{visit['id']}",
+            headers=headers,
+            json={"status": "completed", "notes": "All clear"},
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "completed"
+        assert response.json()["completed_at"] is not None
+
+        response = await client.get(f"/api/v1/site-visits/{visit['id']}/report", headers=headers)
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/pdf"
+        assert response.content[:4] == b"%PDF"
+
+        response = await client.delete(f"/api/v1/site-visits/{visit['id']}", headers=headers)
+        assert response.status_code == 200
+
+
+async def test_site_visit_photo_upload(sv_lead: User) -> None:
+    project_id, _ = await _create_project()
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        created = await client.post(
+            "/api/v1/site-visits",
+            headers=headers,
+            json={"project_id": project_id, "visit_date": date.today().isoformat(), "purpose": "Photo test"},
+        )
+        assert created.status_code == 201
+        visit_id = created.json()["id"]
+
+        response = await client.post(
+            f"/api/v1/site-visits/{visit_id}/photos",
+            headers=headers,
+            files={"file": ("site.jpg", b"\xff\xd8\xff\xe0\x00\x10fakejpeg", "image/jpeg")},
+            data={"caption": "Corner detail"},
+        )
+        assert response.status_code == 201, response.text
+        photo = response.json()
+        assert photo["file_path"].startswith("site_visits/")
+        assert photo["caption"] == "Corner detail"
+
+        response = await client.get(
+            f"/api/v1/site-visits/{visit_id}/photos/{photo['id']}", headers=headers
+        )
+        assert response.status_code == 200
+        assert response.content == b"\xff\xd8\xff\xe0\x00\x10fakejpeg"
+
+        response = await client.delete(f"/api/v1/site-visits/{visit_id}", headers=headers)
+        assert response.status_code == 200
+
+
+async def test_site_visit_requires_lead(sv_employee: User) -> None:
+    async with _client() as client:
+        token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await client.post(
+            "/api/v1/site-visits",
+            headers=headers,
+            json={"project_id": 1, "visit_date": date.today().isoformat(), "purpose": "x"},
+        )
+        assert response.status_code == 403

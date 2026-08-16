@@ -98,6 +98,19 @@ function ProjectCard({ project }: { project: ProjectListItem }) {
             <span className="font-medium tabular-nums text-graphite">{formatINR(project.studio_fee)}</span>
           </div>
         )}
+        {project.hours_logged !== null && (
+          <div className="mt-1.5 flex items-center justify-between text-xs">
+            <span className="text-muted">Hours logged</span>
+            <span className="font-medium tabular-nums text-graphite">
+              {Number(project.hours_logged)}h
+              {project.studio_fee && Number(project.studio_fee) > 0 && (
+                <span className="ml-1 text-muted">
+                  · {formatINR(Number(project.studio_fee) / Number(project.hours_logged))}/hr
+                </span>
+              )}
+            </span>
+          </div>
+        )}
       </div>
     </Link>
   );
@@ -108,18 +121,22 @@ export default function ProjectsPage() {
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
+  const [clientFilter, setClientFilter] = useState('');
+  const [leadFilter, setLeadFilter] = useState('');
   const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
 
-  const filtersActive = Boolean(search || type || status);
+  const filtersActive = Boolean(search || type || status || clientFilter || leadFilter);
 
   const projects = useQuery({
-    queryKey: ['projects', search, type, status, page],
+    queryKey: ['projects', search, type, status, clientFilter, leadFilter, page],
     queryFn: () =>
       getProjects({
         search: search || undefined,
         project_type: type || undefined,
         status: status || undefined,
+        client_id: clientFilter === '' ? undefined : Number(clientFilter),
+        lead_id: leadFilter === '' ? undefined : Number(leadFilter),
         page,
         page_size: 9,
       }),
@@ -147,6 +164,8 @@ export default function ProjectsPage() {
     setSearch('');
     setType('');
     setStatus('');
+    setClientFilter('');
+    setLeadFilter('');
     setPage(1);
   }
 
@@ -210,6 +229,36 @@ export default function ProjectsPage() {
           {PROJECT_STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>
               {projectStatusLabel(s)}
+            </option>
+          ))}
+        </select>
+        <select
+          value={clientFilter}
+          onChange={(e) => {
+            setClientFilter(e.target.value);
+            setPage(1);
+          }}
+          className={`${inputClass} max-w-48`}
+        >
+          <option value="">All clients</option>
+          {(clients.data?.items ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={leadFilter}
+          onChange={(e) => {
+            setLeadFilter(e.target.value);
+            setPage(1);
+          }}
+          className={`${inputClass} max-w-48`}
+        >
+          <option value="">All leads</option>
+          {(employees.data?.items ?? []).map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name}
             </option>
           ))}
         </select>

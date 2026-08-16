@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Loader2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getProjectBoard, getProjects, updatePhase } from '../../api/projects';
@@ -8,7 +8,12 @@ import { useAuthStore } from '../../store/authStore';
 import type { PhaseStatus } from '../../lib/types';
 import { ProjectTabs } from './components/ProjectTabs';
 
-const FLOW: PhaseStatus[] = ['not_started', 'in_progress', 'completed'];
+function nextPhase(state: PhaseStatus): { status: PhaseStatus; completion_pct: number } {
+  if (state === 'completed') return { status: 'in_progress', completion_pct: 0 };
+  if (state === 'delayed') return { status: 'in_progress', completion_pct: 50 };
+  if (state === 'not_started') return { status: 'in_progress', completion_pct: 50 };
+  return { status: 'completed', completion_pct: 100 };
+}
 
 export default function ProjectBoardPage() {
   const queryClient = useQueryClient();
@@ -108,40 +113,56 @@ export default function ProjectBoardPage() {
                       <p className="py-4 text-center text-xs text-text-secondary">Empty</p>
                     )}
                     {col.phases.map((phase) => (
-                      <button
+                      <div
                         key={phase.id}
-                        disabled={!canManage}
-                        onClick={() => {
-                          const isCompleted = phase.status === 'completed';
-                          phaseMutation.mutate({
-                            phaseId: phase.id,
-                            payload: isCompleted
-                              ? { status: 'in_progress', completion_pct: 0 }
-                              : { status: FLOW[FLOW.indexOf(phase.status) + 1], completion_pct: 100 },
-                          });
-                        }}
-                        title={canManage ? 'Click to advance status' : 'Read-only'}
-                        className="w-full rounded-lg border border-gray-200 bg-card p-3 text-left shadow-sm transition hover:border-primary/40 disabled:cursor-default"
+                        className="w-full rounded-lg border border-gray-200 bg-card p-3 text-left shadow-sm transition hover:border-primary/40"
                       >
-                        <p className="text-sm font-medium text-text">{phase.name}</p>
-                        <p className="mt-1 text-xs text-text-secondary">
-                          {phase.start_date ?? '—'} → {phase.end_date ?? '—'}
-                        </p>
-                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-gray-100">
-                          <div
-                            className={`h-full rounded-full ${PHASE_BAR_COLOR[phase.status]}`}
-                            style={{ width: `${Math.min(Number(phase.completion_pct), 100)}%` }}
-                          />
-                        </div>
-                        <p className="mt-1 flex items-center justify-between text-xs text-text-secondary">
-                          <span>{phase.completion_pct}%</span>
-                          {phase.status === 'completed' && (
-                            <span className="inline-flex items-center gap-0.5">
-                              <RotateCcw className="h-3 w-3" /> reset
-                            </span>
-                          )}
-                        </p>
-                      </button>
+                        <button
+                          disabled={!canManage}
+                          onClick={() => {
+                            phaseMutation.mutate({
+                              phaseId: phase.id,
+                              payload: nextPhase(phase.status),
+                            });
+                          }}
+                          title={canManage ? 'Click to advance status' : 'Read-only'}
+                          className="w-full text-left disabled:cursor-default"
+                        >
+                          <p className="text-sm font-medium text-text">{phase.name}</p>
+                          <p className="mt-1 text-xs text-text-secondary">
+                            {phase.start_date ?? '—'} → {phase.end_date ?? '—'}
+                          </p>
+                          <div className="mt-2 h-1 overflow-hidden rounded-full bg-gray-100">
+                            <div
+                              className={`h-full rounded-full ${PHASE_BAR_COLOR[phase.status]}`}
+                              style={{ width: `${Math.min(Number(phase.completion_pct), 100)}%` }}
+                            />
+                          </div>
+                          <p className="mt-1 flex items-center justify-between text-xs text-text-secondary">
+                            <span>{phase.completion_pct}%</span>
+                            {phase.status === 'completed' && (
+                              <span className="inline-flex items-center gap-0.5">
+                                <RotateCcw className="h-3 w-3" /> reset
+                              </span>
+                            )}
+                            {phase.status === 'delayed' && (
+                              <span className="inline-flex items-center gap-0.5 text-red-600">
+                                <AlertTriangle className="h-3 w-3" /> recover
+                              </span>
+                            )}
+                          </p>
+                        </button>
+                        {canManage && phase.status !== 'delayed' && phase.status !== 'completed' && (
+                          <button
+                            onClick={() =>
+                              phaseMutation.mutate({ phaseId: phase.id, payload: { status: 'delayed', completion_pct: 50 } })
+                            }
+                            className="mt-2 w-full rounded-md border border-red-100 px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                          >
+                            Mark delayed
+                          </button>
+                        )}
+                      </div>
                     ))}
                   </div>
                 </div>

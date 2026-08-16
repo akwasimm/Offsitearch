@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Loader2, Pencil, Phone, Plus, Search, Star, Trash2, X } from 'lucide-react';
+import { Building2, Landmark, Loader2, Pencil, Phone, Plus, Search, Star, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getProjects } from '../../api/projects';
 import {
@@ -29,13 +29,19 @@ function errDetail(err: unknown): string | null {
 export default function VendorsPage() {
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
+  const [minRating, setMinRating] = useState('');
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [editing, setEditing] = useState<VendorListItem | null>(null);
 
   const vendors = useQuery({
-    queryKey: ['vendors', category, search],
-    queryFn: () => getVendors({ category: category || undefined, search: search || undefined }),
+    queryKey: ['vendors', category, search, minRating],
+    queryFn: () =>
+      getVendors({
+        category: category || undefined,
+        search: search || undefined,
+        rating: minRating === '' ? undefined : Number(minRating),
+      }),
   });
 
   const vendorsByCategory = useMemo(() => {
@@ -73,6 +79,28 @@ export default function VendorsPage() {
             className="w-64 rounded-lg border border-gray-200 bg-card py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </div>
+        <select
+          value={minRating}
+          onChange={(e) => setMinRating(e.target.value)}
+          className="rounded-lg border border-gray-200 bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none"
+        >
+          <option value="">Any rating</option>
+          <option value="3">3★ and above</option>
+          <option value="4">4★ and above</option>
+          <option value="5">5★ only</option>
+        </select>
+        {(category || minRating) && (
+          <button
+            onClick={() => {
+              setCategory('');
+              setMinRating('');
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-card px-3 py-2 text-sm text-text-secondary transition hover:bg-gray-50 hover:text-text"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear
+          </button>
+        )}
         <div className="flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
           <button
             onClick={() => setCategory('')}
@@ -198,11 +226,21 @@ function VendorCard({
           <Phone className="h-3.5 w-3.5" /> {vendor.phone ?? vendor.contact_person ?? '—'}
         </p>
         <p className="truncate">{vendor.gst_number ? `GST: ${vendor.gst_number}` : 'No GST'}</p>
+        {vendor.notes && (
+          <p className="line-clamp-1 truncate text-xs italic text-text-secondary" title={vendor.notes}>
+            {vendor.notes}
+          </p>
+        )}
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-text-secondary">
-        <span>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-text-secondary">
+        <span className="flex items-center gap-2">
           <b className="text-text">{vendor.project_count}</b> linked project
           {vendor.project_count === 1 ? '' : 's'}
+          {vendor.bank_details && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+              <Landmark className="h-3 w-3" /> bank
+            </span>
+          )}
         </span>
         {!vendor.is_active && <span className="text-red-600">Inactive</span>}
       </div>

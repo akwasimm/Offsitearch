@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarPlus, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CalendarPlus, CheckCircle2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { applyLeave, getLeaveBalances } from '../../api/leave';
 import { leaveTypeLabel, LEAVE_TYPE_OPTIONS } from '../../lib/constants';
@@ -22,17 +22,28 @@ const DURATIONS = [
   { value: 'second' as const, label: 'Second half' },
 ];
 
+interface ApplyPrefill {
+  leave_type: LeaveType;
+  from_date: string;
+  to_date: string;
+  duration: 'full' | 'first' | 'second';
+  reason: string;
+}
+
 export default function ApplyLeavePage() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
   const today = toISODate(new Date());
 
-  const [leaveType, setLeaveType] = useState<LeaveType>('casual');
-  const [fromDate, setFromDate] = useState(today);
-  const [toDate, setToDate] = useState(today);
-  const [duration, setDuration] = useState<'full' | 'first' | 'second'>('full');
-  const [reason, setReason] = useState('');
+  const prefill = (location.state as { prefill?: ApplyPrefill } | null)?.prefill;
+
+  const [leaveType, setLeaveType] = useState<LeaveType>(prefill?.leave_type ?? 'casual');
+  const [fromDate, setFromDate] = useState(prefill?.from_date ?? today);
+  const [toDate, setToDate] = useState(prefill?.to_date ?? today);
+  const [duration, setDuration] = useState<'full' | 'first' | 'second'>(prefill?.duration ?? 'full');
+  const [reason, setReason] = useState(prefill?.reason ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const year = new Date(fromDate).getFullYear();
@@ -88,6 +99,15 @@ export default function ApplyLeavePage() {
             Working days are auto-calculated; weekends and holidays are excluded.
           </p>
         </div>
+
+        {prefill && (
+          <div className="mb-5 flex items-start gap-2 rounded-md border border-primary/15 bg-paper px-4 py-3 text-sm">
+            <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span className="text-ink">
+              Re-applying after a rejection — your previous details are pre-filled. Adjust and resubmit.
+            </span>
+          </div>
+        )}
 
         {currentBalance &&
           (remaining > 0 ? (

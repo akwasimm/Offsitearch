@@ -19,7 +19,9 @@ async def list_employees(
     search: str | None,
     department_id: int | None,
     role: str | None,
+    skill: str | None,
     active_only: bool,
+    inactive_only: bool,
     page: int,
     page_size: int,
 ) -> tuple[list[dict], int]:
@@ -48,7 +50,13 @@ async def list_employees(
     if role:
         stmt = stmt.where(User.role == role)
         count_stmt = count_stmt.where(User.role == role)
-    if active_only:
+    if skill:
+        stmt = stmt.where(User.skills.any(skill))
+        count_stmt = count_stmt.where(User.skills.any(skill))
+    if inactive_only:
+        stmt = stmt.where(User.is_active.is_(False))
+        count_stmt = count_stmt.where(User.is_active.is_(False))
+    elif active_only:
         stmt = stmt.where(User.is_active.is_(True))
         count_stmt = count_stmt.where(User.is_active.is_(True))
 
@@ -69,6 +77,14 @@ async def list_employees(
         for user, dept in result.all()
     ]
     return items, total
+
+
+async def list_skills(db: AsyncSession) -> list[str]:
+    rows = (await db.execute(select(User.skills).where(User.skills.is_not(None)))).all()
+    skills: set[str] = set()
+    for (row,) in rows:
+        skills.update(row or [])
+    return sorted(skills)
 
 
 async def get_profile(db: AsyncSession, user_id: int) -> dict:

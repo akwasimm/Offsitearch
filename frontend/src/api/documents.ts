@@ -42,12 +42,19 @@ export async function getDocument(id: number): Promise<DocumentDetail> {
 
 export async function uploadDocument(
   file: File,
-  options: { folder_id?: number | null; project_id?: number | null; description?: string; tags?: string } = {},
+  options: {
+    folder_id?: number | null;
+    project_id?: number | null;
+    phase_id?: number | null;
+    description?: string;
+    tags?: string;
+  } = {},
 ): Promise<DocumentItem> {
   const form = new FormData();
   form.append('file', file);
   if (options.folder_id) form.append('folder_id', String(options.folder_id));
   if (options.project_id) form.append('project_id', String(options.project_id));
+  if (options.phase_id) form.append('phase_id', String(options.phase_id));
   if (options.description) form.append('description', options.description);
   if (options.tags) form.append('tags', options.tags);
   const { data } = await api.post<DocumentItem>('/documents', form, {

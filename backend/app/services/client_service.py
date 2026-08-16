@@ -77,6 +77,7 @@ async def list_clients(
             "phone": client.phone,
             "email": client.email,
             "source": client.source,
+            "budget_range": client.budget_range,
             "is_active": client.is_active,
             "project_count": count,
         }

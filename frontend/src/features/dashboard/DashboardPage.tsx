@@ -7,8 +7,9 @@ import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
-  CalendarPlus,
   CalendarCheck,
+  CalendarOff,
+  CalendarPlus,
   CheckCircle2,
   Clock,
   FilePlus2,
@@ -20,6 +21,7 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  Palmtree,
   Plus,
   Users,
 } from 'lucide-react';
@@ -28,12 +30,13 @@ import { checkIn, checkOut, getMyAttendance, getTodayAttendance } from '../../ap
 import { fetchDashboardSummary } from '../../api/auth';
 import { getDocuments } from '../../api/documents';
 import { getFinanceOverview } from '../../api/finance';
-import { getPendingLeaves } from '../../api/leave';
+import { getPendingLeaves, getTeamAvailability } from '../../api/leave';
 import { getProjects } from '../../api/projects';
 import { getTasks } from '../../api/tasks';
+import { addDays, weekStartFor } from '../../api/timesheets';
 import { OffsiteMark } from '../../components/BrandLogo';
-import { ATTENDANCE_STATUS_META, formatINR, projectStatusMeta, taskPriorityMeta, taskStatusMeta } from '../../lib/constants';
-import { formatDuration, formatMinutesDuration, formatTime, toISODate } from '../../lib/date';
+import { ATTENDANCE_STATUS_META, formatINR, leaveTypeLabel, projectStatusMeta, taskPriorityMeta, taskStatusMeta } from '../../lib/constants';
+import { formatDateRange, formatDuration, formatMinutesDuration, formatTime, toISODate } from '../../lib/date';
 import type { ProjectStatus, TaskStatus, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 
@@ -258,6 +261,21 @@ export default function DashboardPage() {
     enabled: isLead,
     staleTime: 60_000,
   });
+
+  const weekStartISO = weekStartFor(now);
+  const weekEndISO = toISODate(addDays(new Date(`${weekStartISO}T00:00:00`), 6));
+
+  const outThisWeek = useQuery({
+    queryKey: ['leaves', 'out-this-week', weekStartISO],
+    queryFn: () => getTeamAvailability(weekStartISO, weekEndISO),
+    enabled: isLead,
+    staleTime: 60_000,
+  });
+
+  const approvedOutThisWeek = useMemo(
+    () => (outThisWeek.data ?? []).filter((r) => r.status === 'approved'),
+    [outThisWeek.data],
+  );
 
   const finance = useQuery({
     queryKey: ['finance', 'overview', 'dashboard'],
@@ -637,6 +655,59 @@ export default function DashboardPage() {
               )}
             </SectionCard>
 
+            {isLead && (
+              <SectionCard
+                title="Who's Out This Week"
+                icon={CalendarOff}
+                delay="140ms"
+                action={
+                  <Link
+                    to="/leaves/approvals"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-primary transition hover:text-primary-dark"
+                  >
+                    View all
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                }
+              >
+                {outThisWeek.isPending ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : outThisWeek.isError ? (
+                  <p className="text-sm text-danger">Couldn't load team availability.</p>
+                ) : approvedOutThisWeek.length ? (
+                  <div className="-mx-2 divide-y divide-border">
+                    {approvedOutThisWeek.slice(0, 5).map((r) => (
+                      <Link
+                        key={r.user_id}
+                        to="/leaves/approvals"
+                        className="group flex items-center gap-3 rounded-md px-2 py-2.5 transition hover:bg-surfaceWarm"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-warningSoft text-warning">
+                          <Palmtree className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-ink transition group-hover:text-primary">
+                            {r.user_name}
+                          </span>
+                          <span className="block truncate text-xs text-muted">
+                            {leaveTypeLabel(r.leave_type)} · {formatDateRange(r.from_date, r.to_date)}
+                          </span>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2.5 rounded-md bg-successSoft px-3 py-3 text-sm text-ink">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+                    No one out this week.
+                  </div>
+                )}
+              </SectionCard>
+            )}
+
             <SectionCard
               title={isLead ? 'Tasks' : 'My Tasks'}
               icon={ListTodo}
@@ -871,6 +942,14 @@ export default function DashboardPage() {
                             />
                           </div>
                           <span className="text-xs tabular-nums text-muted">{progress}%</span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-3 text-xs text-muted">
+                          <span>
+                            {p.hours_logged && Number(p.hours_logged) > 0
+                              ? `${formatDuration(p.hours_logged)} logged`
+                              : 'No hours logged'}
+                          </span>
+                          <span>{p.studio_fee ? formatINR(Number(p.studio_fee)) : ''}</span>
                         </div>
                       </Link>
                     );

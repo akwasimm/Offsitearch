@@ -4,6 +4,7 @@ import type { Vendor, VendorCreateInput, VendorListItem } from '../lib/types';
 export async function getVendors(params: {
   category?: string;
   search?: string;
+  rating?: number;
 } = {}): Promise<VendorListItem[]> {
   const { data } = await api.get<VendorListItem[]>('/vendors', { params });
   return data;

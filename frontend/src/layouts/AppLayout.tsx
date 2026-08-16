@@ -3,16 +3,21 @@ import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
   CalendarCheck,
+  CalendarDays,
   CheckSquare,
   Building2,
+  Bell,
   ChevronDown,
   Clock,
   FileText,
   FolderKanban,
+  HardHat,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Palmtree,
+  ScrollText,
   Settings,
   UserRound,
   Users,
@@ -39,6 +44,7 @@ interface NavGroup {
 
 const TOP_NAV: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, minRole: 'employee' },
+  { to: '/notifications', label: 'Notifications', icon: Bell, minRole: 'employee' },
 ];
 
 const NAV_GROUPS: NavGroup[] = [
@@ -48,6 +54,9 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/projects', label: 'Projects', icon: FolderKanban, minRole: 'employee' },
       { to: '/clients', label: 'Clients', icon: UserRound, minRole: 'employee' },
       { to: '/documents', label: 'Documents', icon: FileText, minRole: 'employee' },
+      { to: '/notices', label: 'Notice Board', icon: Megaphone, minRole: 'employee' },
+      { to: '/meetings', label: 'Meetings', icon: CalendarDays, minRole: 'employee' },
+      { to: '/site-visits', label: 'Site Visits', icon: HardHat, minRole: 'employee' },
     ],
   },
   {
@@ -75,7 +84,8 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const BOTTOM_NAV: NavItem[] = [
-  { to: '/reports', label: 'Reports', icon: BarChart3, minRole: 'employee' },
+  { to: '/reports', label: 'Reports', icon: BarChart3, minRole: 'admin' },
+  { to: '/audit', label: 'Audit Log', icon: ScrollText, minRole: 'admin' },
   { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin' },
 ];
 

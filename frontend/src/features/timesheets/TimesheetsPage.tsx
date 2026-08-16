@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, CheckCircle2, Loader2, Send, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle2, ClipboardList, Loader2, Send, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { getProjects } from '../../api/projects';
+import { getTasks } from '../../api/tasks';
 import {
   addDays,
   approveTimesheet,
@@ -73,6 +74,7 @@ function MyTimesheet() {
   const queryClient = useQueryClient();
   const [weekStart, setWeekStart] = useState(() => weekStartFor(new Date()));
   const [values, setValues] = useState<Record<string, number>>({});
+  const [details, setDetails] = useState<Record<string, { description: string; taskId: number | '' }>>({});
 
   const projects = useQuery({
     queryKey: ['projects-options'],
@@ -83,6 +85,11 @@ function MyTimesheet() {
     [projects.data],
   );
 
+  const tasks = useQuery({
+    queryKey: ['tasks-options'],
+    queryFn: () => getTasks({ page_size: 200 }),
+  });
+
   const timesheet = useQuery({
     queryKey: ['timesheet-mine', weekStart],
     queryFn: () => getMyTimesheet(weekStart),
@@ -90,17 +97,26 @@ function MyTimesheet() {
 
   useEffect(() => {
     const next: Record<string, number> = {};
+    const nextDetails: Record<string, { description: string; taskId: number | '' }> = {};
     for (const entry of timesheet.data?.entries ?? []) {
       if (entry.project_id !== null) {
         next[`${entry.date}|${entry.project_id}`] = Number(entry.hours);
+        nextDetails[`${entry.date}|${entry.project_id}`] = {
+          description: entry.description ?? '',
+          taskId: entry.task_id ?? '',
+        };
       }
     }
     setValues(next);
+    setDetails(nextDetails);
   }, [timesheet.data]);
 
   const saveMutation = useMutation({
     mutationFn: (submit: boolean) =>
-      saveMyTimesheet(weekStart, { entries: buildEntries(timesheet.data?.entries ?? [], values), submit }),
+      saveMyTimesheet(weekStart, {
+        entries: buildEntries(timesheet.data?.entries ?? [], values, details),
+        submit,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['timesheet-mine', weekStart] });
       queryClient.invalidateQueries({ queryKey: ['timesheet-pending'] });
@@ -126,6 +142,16 @@ function MyTimesheet() {
     activeProjects.reduce((sum, project) => sum + (values[`${day.date}|${project.id}`] ?? 0), 0),
   );
   const grandTotal = rowTotals.reduce((a, b) => a + b, 0);
+
+  const filledCells: FilledCell[] = (Object.entries(values) as [string, number][])
+    .map(([key, hours]) => {
+      const [date, projectIdStr] = key.split('|');
+      const projectId = Number(projectIdStr);
+      const project = activeProjects.find((p) => p.id === projectId);
+      const day = days.find((d) => d.date === date);
+      return { key, date, project, day, hours };
+    })
+    .filter((cell) => cell.project && cell.day) as FilledCell[];
 
   function setCell(date: string, projectId: number, hours: string) {
     setValues((prev) => {
@@ -198,7 +224,9 @@ function MyTimesheet() {
       )}
       {timesheet.data?.status === 'approved' && (
         <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          Approved. Hours have been added to the projects.
+          Approved on{' '}
+          {timesheet.data.approved_at ? new Date(timesheet.data.approved_at).toLocaleDateString() : '—'}.
+          Hours have been added to the projects.
         </div>
       )}
 
@@ -262,6 +290,59 @@ function MyTimesheet() {
               </tr>
             </tbody>
           </table>
+        </div>
+      )}
+
+      {filledCells.length > 0 && (
+        <div className="rounded-xl border border-gray-200 bg-card">
+          <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3">
+            <ClipboardList className="h-4 w-4 text-text-secondary" />
+            <p className="text-sm font-semibold text-text">Entry details</p>
+            <p className="text-xs text-text-secondary">Optional task link and note per entry</p>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {filledCells.map(({ key, date, project, day }) => {
+              const detail = details[key] ?? { description: '', taskId: '' };
+              const projectTasks = tasks.data?.items.filter((t) => t.project_id === project.id) ?? [];
+              return (
+                <div key={key} className="grid gap-3 px-4 py-3 sm:grid-cols-[170px_1fr_1fr]">
+                  <div className="text-sm">
+                    <p className="font-medium text-text">{day.label}</p>
+                    <p className="text-xs text-text-secondary">
+                      {date} · {project.project_code}
+                    </p>
+                  </div>
+                  <select
+                    disabled={locked}
+                    value={detail.taskId}
+                    onChange={(e) =>
+                      setDetails((prev) => ({
+                        ...prev,
+                        [key]: { ...detail, taskId: e.target.value === '' ? '' : Number(e.target.value) },
+                      }))
+                    }
+                    className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none disabled:bg-gray-50"
+                  >
+                    <option value="">No task linked</option>
+                    {projectTasks.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    disabled={locked}
+                    value={detail.description}
+                    onChange={(e) =>
+                      setDetails((prev) => ({ ...prev, [key]: { ...detail, description: e.target.value } }))
+                    }
+                    placeholder="What did you work on?"
+                    className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none disabled:bg-gray-50"
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -460,27 +541,47 @@ function RejectModal({
 function buildEntries(
   existing: { id: number; date: string; project_id: number | null }[],
   values: Record<string, number>,
+  details: Record<string, { description: string; taskId: number | '' }>,
 ): TimesheetEntryInput[] {
   const byKey = new Map(existing.map((e) => [`${e.date}|${e.project_id}`, e]));
   const entries: TimesheetEntryInput[] = [];
   const seen = new Set<string>();
   for (const [key, hours] of Object.entries(values)) {
     const existingEntry = byKey.get(key);
+    const detail = details[key];
     entries.push({
       id: existingEntry?.id ?? null,
       date: key.split('|')[0],
       project_id: existingEntry?.project_id ?? Number(key.split('|')[1]),
       hours: Number(hours),
+      description: detail?.description || undefined,
+      task_id: detail?.taskId === '' ? null : Number(detail.taskId),
     });
     seen.add(key);
   }
   for (const [key, e] of byKey) {
     if (!seen.has(key)) {
-      entries.push({ id: e.id, date: e.date, project_id: e.project_id, hours: 0 });
+      const detail = details[key];
+      entries.push({
+        id: e.id,
+        date: e.date,
+        project_id: e.project_id,
+        hours: 0,
+        description: detail?.description || undefined,
+        task_id: detail?.taskId === '' ? null : Number(detail.taskId),
+      });
     }
   }
   return entries;
 }
+
+type FilledCell = {
+  key: string;
+  date: string;
+  project: { id: number; project_code: string };
+  day: { date: string; label: string };
+  hours: number;
+};
 
 function groupByProject(entries: { project_id: number | null; project_name: string | null; hours: string }[]) {
   const grouped: Record<string, number> = {};

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -12,9 +13,9 @@ import {
 import { useEffect, useState } from 'react';
 import { checkIn, checkOut, getHolidays, getMyAttendance } from '../../api/attendance';
 import { useAuthStore } from '../../store/authStore';
-import { ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
+import { ATTENDANCE_METHOD_LABELS, ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
 import { formatDuration, formatMinutesDuration, formatTime, monthLabel, toISODate } from '../../lib/date';
-import type { AttendanceStatus } from '../../lib/types';
+import type { AttendanceRecord, AttendanceStatus } from '../../lib/types';
 import { AttendanceTabs } from './components/AttendanceTabs';
 import { MonthCalendar } from './components/MonthCalendar';
 
@@ -38,6 +39,16 @@ function liveWorked(checkInISO: string | null | undefined, now: Date): string {
   return formatMinutesDuration(Math.max(0, Math.floor((now.getTime() - started) / 60_000)));
 }
 
+function recordDetail(record: AttendanceRecord | undefined): string | null {
+  if (!record) return null;
+  const parts: string[] = [];
+  if (record.check_in_method !== 'web') parts.push(ATTENDANCE_METHOD_LABELS[record.check_in_method] ?? record.check_in_method);
+  if (record.check_in_location) parts.push(record.check_in_location);
+  const text = parts.join(' · ');
+  if (record.notes) return text ? `${text} — ${record.notes}` : record.notes;
+  return text || null;
+}
+
 function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
 }
@@ -50,6 +61,9 @@ export default function MyAttendancePage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(todayISO);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [showDetails, setShowDetails] = useState(false);
+  const [checkInLocation, setCheckInLocation] = useState('');
+  const [checkInNote, setCheckInNote] = useState('');
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000);
@@ -89,7 +103,12 @@ export default function MyAttendancePage() {
     ]);
 
   const checkInMutation = useMutation({
-    mutationFn: checkIn,
+    mutationFn: () =>
+      checkIn({
+        method: 'web',
+        location: checkInLocation.trim() || undefined,
+        notes: checkInNote.trim() || undefined,
+      }),
     onSuccess: (data) => {
       invalidate();
       setNotice({ kind: 'success', text: `Checked in successfully at ${formatTime(data.check_in_time)}.` });
@@ -213,10 +232,44 @@ export default function MyAttendancePage() {
                 </dl>
               )}
 
-              <div className="mt-4">
+              <div className="mt-4 space-y-3">
+                {!checkedIn && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDetails((v) => !v)}
+                    className="inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-xs font-medium text-white/70 transition hover:text-white"
+                  >
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${showDetails ? 'rotate-180' : ''}`}
+                    />
+                    {showDetails ? 'Hide details' : 'Add location / note'}
+                  </button>
+                )}
+                {!checkedIn && showDetails && (
+                  <div className="space-y-2.5 rounded-md border border-white/10 bg-white/5 p-3">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-medium text-white/50">Location</span>
+                      <input
+                        value={checkInLocation}
+                        onChange={(e) => setCheckInLocation(e.target.value)}
+                        placeholder="e.g. Studio, Client site, Home"
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-white/40 focus:border-orange/60 focus:outline-none focus:ring-2 focus:ring-orange/30"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-medium text-white/50">Note</span>
+                      <input
+                        value={checkInNote}
+                        onChange={(e) => setCheckInNote(e.target.value)}
+                        placeholder="Optional note"
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-white/40 focus:border-orange/60 focus:outline-none focus:ring-2 focus:ring-orange/30"
+                      />
+                    </label>
+                  </div>
+                )}
                 {!checkedIn ? (
                   <button
-                    onClick={() => checkInMutation.mutate({ method: 'web' })}
+                    onClick={() => checkInMutation.mutate()}
                     disabled={checkInMutation.isPending}
                     className={primaryBtnClass}
                   >
@@ -407,10 +460,15 @@ export default function MyAttendancePage() {
                         {' · '}
                         {ATTENDANCE_STATUS_META[selectedRecord.status].label}
                       </span>
-                      <span className="tabular-nums text-muted">
-                        {formatTime(selectedRecord.check_in_time)} – {formatTime(selectedRecord.check_out_time)} ·{' '}
-                        {formatDuration(selectedRecord.total_hours) || '0m'}
-                      </span>
+                      <div className="text-right">
+                        <p className="tabular-nums text-muted">
+                          {formatTime(selectedRecord.check_in_time)} – {formatTime(selectedRecord.check_out_time)} ·{' '}
+                          {formatDuration(selectedRecord.total_hours) || '0m'}
+                        </p>
+                        {recordDetail(selectedRecord) && (
+                          <p className="mt-0.5 text-xs text-muted">{recordDetail(selectedRecord)}</p>
+                        )}
+                      </div>
                     </div>
                   )}
                 </>

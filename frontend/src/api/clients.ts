@@ -35,6 +35,10 @@ export async function updateClient(id: number, payload: Partial<ClientCreateInpu
   return data;
 }
 
+export async function deleteClient(id: number): Promise<void> {
+  await api.delete(`/clients/${id}`);
+}
+
 export async function getCommunications(clientId: number): Promise<Communication[]> {
   const { data } = await api.get<Communication[]>(`/clients/${clientId}/communications`);
   return data;

@@ -47,14 +47,24 @@ async def list_employees(
     search: str | None = Query(default=None, max_length=100),
     department_id: int | None = None,
     role: str | None = None,
+    skill: str | None = Query(default=None, max_length=50),
     active_only: bool = True,
+    inactive_only: bool = False,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> EmployeePage:
     items, total = await employee_service.list_employees(
-        db, search, department_id, role, active_only, page, page_size
+        db, search, department_id, role, skill, active_only, inactive_only, page, page_size
     )
     return EmployeePage(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get("/skills", response_model=list[str])
+async def list_skills(
+    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[str]:
+    return await employee_service.list_skills(db)
 
 
 @router.get("/org-chart", response_model=list[OrgChartNode])
@@ -108,6 +118,11 @@ async def update_employee(
             status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
         )
     target = await _get_or_404(db, user_id)
+    if "is_active" in payload.model_dump(exclude_unset=True) and current_user.role != UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a super admin can activate or deactivate an employee",
+        )
     try:
         updated = await employee_service.update_employee(
             db, target, payload, current_user, allow_full=(is_admin or is_lead)

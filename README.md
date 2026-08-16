@@ -111,26 +111,31 @@ studio-erp/
 
 ## ✅ Current Status
 
-**Sprint 5 complete — Finance, Vendors & Payroll are live.** (Sprints 1–4 — Attendance, Leave, Employees/HR, Projects, Clients, Tasks, Timesheets, Documents — also complete.)
+**Sprint 6 complete — Reports & Analytics, Settings/Admin, Communication (notices, meetings, notifications), Site Visits & Audit Log are live.** (Sprints 1–5 — Attendance, Leave, Employees/HR, Projects, Clients, Tasks, Timesheets, Documents, Finance, Vendors, Payroll — also complete.)
 
 Backend (FastAPI, layered api → services → repositories → models):
-- **Invoices**: `Invoice`, `InvoiceItem` models in migration `0006`. Numbered `INV-{year}-{NNN}`, line items with quantity/rate, subtotal + tax (0–100%) → total. `POST /invoices` (admin+), `GET /invoices` (search/client/status filters), `PATCH /invoices/{id}`, `POST /invoices/{id}/send` (marks sent), `POST /invoices/{id}/payment` (records amount/method/date; overpayment blocked with "Payment exceeds the outstanding balance"), `GET /invoices/{id}/pdf` (server-generated PDF, pure-Python writer — no new dependency). Effective status: CANCELLED → PAID → PARTIAL → OVERDUE → SENT → DRAFT; overdue computed when due date passes.
-- **Expenses**: `Expense` model (9 categories). `POST /expenses` (admin+), `GET /expenses` (status/category filters), `PATCH /expenses/{id}/approve` (approve/reject with optional note), receipt upload (`POST /expenses/{id}/receipt`) + download (`GET /expenses/{id}/receipt`). Only approved expenses count toward overview.
-- **Payroll**: monthly computation from attendance + salary components. `GET /payroll?month=&year=` returns preview or processed run; `POST /payroll/process` locks the month (re-process → 409, draft run replaced). Working days count PRESENT/LATE/HALF_DAY/WORK_FROM_HOME/ON_LEAVE; payable = Mon–Fri weekdays minus weekday holidays (weekend holidays not subtracted); pro-rated gross/deductions from `basic + hra + special_allowance` and `pf_deduction`; only salaried, non-client users included. Payslips: `GET /payroll/{month}/{year}/payslips/{user_id}` (PDF).
-- **Vendors**: `Vendor` model (6 categories, rating, GST, bank details, active flag, project links). CRUD admin+, delete super-admin-only (soft). `GET /vendors` filters by category/search/rating.
-- **Finance overview**: `GET /finance/overview?period=month|quarter|year|all` — invoiced / received / outstanding / approved expenses / profit plus invoice & expense counts.
-- RBAC: entire finance module admin+ (SUPER_ADMIN, ADMIN). All finance enums stored as uppercase names with CHECK constraints; API returns lowercase.
-- Verified: `pytest` 62/62 passing, ruff clean, live API smoke tests OK (invoice create → send → partial/full payment → PDF; expense upload → approve; payroll process with correct holiday math; vendor create; overview consistent).
+- **Reports**: `GET /reports/projects?status=&project_type=&format=json|csv|xlsx`, `GET /reports/finance?period=month|quarter|year|all&format=`, `GET /reports/hr?month=&year=&format=` — admin+; `GET /attendance/report?from_date=&to_date=&department_id=&format=json|csv|xlsx`. CSV and XLSX export via a dependency-free in-house writer (valid zip / correct MIME, verified). Admin access.
+- **Settings**: `GET/POST/PUT /settings` (admin+) — flat `{group, key, value}` rows (e.g. `company/profile`, `attendance/working_hours`, `attendance/late_policy`, `leave/policy`). Company details (`name/tagline/address/phone/email/gstin/website`) seeded on startup. `PUT` accepts a list of `{group, key, value}`.
+- **Holidays**: full CRUD admin+ on `Holiday`; recurring yearly flag; `GET /holidays` lists in-year + next-year for everyone.
+- **Notices**: `GET /notices` (everyone; `include_inactive=true` for admins), create/edit/delete admin+; importance (low/medium/high) + pinning; publish/expiry dates respected.
+- **Meetings**: `POST /meetings` (lead+), `PATCH`/`DELETE` (organizer or admin), `POST /meetings/{id}/rsvp` for attendees; types internal/client/site/video; attendee RSVP flow.
+- **Notifications**: per-user inbox `GET /notifications`, `GET /unread-count`, `PATCH /{id}/read`, `POST /read-all`. Auto-generated on leave approval/rejection, task assignment, meeting invites.
+- **Site visits**: `POST /site-visits` (lead+), list/filter for all, organizer-or-admin update/delete, photo upload (`POST /{id}/photos`, stored + served via `/uploads`), `GET /{id}/report` PDF (pure-Python writer). Visit includes project link, date/time, purpose, notes, location, status.
+- **User management**: `GET /users` (admin+), create/update (super-admin only) — name, email, role, designation, department, employee ID, phone, password reset, active toggle. `UserBriefOut` used for attendee/assignee pickers.
+- **Audit log**: `GET /audit-logs?user_id=&entity_type=` (admin+) — records notice/meeting/site-visit/user/setting/holiday changes with actor + details.
+- RBAC verified: users create/update = SUPER_ADMIN only; settings/holidays/notices create + audit/reports = admin+; meetings + site visits create = lead+; edit = organizer or admin.
+- Verified: `pytest` 84/84 passing, ruff clean, migration `0007_reports_settings_comm` applied, live smoke tests on every new endpoint (incl. CSV/XLSX zip integrity, PDF 200, photo upload 201).
 
 Frontend (React + TS + Tailwind):
-- `/finance/overview` — KPI cards (invoiced / received / outstanding / expenses) with period switcher, CSS bar chart of collections vs expenses, invoice-health summary.
-- `/finance/invoices` — status-filtered table, "New Invoice" modal (client/project/dates/tax + dynamic line items with live totals), detail modal with items, send, record-payment (overpayment validation surfaced), PDF download.
-- `/finance/expenses` — category badges, totals summary, add-expense modal with optional receipt upload, inline approve/reject for pending, receipt download.
-- `/finance/payroll` — month picker, preview vs processed run, employee table (days/gross/deductions/net), one-click process with confirmation, per-employee payslip download.
-- `/vendors` — card grid with category filters + search, rating stars, add/edit modal (projects multi-select), profile modal with linked projects and deactivate.
-- Sidebar now routes `/vendors`; `/finance` routes to the new dashboard (no longer a placeholder).
-
-Verified: `npm run build` passes, all new page modules compile in the dev server.
+- `/reports` (admin) — Attendance / Projects / Finance / HR tabs with KPI summary cards and CSV/Excel downloads; HR report has month/year pickers.
+- `/settings` (admin) — tabbed Settings & Admin: Company profile, Attendance policy, Leave policy, Holidays (CRUD + delete confirm), Users (super-admin user table, add/edit modal with role/designation/department, deactivate toggle).
+- `/notices` — notice board with pinned + importance badges, admin post/edit/delete/activate controls.
+- `/meetings` — upcoming meeting cards with RSVP accept/decline; lead+ can schedule (attendee multi-select for admins), organizer/admin can mark complete or cancel.
+- `/notifications` — inbox with unread highlighting, single + mark-all read.
+- `/site-visits` — status-filtered card grid; lead+ logs visits (project picker), photo upload, PDF download, mark-complete/delete.
+- `/audit` (admin) — searchable audit log table with entity filter and action labels.
+- Sidebar routes added for all of the above; app wrapped in a new ToastProvider (shared toast/confirm components used across new flows).
+- Verified: `npm run build` passes, all new page modules compile in the dev server.
 
 ```bash
 # Local dev credentials
@@ -142,4 +147,4 @@ email:    demo.designer@studioerp.dev
 password: demo-pass-123
 ```
 
-Next: **Sprint 6 — Reports & Analytics** (attendance, project, financial reports with PDF/Excel export), per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).
+Next: **Sprint 7 — Testing, Security & Launch** (RBAC hardening, rate limiting, backups), per [docs/SPRINT_PLAN.md](./docs/SPRINT_PLAN.md).

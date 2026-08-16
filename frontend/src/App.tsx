@@ -28,11 +28,13 @@ import ExpensesPage from './features/finance/ExpensesPage';
 import PayrollPage from './features/finance/PayrollPage';
 import VendorsPage from './features/vendors/VendorsPage';
 import NotFoundPage from './features/errors/NotFoundPage';
-import { Placeholder } from './components/Placeholder';
-
-const MODULES = [
-  { path: '/reports', module: 'Reports & Analytics', sprint: 'Sprint 6', description: 'Attendance, project, financial reports.' },
-];
+import ReportsPage from './features/reports/ReportsPage';
+import NoticeBoardPage from './features/notices/NoticeBoardPage';
+import MeetingsPage from './features/meetings/MeetingsPage';
+import NotificationsPage from './features/notifications/NotificationsPage';
+import SiteVisitsPage from './features/siteVisits/SiteVisitsPage';
+import AuditLogsPage from './features/audit/AuditLogsPage';
+import SettingsPage from './features/settings/SettingsPage';
 
 export default function App() {
   return (
@@ -78,6 +80,10 @@ export default function App() {
           <Route path="/tasks" element={<TaskBoardPage />} />
           <Route path="/timesheets" element={<TimesheetsPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
+          <Route path="/notices" element={<NoticeBoardPage />} />
+          <Route path="/meetings" element={<MeetingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/site-visits" element={<SiteVisitsPage />} />
 
           <Route path="/finance" element={<Navigate to="/finance/overview" replace />} />
           <Route element={<RequireRole minRole="admin" />}>
@@ -90,20 +96,12 @@ export default function App() {
             <Route path="/vendors" element={<VendorsPage />} />
           </Route>
 
-          {MODULES.map((mod) => (
-            <Route
-              key={mod.path}
-              path={mod.path}
-              element={<Placeholder module={mod.module} sprint={mod.sprint} description={mod.description} />}
-            />
-          ))}
           <Route element={<RequireRole minRole="admin" />}>
-            <Route
-              path="/settings"
-              element={
-                <Placeholder module="Settings & Admin" sprint="Sprint 6" description="Company, attendance config, users." />
-              }
-            />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/audit" element={<AuditLogsPage />} />
+          </Route>
+          <Route element={<RequireRole minRole="admin" />}>
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>
       </Route>

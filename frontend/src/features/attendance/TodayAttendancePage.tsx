@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, Download, RefreshCw } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, Download, Pencil, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
-import { downloadReportCsv, getDateAttendance, listUsers } from '../../api/attendance';
-import { ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
-import { formatDuration, formatTime, toISODate } from '../../lib/date';
+import { downloadReportCsv, getDateAttendance, listUsers, updateAttendance } from '../../api/attendance';
+import { ATTENDANCE_METHOD_LABELS, ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
+import { formatDate, formatDuration, formatTime, toISODate } from '../../lib/date';
+import type { AttendanceUserRow } from '../../lib/types';
 import { AttendanceTabs } from './components/AttendanceTabs';
 import { StatusBadge } from './components/StatusBadge';
 
@@ -17,11 +18,160 @@ function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
 }
 
+function toDateTimeLocal(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${day}T${hh}:${mi}`;
+}
+
+function toISOFromLocal(dtLocal: string): string | null {
+  if (!dtLocal) return null;
+  const d = new Date(dtLocal);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function methodDetail(row: AttendanceUserRow): string | null {
+  const method = ATTENDANCE_METHOD_LABELS[row.check_in_method] ?? row.check_in_method;
+  if (!row.check_in_location) return method === 'Web' ? null : method;
+  return `${method} · ${row.check_in_location}`;
+}
+
+function EditAttendanceModal({
+  record,
+  onClose,
+  onSaved,
+}: {
+  record: AttendanceUserRow;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [status, setStatus] = useState(record.status);
+  const [checkIn, setCheckIn] = useState(toDateTimeLocal(record.check_in_time));
+  const [checkOut, setCheckOut] = useState(toDateTimeLocal(record.check_out_time));
+  const [notes, setNotes] = useState(record.notes ?? '');
+  const [error, setError] = useState<string | null>(null);
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      updateAttendance(record.id, {
+        status,
+        check_in_time: toISOFromLocal(checkIn),
+        check_out_time: toISOFromLocal(checkOut),
+        notes: notes.trim() || null,
+      }),
+    onSuccess: () => {
+      onSaved();
+      onClose();
+    },
+    onError: () => setError("Couldn't update this record. Please try again."),
+  });
+
+  const labelClass = 'mb-1 block text-xs font-medium text-muted';
+  const fieldClass =
+    'w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">Edit attendance</h2>
+            <p className="mt-0.5 text-sm text-muted">
+              {record.user_name} · {formatDate(record.date)}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form
+          className="mt-4 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            saveMutation.mutate();
+          }}
+        >
+          <label className="block">
+            <span className={labelClass}>Status</span>
+            <select value={status} onChange={(e) => setStatus(e.target.value as AttendanceUserRow['status'])} className={fieldClass}>
+              {ATTENDANCE_STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {ATTENDANCE_STATUS_META[s].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={labelClass}>Check-in time</span>
+              <input
+                type="datetime-local"
+                value={checkIn}
+                onChange={(e) => setCheckIn(e.target.value)}
+                className={fieldClass}
+              />
+            </label>
+            <label className="block">
+              <span className={labelClass}>Check-out time</span>
+              <input
+                type="datetime-local"
+                value={checkOut}
+                onChange={(e) => setCheckOut(e.target.value)}
+                className={fieldClass}
+              />
+            </label>
+          </div>
+          <label className="block">
+            <span className={labelClass}>Notes</span>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              placeholder="Reason, correction note, etc."
+              className={fieldClass}
+            />
+          </label>
+          {error && (
+            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+              {error}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} disabled={saveMutation.isPending} className={secondaryBtnClass}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saveMutation.isPending}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus:ring-2 focus:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {saveMutation.isPending ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function TodayAttendancePage() {
   const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [departmentId, setDepartmentId] = useState<number | ''>('');
   const [status, setStatus] = useState<string>('');
+  const [editing, setEditing] = useState<AttendanceUserRow | null>(null);
 
   const users = useQuery({ queryKey: ['users', 'all'], queryFn: () => listUsers() });
 
@@ -39,6 +189,13 @@ export default function TodayAttendancePage() {
     queryKey: ['attendance', 'date', date, departmentId, status],
     queryFn: () => getDateAttendance(date, departmentId === '' ? null : departmentId, status || null),
   });
+
+  const onSaved = () => {
+    queryClient.invalidateQueries({ queryKey: ['attendance', 'date'] });
+    queryClient.invalidateQueries({ queryKey: ['attendance', 'today'] });
+    queryClient.invalidateQueries({ queryKey: ['attendance', 'report'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
 
   const counts = rows.data
     ? ATTENDANCE_STATUS_OPTIONS.map((s) => ({
@@ -131,12 +288,13 @@ export default function TodayAttendancePage() {
               <th className="px-4 py-3">Check-out</th>
               <th className="px-4 py-3 text-right">Late</th>
               <th className="px-4 py-3 text-right">Hours</th>
+              <th className="px-4 py-3" aria-label="Edit" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {rows.isPending ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8">
+                <td colSpan={8} className="px-4 py-8">
                   <div className="space-y-3">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Skeleton key={i} className="h-5 w-full" />
@@ -146,7 +304,7 @@ export default function TodayAttendancePage() {
               </tr>
             ) : rows.isError ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12">
+                <td colSpan={8} className="px-4 py-12">
                   <div className="flex flex-col items-center gap-3 text-center">
                     <AlertCircle className="h-6 w-6 text-danger" />
                     <p className="text-sm font-medium text-ink">Couldn't load attendance for this day.</p>
@@ -159,7 +317,7 @@ export default function TodayAttendancePage() {
               </tr>
             ) : rows.data?.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center">
+                <td colSpan={8} className="px-4 py-12 text-center">
                   <p className="text-sm font-medium text-ink">No attendance records for this day.</p>
                   <p className="mt-0.5 text-xs text-muted">Try a different date or clear the filters.</p>
                 </td>
@@ -175,7 +333,12 @@ export default function TodayAttendancePage() {
                   <td className="px-4 py-3">
                     <StatusBadge status={row.status} />
                   </td>
-                  <td className="px-4 py-3 tabular-nums text-muted">{formatTime(row.check_in_time)}</td>
+                  <td className="px-4 py-3">
+                    <span className="block tabular-nums text-muted">{formatTime(row.check_in_time)}</span>
+                    {methodDetail(row) && (
+                      <span className="block text-[11px] text-muted">{methodDetail(row)}</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 tabular-nums text-muted">{formatTime(row.check_out_time)}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-muted">
                     {row.late_minutes ? `${row.late_minutes}m` : '—'}
@@ -183,12 +346,26 @@ export default function TodayAttendancePage() {
                   <td className="px-4 py-3 text-right tabular-nums text-ink">
                     {formatDuration(row.total_hours) || '—'}
                   </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      onClick={() => setEditing(row)}
+                      aria-label={`Edit attendance for ${row.user_name}`}
+                      title="Edit record"
+                      className="rounded-md p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {editing && (
+        <EditAttendanceModal record={editing} onClose={() => setEditing(null)} onSaved={onSaved} />
+      )}
     </div>
   );
 }

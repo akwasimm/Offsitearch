@@ -49,6 +49,8 @@ async def list_vendors(
             "email": vendor.email,
             "gst_number": vendor.gst_number,
             "rating": vendor.rating,
+            "bank_details": vendor.bank_details,
+            "notes": vendor.notes,
             "is_active": vendor.is_active,
             "project_count": counts.get(vendor.id, 0),
         }

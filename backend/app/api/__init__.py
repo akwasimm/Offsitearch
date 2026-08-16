@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     attendance,
+    audit_logs,
     auth,
     clients,
     dashboard,
@@ -10,10 +11,17 @@ from app.api.routes import (
     employees,
     expenses,
     finance,
+    holidays,
     invoices,
     leaves,
+    meetings,
+    notices,
+    notifications,
     payroll,
     projects,
+    reports,
+    settings,
+    site_visits,
     system,
     tasks,
     timesheets,
@@ -40,3 +48,11 @@ api_router.include_router(invoices.router)
 api_router.include_router(expenses.router)
 api_router.include_router(payroll.router)
 api_router.include_router(vendors.router)
+api_router.include_router(settings.router)
+api_router.include_router(holidays.router)
+api_router.include_router(notices.router)
+api_router.include_router(meetings.router)
+api_router.include_router(notifications.router)
+api_router.include_router(site_visits.router)
+api_router.include_router(audit_logs.router)
+api_router.include_router(reports.router)

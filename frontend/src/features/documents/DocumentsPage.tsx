@@ -8,6 +8,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  Pencil,
   RefreshCw,
   Search,
   Share2,
@@ -16,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { getProjects } from '../../api/projects';
+import { getProject, getProjects } from '../../api/projects';
 import {
   createDocumentFolder,
   deleteDocument,
@@ -25,12 +26,13 @@ import {
   getDocumentTree,
   getDocuments,
   shareDocument,
+  updateDocumentMetadata,
   uploadDocument,
   uploadDocumentVersion,
 } from '../../api/documents';
 import { canAccess, formatFileSize } from '../../lib/constants';
 import { useAuthStore } from '../../store/authStore';
-import type { FolderNode } from '../../lib/types';
+import type { DocumentAccessLevel, DocumentItem, FolderNode } from '../../lib/types';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
@@ -50,6 +52,21 @@ function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
 }
 
+function accessBadgeClass(level: DocumentAccessLevel): string {
+  switch (level) {
+    case 'public':
+      return 'bg-emerald-50 text-emerald-700';
+    case 'client':
+      return 'bg-sky-50 text-sky-700';
+    case 'team':
+      return 'bg-gray-100 text-gray-700';
+    default:
+      return 'bg-gray-100 text-gray-500';
+  }
+}
+
+const ACCESS_LEVEL_OPTIONS: DocumentAccessLevel[] = ['private', 'team', 'client', 'public'];
+
 export default function DocumentsPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -60,6 +77,8 @@ export default function DocumentsPage() {
   const [showUpload, setShowUpload] = useState(false);
   const [showFolder, setShowFolder] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DocumentItem | null>(null);
+  const [editDoc, setEditDoc] = useState<DocumentItem | null>(null);
 
   const projects = useQuery({
     queryKey: ['projects-options'],
@@ -84,14 +103,39 @@ export default function DocumentsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteDocument(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['documents'] }),
+    onSuccess: () => {
+      setPendingDelete(null);
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+    },
+  });
+
+  const editMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: {
+        name?: string;
+        description?: string;
+        tags?: string[];
+        access_level?: string;
+        shared_with_client?: boolean;
+      };
+    }) => updateDocumentMetadata(id, payload),
+    onSuccess: () => {
+      setEditDoc(null);
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+      queryClient.invalidateQueries({ queryKey: ['document'] });
+    },
   });
 
   const uploadMutation = useMutation({
-    mutationFn: (payload: { file: File; folder_id: number | null; project_id: number | null; description: string; tags: string }) =>
+    mutationFn: (payload: { file: File; folder_id: number | null; project_id: number | null; phase_id: number | null; description: string; tags: string }) =>
       uploadDocument(payload.file, {
         folder_id: payload.folder_id,
         project_id: payload.project_id,
+        phase_id: payload.phase_id,
         description: payload.description,
         tags: payload.tags,
       }),
@@ -243,6 +287,7 @@ export default function DocumentsPage() {
                     <th className="px-3 py-3 font-semibold">Type</th>
                     <th className="px-3 py-3 font-semibold">Version</th>
                     <th className="px-3 py-3 font-semibold">Uploaded by</th>
+                    <th className="px-3 py-3 font-semibold">Access</th>
                     <th className="px-3 py-3 font-semibold">Tags</th>
                     <th className="px-3 py-3 text-right font-semibold">Actions</th>
                   </tr>
@@ -268,6 +313,18 @@ export default function DocumentsPage() {
                       <td className="px-3 py-3 text-muted">{doc.uploader_name ?? '—'}</td>
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap gap-1">
+                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${accessBadgeClass(doc.access_level)}`}>
+                            {doc.access_level}
+                          </span>
+                          {doc.shared_with_client && (
+                            <span className="inline-flex rounded-full bg-orange/10 px-2.5 py-0.5 text-xs font-medium text-orangeDark">
+                              client
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-wrap gap-1">
                           {(doc.tags ?? []).slice(0, 2).map((tag) => (
                             <span key={tag} className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-muted">
                               {tag}
@@ -280,6 +337,9 @@ export default function DocumentsPage() {
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex justify-end gap-1">
+                          <button onClick={() => setEditDoc(doc)} title="Edit metadata" className={iconBtnClass}>
+                            <Pencil className="h-4 w-4" />
+                          </button>
                           <button onClick={() => downloadDocument(doc.id)} title="Download" className={iconBtnClass}>
                             <Download className="h-4 w-4" />
                           </button>
@@ -288,7 +348,7 @@ export default function DocumentsPage() {
                           </button>
                           {canDelete && (
                             <button
-                              onClick={() => deleteMutation.mutate(doc.id)}
+                              onClick={() => setPendingDelete(doc)}
                               title="Delete"
                               className={iconBtnDangerClass}
                             >
@@ -342,6 +402,52 @@ export default function DocumentsPage() {
       {selected !== null && (
         <DocumentDetailModal id={selected} onClose={() => setSelected(null)} />
       )}
+
+      {pendingDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+          <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">Delete document</h2>
+            <p className="mt-2 text-sm text-muted">
+              Delete <span className="font-medium text-ink">{pendingDelete.name}</span>? This removes the file and
+              its version history. This action cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setPendingDelete(null)} className={secondaryBtnClass}>
+                Cancel
+              </button>
+              <button
+                onClick={() => deleteMutation.mutate(pendingDelete.id)}
+                disabled={deleteMutation.isPending}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-danger px-4 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editDoc && (
+        <EditDocumentModal
+          doc={editDoc}
+          onClose={() => setEditDoc(null)}
+          onSubmit={(payload) =>
+            editMutation.mutate({
+              id: editDoc.id,
+              payload: {
+                name: payload.name,
+                description: payload.description,
+                tags: payload.tags,
+                access_level: payload.access_level,
+                shared_with_client: payload.shared_with_client,
+              },
+            })
+          }
+          pending={editMutation.isPending}
+          error={editMutation.error as { response?: { data?: { detail?: string } } } | null}
+        />
+      )}
     </div>
   );
 }
@@ -390,14 +496,24 @@ function UploadModal({
   folderId: number | null;
   projects: { id: number; code: string }[];
   onClose: () => void;
-  onSubmit: (payload: { file: File; folder_id: number | null; project_id: number | null; description: string; tags: string }) => void;
+  onSubmit: (payload: { file: File; folder_id: number | null; project_id: number | null; phase_id: number | null; description: string; tags: string }) => void;
   pending: boolean;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [folder, setFolder] = useState<number | ''>(folderId ?? '');
   const [project, setProject] = useState<number | ''>('');
+  const [phase, setPhase] = useState<number | ''>('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState('');
+
+  const phases = useQuery({
+    queryKey: ['upload-phases', project],
+    queryFn: () => getProject(Number(project)),
+    enabled: project !== '',
+    select: (p) => p.phases,
+  });
+
+  const phaseOptions = project === '' ? [] : phases.data ?? [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
@@ -416,6 +532,7 @@ function UploadModal({
                 file,
                 folder_id: folder === '' ? null : Number(folder),
                 project_id: project === '' ? null : Number(project),
+                phase_id: phase === '' ? null : Number(phase),
                 description,
                 tags,
               });
@@ -450,7 +567,10 @@ function UploadModal({
               <span className={labelClass}>Project</span>
               <select
                 value={project}
-                onChange={(e) => setProject(e.target.value === '' ? '' : Number(e.target.value))}
+                onChange={(e) => {
+                  setProject(e.target.value === '' ? '' : Number(e.target.value));
+                  setPhase('');
+                }}
                 className={fieldClass}
               >
                 <option value="">No project</option>
@@ -462,6 +582,22 @@ function UploadModal({
               </select>
             </label>
           </div>
+          <label className="block">
+            <span className={labelClass}>Phase (optional)</span>
+            <select
+              value={phase}
+              onChange={(e) => setPhase(e.target.value === '' ? '' : Number(e.target.value))}
+              disabled={project === ''}
+              className={`${fieldClass} disabled:opacity-50`}
+            >
+              <option value="">No phase</option>
+              {phaseOptions.map((ph) => (
+                <option key={ph.id} value={ph.id}>
+                  {ph.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="block">
             <span className={labelClass}>Description (optional)</span>
             <input
@@ -697,6 +833,116 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
             Close
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function EditDocumentModal({
+  doc,
+  onClose,
+  onSubmit,
+  pending,
+  error,
+}: {
+  doc: DocumentItem;
+  onClose: () => void;
+  onSubmit: (payload: {
+    name?: string;
+    description?: string;
+    tags?: string[];
+    access_level?: string;
+    shared_with_client?: boolean;
+  }) => void;
+  pending: boolean;
+  error: { response?: { data?: { detail?: string } } } | null;
+}) {
+  const [name, setName] = useState(doc.name);
+  const [description, setDescription] = useState(doc.description ?? '');
+  const [tags, setTags] = useState((doc.tags ?? []).join(', '));
+  const [accessLevel, setAccessLevel] = useState<DocumentAccessLevel>(doc.access_level);
+  const [sharedWithClient, setSharedWithClient] = useState(doc.shared_with_client);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    onSubmit({
+      name,
+      description: description || undefined,
+      tags: tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+      access_level: accessLevel,
+      shared_with_client: sharedWithClient,
+    });
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold tracking-tight text-ink">Edit document</h2>
+          <button onClick={onClose} className={iconBtnClass}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form onSubmit={submit} className="mt-4 space-y-4">
+          <label className="block">
+            <span className={labelClass}>Name</span>
+            <input required value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Description</span>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              className={`${fieldClass} h-auto py-2`}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Tags (comma separated)</span>
+            <input value={tags} onChange={(e) => setTags(e.target.value)} className={fieldClass} />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className={labelClass}>Access level</span>
+              <select
+                value={accessLevel}
+                onChange={(e) => setAccessLevel(e.target.value as DocumentAccessLevel)}
+                className={fieldClass}
+              >
+                {ACCESS_LEVEL_OPTIONS.map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {lvl.charAt(0).toUpperCase() + lvl.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-end gap-2 pb-2">
+              <input
+                type="checkbox"
+                checked={sharedWithClient}
+                onChange={(e) => setSharedWithClient(e.target.checked)}
+                className="h-4 w-4 accent-orange"
+              />
+              <span className="text-sm text-ink">Shared with client</span>
+            </label>
+          </div>
+          {error?.response?.data?.detail && (
+            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+              {error.response.data.detail}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
+              Cancel
+            </button>
+            <button type="submit" disabled={pending} className={primaryBtnClass}>
+              {pending ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

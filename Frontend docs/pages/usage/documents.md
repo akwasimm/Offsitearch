@@ -34,9 +34,11 @@ Role gates inside the page:
 - **Folder tree sidebar** — All Documents plus nested folders; active folder is highlighted (navy active state).
 - **Project filter + search** — narrow by project or find by name/tag.
 - **Clear filters + count chip** — reset and see the current result count.
-- **Files table** — name (with description + size), type, version, uploader, tags, and action buttons (Download / Versions / Delete).
-- **Upload modal** — file, folder destination, project link, description, tags.
+- **Files table** — name (with description + size), type, version, uploader, **access badges** (access level + client-shared tag), tags, and action buttons (Edit metadata / Download / Versions / Delete with confirmation).
+- **Upload modal** — file, folder destination, project link, **phase** (populated from the selected project), description, tags.
 - **New Folder modal.**
+- **Edit metadata modal** — rename, description, tags, access level (private/team/client/public), and shared-with-client toggle, wired to `PATCH /documents/{id}`.
+- **Delete confirmation** — destructive removal is confirmed before it runs (admin).
 - **Document detail modal** — description, tags, **version history** list with **Upload new version**, and (lead+) **Copy share link** (7-day, no login).
 - **States** — skeleton rows, error + **Retry**, and an honest empty state.
 
@@ -44,21 +46,23 @@ Role gates inside the page:
 
 ## 4. How to use it
 
-1. **Upload** — click **Upload**, choose the file, pick a folder + project link, add description/tags, save.
+1. **Upload** — click **Upload**, choose the file, pick a folder + project link (+ optional phase), add description/tags, save.
 2. **Organize** — create a folder with **New Folder**, then upload into it or use the folder tree to browse.
 3. **Find a file** — search by name/tag or filter by project; use **Clear filters** to reset.
-4. **Version a file** — open the detail, click **Upload new version**; the history grows and the version number bumps.
-5. **Share (lead+)** — open the file, click **Copy share link**; send it to the client — valid 7 days, no login needed.
-6. **Delete (admin)** — remove a file from the table when it is no longer needed.
+4. **Edit a file** — click the pencil to rename it, rewrite its description/tags, or change its access level / client-sharing.
+5. **Version a file** — open the detail, click **Upload new version**; the history grows and the version number bumps.
+6. **Share (lead+)** — open the file, click **Copy share link**; send it to the client — valid 7 days, no login needed.
+7. **Delete (admin)** — click delete and confirm; the file and its history are removed.
 
 ---
 
 ## 5. What it can do
 
-- Upload, version, download, and delete files.
-- Organize files into folders and link them to projects.
+- Upload, version, download, and delete files (delete confirmed).
+- Organize files into folders and link them to projects (+ phases).
 - Tag files and search by name or tag.
 - Show version history with uploader per version.
+- Rename files and edit their metadata (description, tags, access level, client-sharing).
 - Share files with non-login 7-day links (lead+).
 - Filter the store by project and folder.
 
@@ -66,12 +70,10 @@ Role gates inside the page:
 
 ## 6. What it cannot do
 
-- **No rename or move** — a file's name and its folder cannot be changed after upload.
+- **No move** — a file's folder cannot be changed after upload (rename is supported, move is not).
 - **No bulk actions** — delete, move, or tag are per-file only.
 - **No preview** — files are downloaded, not previewed in the browser.
 - **No comments/approvals** — no review workflow on a document.
-- **No access-level editing UI** — who can see a file is not configurable per user.
-- **Delete has no confirmation** — removal is immediate.
 - **No pagination** — the store pulls a large batch (`page_size` 100) and renders all of it.
 - **No folder breadcrumbs** — the path is implied by the sidebar selection only.
 
@@ -79,12 +81,11 @@ Role gates inside the page:
 
 ## 7. What it should have been doing (gaps)
 
-- **Rename/move** — correcting a file's name or relocating it to another folder is basic file management.
-- **Delete confirmation** — destructive actions should be confirmed before they run.
+- **Move between folders** — renaming is now possible; relocating a file to another folder is not.
 - **Folder breadcrumbs** — showing "Project Documents / Structural / Drawings" as a breadcrumb would make navigation obvious.
 - **Bulk utilities** — selecting several files to tag, move, or delete at once.
 - **In-browser preview** — at least for images/PDFs, before requiring download.
-- **Per-file access control** — fine-grained visibility (public share, team-only, lead-only) is expected for sensitive drawings.
+- **Per-user access control** — the access level is per-file and editable now, but there is no per-user/team-role matrix.
 
 ---
 
@@ -100,19 +101,15 @@ Role gates inside the page:
 
 ## 9. Backend capabilities not used in the UI
 
-- **`PATCH /documents/{document_id}`** — update metadata: `name` (**rename**), `description`, `tags`, `access_level`, `shared_with_client`. The frontend helper `updateDocumentMetadata()` exists but **no page calls it** — rename and access control are already possible on the backend.
-- **`phase_id` on upload** — the upload endpoint accepts a `phase_id` (attach a file to a project phase); the frontend upload never sends it.
-- **`access_level`, `shared_with_client`, `is_shared`** — returned on every document but the UI shows none of them; access is whatever the backend default is.
 - **Folder tree by project** — `GET /documents/tree?project_id=` is supported; the UI always loads the global tree.
-- Version history (`versions`) already surfaces `uploaded_by`, `notes`, `uploaded_at`.
+- **`GET /documents?folder_id`** — used; `move` between folders is not exposed by the backend PATCH (name/description/tags/access only).
 
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Add an "Edit metadata" action (rename, description, tags, access level, shared-with-client) wired to `PATCH /documents/{id}` — closes the rename/access gaps with zero backend work.
-- Add a phase picker to the Upload modal (backend-ready) so files land on the right project stage.
-- Surface `access_level` + `shared_with_client` badges in the table; add a delete confirmation.
-- Let the folder tree respond to the active project filter.
+- Add an "Edit metadata" action (rename, description, tags, access level, shared-with-client) wired to `PATCH /documents/{id}` — **done** (table pencil + modal).
+- Add a phase picker to the Upload modal — **done**.
+- Surface `access_level` + `shared_with_client` badges in the table; add a delete confirmation — **done**.
 
 **Indirect (cross-module):**
 - Phase-linked documents + the Projects phase detail = a per-phase drawing registry on the project page.

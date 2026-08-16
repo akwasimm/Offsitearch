@@ -48,6 +48,21 @@ function ClientCard({ client }: { client: import('../../lib/types').ClientListIt
       <h3 className="mt-4 text-base font-semibold tracking-tight text-ink">{client.name}</h3>
       {client.company_name && <p className="mt-0.5 text-xs text-muted">{client.company_name}</p>}
 
+      {(client.source || client.budget_range) && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {client.source && (
+            <span className="inline-flex items-center rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy">
+              {client.source}
+            </span>
+          )}
+          {client.budget_range && (
+            <span className="inline-flex items-center rounded-full bg-orange/10 px-2.5 py-0.5 text-xs font-medium text-orangeDark">
+              {client.budget_range}
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="flex-1" />
 
       <div className="mt-4 space-y-1 text-sm">
@@ -272,9 +287,13 @@ function CreateClientModal({
   const [companyName, setCompanyName] = useState('');
   const [contactPerson, setContactPerson] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneSecondary, setPhoneSecondary] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [source, setSource] = useState('');
+  const [panNumber, setPanNumber] = useState('');
+  const [budgetRange, setBudgetRange] = useState('');
+  const [interest, setInterest] = useState('');
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -284,9 +303,13 @@ function CreateClientModal({
       company_name: companyName || undefined,
       contact_person: contactPerson || undefined,
       phone: phone || undefined,
+      phone_secondary: phoneSecondary || undefined,
       email: email || undefined,
       address: address || undefined,
       source: source || undefined,
+      pan_number: panNumber || undefined,
+      budget_range: budgetRange || undefined,
+      interest: interest || undefined,
     });
   }
 
@@ -366,6 +389,46 @@ function CreateClientModal({
               value={source}
               onChange={(e) => setSource(e.target.value)}
               placeholder="Referral, walk-in…"
+              className={fieldClass}
+            />
+          </label>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={labelClass}>Alt phone</span>
+            <input
+              value={phoneSecondary}
+              onChange={(e) => setPhoneSecondary(e.target.value)}
+              placeholder="Alternate phone"
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>PAN number</span>
+            <input
+              value={panNumber}
+              onChange={(e) => setPanNumber(e.target.value)}
+              placeholder="PAN"
+              className={fieldClass}
+            />
+          </label>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={labelClass}>Budget range</span>
+            <input
+              value={budgetRange}
+              onChange={(e) => setBudgetRange(e.target.value)}
+              placeholder="e.g. 15–25L"
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Interest</span>
+            <input
+              value={interest}
+              onChange={(e) => setInterest(e.target.value)}
+              placeholder="Interests / preferences"
               className={fieldClass}
             />
           </label>

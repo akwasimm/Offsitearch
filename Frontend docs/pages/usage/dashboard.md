@@ -98,18 +98,20 @@ Referenced against `pages/dashboard.md` (the approved redesign specification):
 
 ## 9. Backend capabilities not used in the UI
 
-- **`GET /dashboard/summary`** (`backend/app/api/routes/dashboard.py`) returns `total_employees`, `present_today`, `active_projects`, `revenue_this_month`, `pending_tasks`. The frontend **never calls it** — the Dashboard builds its metrics from separate module queries. Also note: `active_projects`, `revenue_this_month`, and `pending_tasks` are still hard-coded to `0` in the backend, so the endpoint itself is unfinished.
-- **`GET /finance/overview?period=month|quarter|year|all`** (admin) — real revenue/outstanding figures already computed server-side for the Finance page; the Dashboard shows a hard-coded-style revenue card instead of using it.
-- **`ProjectListItem.hours_logged`** — the projects list API already returns logged hours per project; the Dashboard's project-health list doesn't consume it.
+- **`GET /dashboard/summary`** (`backend/app/api/routes/dashboard.py`) returns `total_employees`, `present_today`, `active_projects`, `revenue_this_month`, `pending_tasks`. The frontend calls it (`fetchDashboardSummary`) and uses `total_employees` + `present_today`; the other three fields are still hard-coded to `0` in the backend, so the Dashboard builds its metrics from separate module queries instead (active projects from `/projects`, revenue from `/finance/overview`).
+- **`GET /finance/overview?period=month|quarter|year|all`** (admin) — real revenue/outstanding figures computed server-side for the Finance page; the Revenue This Month metric card already reads `received` from it. No gap.
+- **`ProjectListItem.hours_logged`** — the projects list API already returns logged hours per project; the Dashboard's project-health rows now show it next to the studio fee (see §10).
 
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Finish `active_projects`/`revenue_this_month`/`pending_tasks` on the backend, then point the metric row at `/dashboard/summary` — one request instead of five.
-- Swap the revenue metric to `/finance/overview?period=month` (admin-gated) so it reflects real invoices.
-- Show hours-logged on project-health rows to expose "high effort, low fee" projects.
+- Show hours-logged + studio fee on project-health rows to expose "high effort, low fee" projects. **Done.**
+- Add a "Who's Out This Week" strip for leads using `/leaves/team-availability` (approved leaves only). **Done.**
 
-**Indirect (uses other modules):**
-- Today's attendance distribution (`/attendance/today`) enables the spec's Present / On Leave / Late / Absent snapshot.
-- `getTasks({ assignee, status })` (already called) can power an "Overdue" section on Needs Attention.
-- Team availability (`/leaves/team-availability`) enables a "Who's out this week" strip.
+**Backend (next round):**
+- Finish `active_projects`/`revenue_this_month`/`pending_tasks` on `/dashboard/summary`, then point the metric row at it — one request instead of five (revenue can keep using `/finance/overview` as the source of truth).
+
+**Indirect (already used):**
+- Today's attendance distribution (`/attendance/today`) powers the Attendance Today snapshot for admins.
+- `getTasks({ assignee, status })` powers the "Overdue" / "Due today" / "Done this week" chips on Needs Attention.
+- Team availability (`/leaves/team-availability`) now powers the "Who's out this week" strip.

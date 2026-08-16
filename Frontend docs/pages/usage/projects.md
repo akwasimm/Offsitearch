@@ -31,8 +31,8 @@ Manage actions (create, edit phases, team changes) = `project_lead` +.
 
 ### Projects list (`/projects`)
 - **Tabs** — All Projects / Kanban switch; primary **New Project** action (orange).
-- **Search** by name or code; **type** and **status** filters with a live count chip and **Clear filters**.
-- **Project cards** with a hierarchy: status badge (with status color) → name → `code · type` → client → location → progress bar (green when > 0, neutral track when 0) → studio fee (formatted).
+- **Search** by name or code; **type**, **status**, **client** and **lead** filters with a live count chip and **Clear filters**.
+- **Project cards** with a hierarchy: status badge (with status color) → name → `code · type` → client → location → progress bar (green when > 0, neutral track when 0) → studio fee (formatted) + **hours logged** with an implied ₹/hr rate.
 - **States** — skeleton while loading, friendly empty state, error + **Retry**.
 - **Pagination** with chevron controls.
 - **Create modal** — name, code, client, type, location, start/end dates, studio fee, and a status picker; phases are auto-generated from the selected template.
@@ -45,11 +45,12 @@ Manage actions (create, edit phases, team changes) = `project_lead` +.
   - **Phases** — each phase with its status, completion %, and **Add Phase**; update status/completion inline.
   - **Team** — member list with **Add Member / Remove Member** (lead+).
   - **Timeline** — schedule view of phases/dates.
+- **Edit project** (lead+) — modal for name, type, status, client, lead, priority, location, budget, studio fee, dates, description, wired to `PATCH /projects/{id}`.
 
 ### Project board (`/projects/board`)
-- Project chip selector; **phase kanban** columns (e.g. Not Started / In Progress / Completed) with dot indicators.
+- Project chip selector; **phase kanban** columns including **Delayed** with dot indicators.
 - Overall progress % per project.
-- **Click a card to advance** it through the phase flow.
+- **Click a card to advance** it through the phase flow (Delayed → recover; Completed → reset); lead+ can also **Mark delayed**.
 
 ---
 
@@ -68,18 +69,17 @@ Manage actions (create, edit phases, team changes) = `project_lead` +.
 ## 5. What it can do
 
 - Create projects with client, type, location, dates, fee, and status.
-- Search and multi-filter the list, with an honest empty state.
-- Show real progress with a green success bar and formatted studio fee.
+- Search and multi-filter the list (type/status/client/lead), with an honest empty state.
+- Show real progress with a green success bar, formatted studio fee, and hours logged.
+- Edit core project details after creation (lead+).
 - Manage phases (add, change status/completion) and the team (add/remove) with lead+ rights.
-- Visualize progress across phases on a kanban board.
+- Visualize progress across phases on a kanban board, including the **Delayed** status.
 - Paginate large project lists.
 
 ---
 
 ## 6. What it cannot do
 
-- **No editing of core fields after creation** — the create-only modal means you cannot change name/code/client/fee later in the UI.
-- **No current-phase on list cards** — the card hierarchy deliberately stops at fee; the backend list model has no phase field to show.
 - **No delete/archive** — projects are never removed or archived from the UI.
 - **No finance linkage here** — invoices/expenses live in the Finance module.
 - **No drag-and-drop on the board** — cards advance by click only.
@@ -89,9 +89,8 @@ Manage actions (create, edit phases, team changes) = `project_lead` +.
 
 ## 7. What it should have been doing (gaps)
 
-- **Edit project details** — the spec expects updating name/code/client/fee/status; today only create exists. This is the largest gap.
-- **Phase on the card** — surfacing the active phase in the list requires a backend field that is not present.
 - **Archive/deactivate** — finished projects should be closable without deleting.
+- **Phase on the card** — surfacing the active phase in the list requires a backend field that is not present.
 - **Inline phase updates** — the board advances by click, but there is no direct "set to X%" control from the card.
 - **Workspace integration** — linking the project's documents and invoices into the detail page would make the workspace complete (currently separate modules).
 
@@ -109,20 +108,17 @@ Manage actions (create, edit phases, team changes) = `project_lead` +.
 
 ## 9. Backend capabilities not used in the UI
 
-- **`PATCH /projects/{project_id}`** — full edit: name, description, type, category, client, location, plot/built-up area, floors, coordinates, budget, studio fee, `fee_type`/`fee_percent`, dates, status, `project_lead_id`, priority. The frontend helper `updateProject()` exists but **no page calls it** — the "can't edit after creation" gap is purely UI.
 - **`DELETE /projects/{project_id}`** — soft delete (`super_admin`); there is no frontend API function for it at all.
-- **`hours_logged`** — the backend computes total logged hours on every `ProjectListItem`/`ProjectOut`, but the frontend type doesn't model it and cards don't show it.
-- **`budget`, `fee_type`, `fee_percent`** — budget exists on cards (hidden when null); fee fields only appear on detail.
-- **List filters `client_id` + `lead_id`** — supported by the API and the frontend `ProjectFilters` type, but the UI only exposes search/type/status.
+- **`budget`, `fee_type`, `fee_percent`** — budget appears on detail; fee fields only appear on detail.
 - **`phase_id` on documents and tasks** — the backend can attach documents/tasks to a specific project *phase*, but the UI never offers a phase picker when creating them.
 
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Add an "Edit" modal on the project detail wired to `PATCH /projects/{id}` — the biggest single win, zero backend work.
-- Show `hours_logged` vs budget/fee on cards (e.g. `₹1,20,000 · 340h logged`) to surface effort vs fee.
-- Add client/lead filters to the list (already supported).
-- Expose the `delayed` phase status on the board — the backend enum exists, but the board only advances through three states.
+- **Edit modal on project detail wired to `PATCH /projects/{id}`** — **done** (lead+).
+- Show `hours_logged` vs budget/fee on cards — **done** (with ₹/hr implied).
+- Add client/lead filters to the list — **done**.
+- Expose the `delayed` phase status on the board — **done** (column + Mark delayed / recover actions).
 
 **Indirect (cross-module):**
 - Expenses (`/expenses`, project-linked) + invoices (`/invoices`, client-linked) enable a per-project P&L card.

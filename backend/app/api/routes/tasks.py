@@ -72,7 +72,23 @@ async def create_task(
         task = await task_service.create_task(db, payload, current_user)
     except TaskError as exc:
         raise _task_error(exc) from exc
+    await _notify_assignment(db, task, current_user)
     return await task_service.get_task(db, task.id)
+
+
+async def _notify_assignment(db: AsyncSession, task, current_user: User) -> None:
+    from app.services.notification_service import notify
+
+    if task.assigned_to and task.assigned_to != current_user.id:
+        await notify(
+            db,
+            task.assigned_to,
+            "New task assigned",
+            f"'{task.title}' was assigned to you",
+            "task",
+            f"/tasks/{task.id}",
+        )
+        await db.commit()
 
 
 @router.get("/{task_id}", response_model=TaskOut)

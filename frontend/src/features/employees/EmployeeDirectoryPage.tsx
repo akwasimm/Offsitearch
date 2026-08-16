@@ -1,10 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ChevronLeft, ChevronRight, Plus, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { createEmployee, getDepartments, getEmployees } from '../../api/employees';
+import {
+  createEmployee,
+  getDepartments,
+  getEmployees,
+  getEmployeeSkills,
+  updateEmployee,
+} from '../../api/employees';
 import { ROLE_LABELS, ROLE_ORDER, employmentTypeLabel } from '../../lib/constants';
 import type { UserRole } from '../../lib/types';
+import { useAuthStore } from '../../store/authStore';
 import { EmployeeTabs } from './components/EmployeeTabs';
 
 const primaryBtnClass =
@@ -33,20 +40,30 @@ function initials(name: string): string {
 }
 
 export default function EmployeeDirectoryPage() {
+  const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [departmentId, setDepartmentId] = useState<number | ''>('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
+  const [skill, setSkill] = useState('');
   const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
 
+  const isSuperAdmin = currentUser?.role === 'super_admin';
+
   const departments = useQuery({ queryKey: ['departments'], queryFn: getDepartments });
 
+  const skills = useQuery({ queryKey: ['employees', 'skills'], queryFn: getEmployeeSkills });
+
   const employees = useQuery({
-    queryKey: ['employees', search, departmentId, page],
+    queryKey: ['employees', search, departmentId, statusFilter, skill, page],
     queryFn: () =>
       getEmployees({
         search: search || undefined,
         department_id: departmentId === '' ? undefined : departmentId,
+        skill: skill || undefined,
+        active_only: statusFilter === 'active' ? true : false,
+        inactive_only: statusFilter === 'inactive' ? true : false,
         page,
         page_size: 10,
       }),
@@ -58,6 +75,11 @@ export default function EmployeeDirectoryPage() {
       setShowCreate(false);
       queryClient.invalidateQueries({ queryKey: ['employees'] });
     },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: (id: number) => updateEmployee(id, { is_active: true }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
   });
 
   const total = employees.data?.total ?? 0;
@@ -110,6 +132,33 @@ export default function EmployeeDirectoryPage() {
                 {d.name}
               </option>
             ))}
+        </select>
+        <select
+          value={skill}
+          onChange={(e) => {
+            setSkill(e.target.value);
+            setPage(1);
+          }}
+          className={inputClass}
+        >
+          <option value="">All skills</option>
+          {skills.data?.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'all' | 'active' | 'inactive');
+            setPage(1);
+          }}
+          className={inputClass}
+        >
+          <option value="all">All statuses</option>
+          <option value="active">Active only</option>
+          <option value="inactive">Inactive only</option>
         </select>
         {!employees.isPending && employees.data && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink">
@@ -185,15 +234,27 @@ export default function EmployeeDirectoryPage() {
                     <td className="px-4 py-3 text-ink">{ROLE_LABELS[emp.role]}</td>
                     <td className="px-4 py-3 text-muted">{employmentTypeLabel(emp.employment_type)}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          emp.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
+                      <span className="flex items-center gap-2">
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
-                        />
-                        {emp.is_active ? 'Active' : 'Inactive'}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            emp.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
+                          />
+                          {emp.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                        {!emp.is_active && isSuperAdmin && (
+                          <button
+                            onClick={() => restoreMutation.mutate(emp.id)}
+                            disabled={restoreMutation.isPending}
+                            className="inline-flex items-center gap-1 text-sm font-medium text-navy underline-offset-2 hover:underline"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Restore
+                          </button>
+                        )}
                       </span>
                     </td>
                   </tr>

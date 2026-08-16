@@ -98,18 +98,19 @@ The data feeds project progress and finance.
 
 ## 9. Backend capabilities not used in the UI
 
-- **`description` on entries** — `TimesheetEntryIn` accepts it and the approvals view already displays it (`entry.description`), but the weekly grid never collects it. `TimesheetEntryInput.description` exists in the frontend type; the editor just doesn't have the field.
-- **`task_id` on entries** — the backend accepts it and returns `task_title` on every entry; the grid offers only day × project cells.
-- **`GET /timesheets/{timesheet_id}`** — a single-timesheet view exists, but there is no frontend API function for it.
-- **Review metadata** — `submitted_at`, `approved_by`, `approved_at`, `rejection_reason` are all returned; the UI shows status/reason but not who/when.
+- **`description` on entries** — `TimesheetEntryIn` accepts it and the approvals view already displays it (`entry.description`); the weekly grid now collects it via the **Entry details** editor, and `buildEntries()` sends it back.
+- **`task_id` on entries** — the backend accepts it and returns `task_title` on every entry; the grid now offers a per-entry **task picker** (filtered to the project's tasks via `getTasks()`).
+- **`GET /timesheets/{timesheet_id}`** — a single-timesheet view exists, but there is no frontend API function for it. Not wired (audit view of a specific week is a future addition).
+- **Review metadata** — `submitted_at`, `approved_at` are shown on the My Timesheet banners (submitted/approved dates). `approved_by` is returned as an id only, so the approver *name* can't be resolved without an admin-only `/users` call — documented as a backend-round item.
 - Pending list pagination is already used.
 
 ## 10. How to get more out of it
 
 **Direct (frontend-only):**
-- Add a per-entry description field to the grid (backend-ready); approvals instantly get richer since it's already displayed there.
-- Allow picking a task per entry (`task_title` is already returned) — ties hours to work items.
-- Show `approved_by`/`approved_at` on approved weeks for the audit trail.
+- ~~Add a per-entry description field to the grid~~ — done (Entry details editor).
+- ~~Allow picking a task per entry~~ — done (task picker filtered by project).
+- ~~Show approved_at on approved weeks~~ — done (approval date on the banner).
+- **Approver name on approved weeks** — `TimesheetOut.approved_by` is an id; returning the name (e.g. `approved_by_name`) on the backend would complete the audit trail.
 
 **Indirect (cross-module):**
 - Logged hours feed `ProjectListItem.hours_logged` — better logging directly improves project health and budget tracking.

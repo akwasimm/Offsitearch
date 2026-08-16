@@ -5,7 +5,9 @@ import {
   CalendarClock,
   FileText,
   Pencil,
+  Plane,
   RefreshCw,
+  RotateCcw,
   Trash2,
   Upload,
   UserRound,
@@ -19,6 +21,7 @@ import {
   getEmployee,
   getEmployeeAttendanceSummary,
   getEmployeeDocuments,
+  getEmployeeLeaves,
   getEmployeeSalary,
   saveEmployeeSalary,
   updateEmployee,
@@ -29,9 +32,11 @@ import {
   ATTENDANCE_STATUS_OPTIONS,
   ROLE_LABELS,
   employmentTypeLabel,
+  leaveStatusMeta,
+  leaveTypeLabel,
 } from '../../lib/constants';
-import { formatDate, formatDuration } from '../../lib/date';
-import type { EmployeeProfile } from '../../lib/types';
+import { formatDate, formatDateRange, formatDayCount, formatDuration } from '../../lib/date';
+import type { EmployeeProfile, LeaveRecord } from '../../lib/types';
 import { EmployeeTabs } from './components/EmployeeTabs';
 
 type Section = 'overview' | 'salary' | 'documents';
@@ -93,6 +98,12 @@ export default function EmployeeProfilePage() {
     enabled: Number.isFinite(userId) && isAdmin,
   });
 
+  const leaves = useQuery({
+    queryKey: ['employees', userId, 'leaves'],
+    queryFn: () => getEmployeeLeaves(userId),
+    enabled: Number.isFinite(userId) && isAdmin,
+  });
+
   const documents = useQuery({
     queryKey: ['employees', userId, 'documents'],
     queryFn: () => getEmployeeDocuments(userId),
@@ -101,6 +112,11 @@ export default function EmployeeProfilePage() {
 
   const deactivateMutation = useMutation({
     mutationFn: deactivateEmployee,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: () => updateEmployee(userId, { is_active: true }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
   });
 
@@ -184,12 +200,21 @@ export default function EmployeeProfilePage() {
             )}
             {isSuperAdmin && (
               <button
-                onClick={() => deactivateMutation.mutate(p.id)}
-                disabled={deactivateMutation.isPending}
-                className={dangerBtnClass}
+                onClick={() => (p.is_active ? deactivateMutation.mutate(p.id) : restoreMutation.mutate())}
+                disabled={deactivateMutation.isPending || restoreMutation.isPending}
+                className={p.is_active ? dangerBtnClass : secondaryBtnClass}
               >
-                <Trash2 className="h-4 w-4" />
-                {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
+                {p.is_active ? (
+                  <>
+                    <Trash2 className="h-4 w-4" />
+                    {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw className="h-4 w-4" />
+                    {restoreMutation.isPending ? 'Restoring…' : 'Restore'}
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -225,6 +250,8 @@ export default function EmployeeProfilePage() {
           editing={editing}
           attendance={attendance.data}
           attendancePending={attendance.isPending}
+          leaves={leaves.data ?? []}
+          leavesPending={leaves.isPending}
           onSaved={() => {
             setEditing(false);
             queryClient.invalidateQueries({ queryKey: ['employees', userId] });
@@ -260,12 +287,16 @@ function Overview({
   editing,
   attendance,
   attendancePending,
+  leaves,
+  leavesPending,
   onSaved,
 }: {
   profile: EmployeeProfile;
   editing: boolean;
   attendance: { totals: Record<string, number>; total_hours: string; days_worked: number } | undefined;
   attendancePending: boolean;
+  leaves: LeaveRecord[];
+  leavesPending: boolean;
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -454,6 +485,52 @@ function Overview({
                   );
                 })}
               </div>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-lg border border-border bg-surface shadow-card">
+          <div className="flex items-center gap-2 border-b border-border px-5 py-4">
+            <Plane className="h-4 w-4 text-orange" />
+            <h2 className="text-sm font-semibold text-ink">Leave history</h2>
+          </div>
+          {leavesPending ? (
+            <div className="space-y-3 p-5">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          ) : leaves.length === 0 ? (
+            <p className="p-5 text-sm text-muted">No leave records yet.</p>
+          ) : (
+            <div className="p-3">
+              {[...leaves]
+                .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                .slice(0, 6)
+                .map((leave) => {
+                  const meta = leaveStatusMeta(leave.status);
+                  return (
+                    <div
+                      key={leave.id}
+                      className="flex items-center gap-3 rounded-md px-2 py-2 transition hover:bg-surfaceWarm"
+                    >
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${meta.cell}`}>
+                        <Plane className={`h-4 w-4 ${meta.dot.replace('bg-', 'text-')}`} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-ink">
+                          {leaveTypeLabel(leave.leave_type)}
+                        </span>
+                        <span className="block text-xs text-muted">
+                          {formatDateRange(leave.from_date, leave.to_date)}
+                        </span>
+                      </span>
+                      <span className="text-xs font-medium tabular-nums text-muted">
+                        {formatDayCount(leave.total_days)}
+                      </span>
+                    </div>
+                  );
+                })}
             </div>
           )}
         </section>

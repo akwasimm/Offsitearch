@@ -103,3 +103,30 @@ class VendorError(Exception):
         self.message = message
         self.status_code = status_code
         super().__init__(message)
+
+
+class SettingsError(Exception):
+    """Raised when a settings/admin operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class MeetingError(Exception):
+    """Raised when a meeting/scheduling operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class SiteVisitError(Exception):
+    """Raised when a site-visit operation violates business rules."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)

@@ -307,6 +307,7 @@ export interface ProjectListItem {
   progress_pct: string;
   budget: string | null;
   studio_fee: string | null;
+  hours_logged: string | null;
 }
 
 export interface ProjectPage {
@@ -414,6 +415,7 @@ export interface ClientListItem {
   phone: string | null;
   email: string | null;
   source: string | null;
+  budget_range: string | null;
   is_active: boolean;
   project_count: number;
 }
@@ -858,6 +860,8 @@ export interface VendorListItem {
   email: string | null;
   gst_number: string | null;
   rating: string;
+  bank_details: string | null;
+  notes: string | null;
   is_active: boolean;
   project_count: number;
 }
@@ -874,4 +878,208 @@ export interface VendorCreateInput {
   rating?: number;
   notes?: string;
   project_ids?: number[];
+}
+
+export type NoticeImportance = 'low' | 'medium' | 'high';
+
+export interface Notice {
+  id: number;
+  title: string;
+  body: string | null;
+  importance: NoticeImportance;
+  is_pinned: boolean;
+  is_active: boolean;
+  publish_date: string | null;
+  expiry_date: string | null;
+  created_by: number | null;
+  created_at: string;
+}
+
+export interface NoticeInput {
+  title: string;
+  body?: string | null;
+  importance?: NoticeImportance;
+  is_pinned?: boolean;
+  is_active?: boolean;
+  publish_date?: string | null;
+  expiry_date?: string | null;
+}
+
+export type MeetingType = 'internal' | 'client' | 'site' | 'video';
+export type MeetingStatus = 'scheduled' | 'completed' | 'cancelled';
+export type RsvpStatus = 'pending' | 'accepted' | 'declined';
+
+export interface MeetingAttendee {
+  user_id: number;
+  name: string;
+  email: string;
+  rsvp_status: RsvpStatus;
+}
+
+export interface Meeting {
+  id: number;
+  title: string;
+  description: string | null;
+  meeting_type: MeetingType;
+  scheduled_at: string;
+  duration_minutes: number;
+  location: string | null;
+  meeting_link: string | null;
+  status: MeetingStatus;
+  organizer_id: number | null;
+  organizer_name: string | null;
+  attendees: MeetingAttendee[];
+  my_rsvp: RsvpStatus | null;
+}
+
+export interface MeetingInput {
+  title: string;
+  description?: string | null;
+  meeting_type?: MeetingType;
+  scheduled_at: string;
+  duration_minutes?: number;
+  location?: string | null;
+  meeting_link?: string | null;
+  status?: MeetingStatus;
+  attendee_ids?: number[];
+}
+
+export interface Notification {
+  id: number;
+  title: string;
+  body: string | null;
+  type: string;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export type SiteVisitStatus = 'scheduled' | 'completed' | 'cancelled';
+
+export interface SiteVisitPhoto {
+  id: number;
+  file_path: string;
+  caption: string | null;
+  uploaded_by: number | null;
+  uploaded_at: string;
+}
+
+export interface SiteVisit {
+  id: number;
+  project_id: number | null;
+  project_code: string | null;
+  project_name: string | null;
+  visit_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  status: SiteVisitStatus;
+  purpose: string | null;
+  notes: string | null;
+  location: string | null;
+  weather: string | null;
+  attendance_notes: string | null;
+  created_by: number | null;
+  creator_name: string | null;
+  completed_at: string | null;
+  photos: SiteVisitPhoto[];
+}
+
+export interface SiteVisitInput {
+  project_id: number;
+  visit_date: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  status?: SiteVisitStatus;
+  purpose?: string | null;
+  notes?: string | null;
+  location?: string | null;
+  weather?: string | null;
+  attendance_notes?: string | null;
+}
+
+export interface AuditLog {
+  id: number;
+  user_id: number | null;
+  user_name: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface Setting {
+  id: number;
+  group: string;
+  key: string;
+  value: Record<string, unknown>;
+}
+
+export interface SettingInput {
+  group: string;
+  key: string;
+  value: Record<string, unknown>;
+}
+
+export interface HolidayInput {
+  name: string;
+  date: string;
+  is_recurring?: boolean;
+  applicable_to?: string;
+}
+
+export interface HolidayFull extends Holiday {
+  applicable_to: string;
+}
+
+export interface UserAdmin extends UserBrief {
+  phone: string | null;
+  date_of_joining: string | null;
+}
+
+export interface UserCreateInput {
+  name: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  department_id?: number | null;
+  designation?: string | null;
+  employee_id?: string | null;
+  phone?: string | null;
+  date_of_joining?: string | null;
+}
+
+export interface UserUpdateInput {
+  name?: string;
+  email?: string;
+  password?: string;
+  role?: UserRole;
+  department_id?: number | null;
+  designation?: string | null;
+  employee_id?: string | null;
+  phone?: string | null;
+  is_active?: boolean;
+}
+
+export type ReportFormat = 'json' | 'csv' | 'xlsx';
+
+export interface ReportResponse {
+  title: string;
+  summary: Record<string, string | number>;
+  rows: Array<Record<string, string | number | null>>;
+  columns?: string[];
+}
+
+export interface AttendanceReportRow {
+  date: string;
+  user_id: number;
+  user_name: string;
+  employee_id: string | null;
+  designation: string | null;
+  department: string | null;
+  status: string;
+  check_in_time: string | null;
+  check_out_time: string | null;
+  late_minutes: number;
+  total_hours: string | null;
 }

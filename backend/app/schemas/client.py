@@ -51,6 +51,7 @@ class ClientListItem(BaseModel):
     phone: str | None
     email: str | None
     source: str | None
+    budget_range: str | None
     is_active: bool
     project_count: int = 0
 

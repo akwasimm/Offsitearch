@@ -37,6 +37,13 @@ export async function uploadSiteVisitPhoto(
   return data;
 }
 
+export async function getSiteVisitPhoto(visitId: number, photoId: number): Promise<Blob> {
+  const { data } = await api.get<Blob>(`/site-visits/${visitId}/photos/${photoId}`, {
+    responseType: 'blob',
+  });
+  return data;
+}
+
 export function siteVisitReportUrl(id: number): string {
   const base = api.defaults.baseURL || '/api/v1';
   return `${base}/site-visits/${id}/report`;

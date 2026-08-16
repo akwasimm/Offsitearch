@@ -38,16 +38,16 @@ export default function TimesheetsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Timesheets</h1>
-          <p className="mt-1 text-sm text-text-secondary">
+          <h1 className="text-2xl font-bold text-ink">Timesheets</h1>
+          <p className="mt-1 text-sm text-graphite">
             Log weekly hours per project, submit for approval, and approve your team's weeks.
           </p>
         </div>
-        <div className="flex gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
+        <div className="flex gap-1.5 rounded-lg border border-gray-200 bg-surface p-1">
           <button
             onClick={() => setTab('mine')}
             className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-              tab === 'mine' ? 'bg-primary text-white' : 'text-text-secondary hover:text-text'
+              tab === 'mine' ? 'bg-navy text-white' : 'text-graphite hover:text-ink'
             }`}
           >
             My Timesheet
@@ -56,7 +56,7 @@ export default function TimesheetsPage() {
             <button
               onClick={() => setTab('approvals')}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                tab === 'approvals' ? 'bg-primary text-white' : 'text-text-secondary hover:text-text'
+                tab === 'approvals' ? 'bg-navy text-white' : 'text-graphite hover:text-ink'
               }`}
             >
               Approvals
@@ -169,7 +169,7 @@ function MyTimesheet() {
   if (timesheet.isPending) {
     return (
       <div className="flex justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+        <Loader2 className="h-6 w-6 animate-spin text-graphite" />
       </div>
     );
   }
@@ -180,23 +180,23 @@ function MyTimesheet() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setWeekStart(toISODate(addDays(new Date(weekStart), -7)))}
-            className="rounded-lg border border-gray-200 bg-card p-2 text-text-secondary transition hover:bg-gray-50"
+            className="rounded-lg border border-gray-200 bg-surface p-2 text-graphite transition hover:bg-gray-50"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
             onClick={() => setWeekStart(weekStartFor(new Date()))}
-            className="rounded-lg border border-gray-200 bg-card px-3 py-2 text-sm font-medium text-text transition hover:bg-gray-50"
+            className="rounded-lg border border-gray-200 bg-surface px-3 py-2 text-sm font-medium text-ink transition hover:bg-gray-50"
           >
             This week
           </button>
           <button
             onClick={() => setWeekStart(toISODate(addDays(new Date(weekStart), 7)))}
-            className="rounded-lg border border-gray-200 bg-card p-2 text-text-secondary transition hover:bg-gray-50"
+            className="rounded-lg border border-gray-200 bg-surface p-2 text-graphite transition hover:bg-gray-50"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <span className="text-sm font-semibold text-text">
+          <span className="text-sm font-semibold text-ink">
             {weekStart} — {toISODate(addDays(new Date(weekStart), 6))}
           </span>
         </div>
@@ -204,8 +204,8 @@ function MyTimesheet() {
           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badge}`}>
             {meta.label}
           </span>
-          <span className="text-sm text-text-secondary">
-            Total <span className="font-bold text-text">{grandTotal.toFixed(2)}h</span>
+          <span className="text-sm text-graphite">
+            Total <span className="font-bold text-ink">{grandTotal.toFixed(2)}h</span>
           </span>
         </div>
       </div>
@@ -231,14 +231,14 @@ function MyTimesheet() {
       )}
 
       {activeProjects.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-text-secondary">
+        <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-graphite">
           No active projects to log time against.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-card">
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-surface">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-text-secondary">
+              <tr className="border-b border-gray-200 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-graphite">
                 <th className="px-4 py-3 font-semibold">Day</th>
                 {activeProjects.map((project) => (
                   <th key={project.id} className="min-w-32 px-3 py-3 font-semibold">
@@ -251,9 +251,9 @@ function MyTimesheet() {
             <tbody>
               {days.map((day, i) => (
                 <tr key={day.date} className="border-b border-gray-100">
-                  <td className="px-4 py-2.5 font-medium text-text">
+                  <td className="px-4 py-2.5 font-medium text-ink">
                     {day.label}
-                    <span className="ml-1 text-xs font-normal text-text-secondary">
+                    <span className="ml-1 text-xs font-normal text-graphite">
                       {day.date.slice(5)}
                     </span>
                   </td>
@@ -267,26 +267,26 @@ function MyTimesheet() {
                         disabled={locked}
                         value={values[`${day.date}|${project.id}`] ?? ''}
                         onChange={(e) => setCell(day.date, project.id, e.target.value)}
-                        className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none disabled:bg-gray-50"
+                        className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-navy focus:outline-none disabled:bg-gray-50"
                         placeholder="0"
                       />
                     </td>
                   ))}
-                  <td className="px-3 py-2.5 font-semibold text-text">
+                  <td className="px-3 py-2.5 font-semibold text-ink">
                     {rowTotals[i] > 0 ? rowTotals[i].toFixed(2) : '—'}
                   </td>
                 </tr>
               ))}
               <tr className="bg-gray-50/60">
-                <td className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                <td className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-graphite">
                   Project total
                 </td>
                 {totals.map((total, idx) => (
-                  <td key={idx} className="px-3 py-2.5 font-semibold text-text">
+                  <td key={idx} className="px-3 py-2.5 font-semibold text-ink">
                     {total > 0 ? total.toFixed(2) : '—'}
                   </td>
                 ))}
-                <td className="px-3 py-2.5 font-bold text-text">{grandTotal.toFixed(2)}</td>
+                <td className="px-3 py-2.5 font-bold text-ink">{grandTotal.toFixed(2)}</td>
               </tr>
             </tbody>
           </table>
@@ -294,11 +294,11 @@ function MyTimesheet() {
       )}
 
       {filledCells.length > 0 && (
-        <div className="rounded-xl border border-gray-200 bg-card">
+        <div className="rounded-xl border border-gray-200 bg-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3">
-            <ClipboardList className="h-4 w-4 text-text-secondary" />
-            <p className="text-sm font-semibold text-text">Entry details</p>
-            <p className="text-xs text-text-secondary">Optional task link and note per entry</p>
+            <ClipboardList className="h-4 w-4 text-graphite" />
+            <p className="text-sm font-semibold text-ink">Entry details</p>
+            <p className="text-xs text-graphite">Optional task link and note per entry</p>
           </div>
           <div className="divide-y divide-gray-100">
             {filledCells.map(({ key, date, project, day }) => {
@@ -307,8 +307,8 @@ function MyTimesheet() {
               return (
                 <div key={key} className="grid gap-3 px-4 py-3 sm:grid-cols-[170px_1fr_1fr]">
                   <div className="text-sm">
-                    <p className="font-medium text-text">{day.label}</p>
-                    <p className="text-xs text-text-secondary">
+                    <p className="font-medium text-ink">{day.label}</p>
+                    <p className="text-xs text-graphite">
                       {date} · {project.project_code}
                     </p>
                   </div>
@@ -321,7 +321,7 @@ function MyTimesheet() {
                         [key]: { ...detail, taskId: e.target.value === '' ? '' : Number(e.target.value) },
                       }))
                     }
-                    className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none disabled:bg-gray-50"
+                    className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-navy focus:outline-none disabled:bg-gray-50"
                   >
                     <option value="">No task linked</option>
                     {projectTasks.map((t) => (
@@ -337,7 +337,7 @@ function MyTimesheet() {
                       setDetails((prev) => ({ ...prev, [key]: { ...detail, description: e.target.value } }))
                     }
                     placeholder="What did you work on?"
-                    className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none disabled:bg-gray-50"
+                    className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-navy focus:outline-none disabled:bg-gray-50"
                   />
                 </div>
               );
@@ -349,7 +349,7 @@ function MyTimesheet() {
       {!locked && (
         <div className="flex flex-wrap justify-end gap-2">
           {saveMutation.isPending && (
-            <span className="inline-flex items-center gap-2 text-sm text-text-secondary">
+            <span className="inline-flex items-center gap-2 text-sm text-graphite">
               <Loader2 className="h-4 w-4 animate-spin" /> Saving…
             </span>
           )}
@@ -361,14 +361,14 @@ function MyTimesheet() {
           <button
             onClick={() => saveMutation.mutate(false)}
             disabled={saveMutation.isPending}
-            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text transition hover:bg-gray-50 disabled:opacity-50"
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-ink transition hover:bg-gray-50 disabled:opacity-50"
           >
             Save draft
           </button>
           <button
             onClick={() => saveMutation.mutate(true)}
             disabled={saveMutation.isPending || grandTotal <= 0}
-            className="inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
             Submit for approval
@@ -408,21 +408,21 @@ function ApprovalsTab() {
     <div className="space-y-4">
       {pending.isPending ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+          <Loader2 className="h-6 w-6 animate-spin text-graphite" />
         </div>
       ) : (pending.data?.items ?? []).length === 0 ? (
-        <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-text-secondary">
+        <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-graphite">
           No pending timesheets. Everything is up to date.
         </div>
       ) : (
         pending.data?.items.map((ts) => {
           const grouped = groupByProject(ts.entries);
           return (
-            <div key={ts.id} className="rounded-xl border border-gray-200 bg-card p-5">
+            <div key={ts.id} className="rounded-xl border border-gray-200 bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-text">{ts.user_name ?? `User #${ts.user_id}`}</p>
-                  <p className="text-sm text-text-secondary">
+                  <p className="font-semibold text-ink">{ts.user_name ?? `User #${ts.user_id}`}</p>
+                  <p className="text-sm text-graphite">
                     Week of {ts.week_start} · {ts.total_hours}h total
                   </p>
                 </div>
@@ -430,7 +430,7 @@ function ApprovalsTab() {
                   <button
                     onClick={() => setRejecting(ts.id)}
                     disabled={rejectMutation.isPending}
-                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
+                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-graphite transition hover:bg-gray-50"
                   >
                     Reject
                   </button>
@@ -446,18 +446,18 @@ function ApprovalsTab() {
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {Object.entries(grouped).map(([project, hours]) => (
-                  <span key={project} className="rounded-full bg-gray-100 px-3 py-1 text-xs text-text-secondary">
-                    {project}: <span className="font-semibold text-text">{hours.toFixed(2)}h</span>
+                  <span key={project} className="rounded-full bg-gray-100 px-3 py-1 text-xs text-graphite">
+                    {project}: <span className="font-semibold text-ink">{hours.toFixed(2)}h</span>
                   </span>
                 ))}
               </div>
               <div className="mt-3 border-t border-gray-100 pt-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Entries</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-graphite">Entries</p>
                 <ul className="mt-1.5 grid gap-1 sm:grid-cols-2">
                   {ts.entries.map((entry) => (
-                    <li key={entry.id} className="text-xs text-text-secondary">
+                    <li key={entry.id} className="text-xs text-graphite">
                       {entry.date} · {entry.project_name ?? `#${entry.project_id}`} ·{' '}
-                      <span className="font-medium text-text">{entry.hours}h</span>
+                      <span className="font-medium text-ink">{entry.hours}h</span>
                       {entry.description ? ` — ${entry.description}` : ''}
                     </li>
                   ))}
@@ -491,14 +491,14 @@ function RejectModal({
   const [reason, setReason] = useState('');
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">Reject timesheet</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">Reject timesheet</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-1 text-sm text-text-secondary">
+        <p className="mt-1 text-sm text-graphite">
           A reason is required — the employee will see it when editing.
         </p>
         <form
@@ -514,13 +514,13 @@ function RejectModal({
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="Reason for rejection…"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
+              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
             >
               Cancel
             </button>

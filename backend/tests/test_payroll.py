@@ -49,8 +49,10 @@ async def _create_user(email: str, password: str, name: str, role: UserRole) -> 
 
 
 @pytest.fixture(scope="session")
-async def pay_admin():
-    return await _create_user(PAY_ADMIN_EMAIL, PAY_ADMIN_PASSWORD, "Payroll Admin", UserRole.ADMIN)
+async def pay_owner():
+    return await _create_user(
+        PAY_ADMIN_EMAIL, PAY_ADMIN_PASSWORD, "Payroll Owner", UserRole.SUPER_ADMIN
+    )
 
 
 @pytest.fixture(scope="session")
@@ -140,7 +142,7 @@ async def weekend_holiday() -> date:
 
 
 async def test_payroll_process_and_payslip(
-    pay_admin: User,
+    pay_owner: User,
     pay_employee: User,
     pay_salary: SalaryComponent,
     pay_attendance: None,
@@ -213,3 +215,133 @@ async def test_payroll_requires_admin(pay_employee: User) -> None:
         headers = {"Authorization": f"Bearer {token}"}
         response = await client.get("/api/v1/payroll", headers=headers)
         assert response.status_code == 403
+
+
+async def test_payroll_admin_denied_persona() -> None:
+    email = "pay.manager@studioerp.dev"
+    password = "pay-manager-pass-123"
+    await _create_user(email, password, "Payroll Manager", UserRole.ADMIN)
+    async with _client() as client:
+        token = await _login(client, email, password)
+        headers = {"Authorization": f"Bearer {token}"}
+        for method, path in (
+            ("GET", "/api/v1/payroll"),
+            ("POST", "/api/v1/payroll/process"),
+            ("GET", f"/api/v1/payroll/{PAYROLL_MONTH}/{PAYROLL_YEAR}/payslips/1"),
+        ):
+            response = await client.request(method, path, headers=headers, json=(
+                {"month": PAYROLL_MONTH, "year": PAYROLL_YEAR} if method == "POST" else None
+            ))
+            assert response.status_code == 403
+
+
+async def _ensure_attendance(db, user_id: int, day_date: date, status: AttendanceStatus) -> None:
+    existing = await db.scalar(
+        select(Attendance).where(Attendance.user_id == user_id, Attendance.date == day_date)
+    )
+    if existing is None:
+        db.add(Attendance(user_id=user_id, date=day_date, status=status))
+
+
+async def test_payroll_proration_and_leave(
+    pay_owner: User, pay_employee: User, pay_salary: SalaryComponent
+) -> None:
+    month, year = 1, 2100
+    last_day = calendar.monthrange(year, month)[1]
+    payable = sum(
+        1 for day in range(1, last_day + 1) if date(year, month, day).weekday() < 5
+    )
+    weekdays = [date(year, month, d) for d in range(1, last_day + 1) if date(year, month, d).weekday() < 5]
+
+    async with AsyncSessionLocal() as db:
+        for day in weekdays[:10]:
+            await _ensure_attendance(db, pay_employee.id, day, AttendanceStatus.PRESENT)
+        for day in weekdays[10:15]:
+            await _ensure_attendance(db, pay_employee.id, day, AttendanceStatus.ON_LEAVE)
+        await db.commit()
+
+    async with _client() as client:
+        token = await _login(client, PAY_ADMIN_EMAIL, PAY_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        preview = await client.get(f"/api/v1/payroll?month={month}&year={year}", headers=headers)
+        assert preview.status_code == 200
+        body = preview.json()
+        assert body["is_preview"] is True
+        entry = next(e for e in body["entries"] if e["user_id"] == pay_employee.id)
+        assert entry["working_days"] == 15
+        assert float(entry["gross_salary"]) == pytest.approx(80000 * 15 / payable)
+        assert float(entry["deductions"]) == pytest.approx(5000 * 15 / payable)
+        assert float(entry["net_pay"]) == pytest.approx(
+            80000 * 15 / payable - 5000 * 15 / payable, abs=0.02
+        )
+        assert float(body["total_pay"]) == pytest.approx(
+            float(entry["net_pay"]), abs=0.02
+        )
+
+
+async def test_weekday_holiday_affects_payable(
+    pay_owner: User, pay_employee: User, pay_salary: SalaryComponent
+) -> None:
+    month, year = 4, 2100
+    last_day = calendar.monthrange(year, month)[1]
+    weekdays = [date(year, month, d) for d in range(1, last_day + 1) if date(year, month, d).weekday() < 5]
+    holiday = weekdays[0]
+    assert holiday.weekday() < 5
+    payable = len(weekdays) - 1
+
+    async with AsyncSessionLocal() as db:
+        existing = await db.scalar(select(Holiday).where(Holiday.date == holiday))
+        if existing is None:
+            db.add(Holiday(name="Weekday Holiday", date=holiday))
+        for day in weekdays[1:]:
+            await _ensure_attendance(db, pay_employee.id, day, AttendanceStatus.PRESENT)
+        await db.commit()
+
+    try:
+        async with _client() as client:
+            token = await _login(client, PAY_ADMIN_EMAIL, PAY_ADMIN_PASSWORD)
+            headers = {"Authorization": f"Bearer {token}"}
+            preview = await client.get(f"/api/v1/payroll?month={month}&year={year}", headers=headers)
+            assert preview.status_code == 200
+            entry = next(e for e in preview.json()["entries"] if e["user_id"] == pay_employee.id)
+            assert entry["working_days"] == payable
+            assert float(entry["gross_salary"]) == pytest.approx(80000.0)
+    finally:
+        async with AsyncSessionLocal() as db:
+            await db.execute(delete(Holiday).where(Holiday.date == holiday))
+            await db.commit()
+
+
+async def test_payroll_payslip_404s(
+    pay_owner: User, pay_employee: User, pay_salary: SalaryComponent
+) -> None:
+    unprocessed_month, unprocessed_year = 3, 2100
+    processed_month, processed_year = 2, 2100
+
+    async with _client() as client:
+        token = await _login(client, PAY_ADMIN_EMAIL, PAY_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # Unprocessed month → payslip 404.
+        missing = await client.get(
+            f"/api/v1/payroll/{unprocessed_month}/{unprocessed_year}/payslips/{pay_employee.id}",
+            headers=headers,
+        )
+        assert missing.status_code == 404
+
+        # Process a fresh month; pay_owner has no salary → not in the run.
+        processed = await client.post(
+            "/api/v1/payroll/process",
+            json={"month": processed_month, "year": processed_year},
+            headers=headers,
+        )
+        assert processed.status_code == 200
+        run_entry_ids = {e["user_id"] for e in processed.json()["entries"]}
+        assert pay_owner.id not in run_entry_ids
+        assert pay_employee.id in run_entry_ids
+
+        missing_entry = await client.get(
+            f"/api/v1/payroll/{processed_month}/{processed_year}/payslips/{pay_owner.id}",
+            headers=headers,
+        )
+        assert missing_entry.status_code == 404

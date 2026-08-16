@@ -17,6 +17,8 @@ ADMIN_EMAIL = "cfg.admin@studioerp.dev"
 ADMIN_PASSWORD = "cfg-admin-pass-123"
 EMP_EMAIL = "cfg.emp@studioerp.dev"
 EMP_PASSWORD = "cfg-emp-pass-123"
+LEAD_EMAIL = "cfg.lead@studioerp.dev"
+LEAD_PASSWORD = "cfg-lead-pass-123"
 
 
 def _client() -> AsyncClient:
@@ -51,6 +53,11 @@ async def cfg_admin():
 @pytest.fixture(scope="session")
 async def cfg_employee():
     return await _create_user(EMP_EMAIL, EMP_PASSWORD, "Config Employee", UserRole.EMPLOYEE)
+
+
+@pytest.fixture(scope="session")
+async def cfg_lead():
+    return await _create_user(LEAD_EMAIL, LEAD_PASSWORD, "Config Lead", UserRole.PROJECT_LEAD)
 
 
 async def test_upsert_and_read_settings(cfg_admin: User) -> None:
@@ -99,6 +106,20 @@ async def test_delete_setting(cfg_admin: User) -> None:
 async def test_settings_require_admin(cfg_employee: User) -> None:
     async with _client() as client:
         token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await client.get("/api/v1/settings", headers=headers)
+        assert response.status_code == 403
+        response = await client.put(
+            "/api/v1/settings",
+            headers=headers,
+            json=[{"group": "attendance", "key": "x", "value": {}}],
+        )
+        assert response.status_code == 403
+
+
+async def test_settings_lead_denied_persona(cfg_lead: User) -> None:
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
         headers = {"Authorization": f"Bearer {token}"}
         response = await client.get("/api/v1/settings", headers=headers)
         assert response.status_code == 403

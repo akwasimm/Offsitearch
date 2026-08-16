@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Client, Project, ProjectPhase, ProjectTeam, User
+from app.models import Client, Project, ProjectPhase, ProjectTeam, Task, User
 from app.schemas.project import (
     PhaseCreate,
     PhaseUpdate,
@@ -96,6 +96,42 @@ async def _phases_for(db: AsyncSession, project_id: int) -> list[ProjectPhase]:
     )
 
 
+def scope_condition(scope_user_id: int | None):
+    if scope_user_id is None:
+        return None
+    return or_(
+        Project.project_lead_id == scope_user_id,
+        Project.id.in_(select(ProjectTeam.project_id).where(ProjectTeam.user_id == scope_user_id)),
+        Project.id.in_(
+            select(Task.project_id).where(
+                Task.assigned_to == scope_user_id, Task.project_id.isnot(None)
+            )
+        ),
+    )
+
+
+async def user_in_project(db: AsyncSession, project_id: int, user_id: int) -> bool:
+    condition = scope_condition(user_id)
+    stmt = select(Project.id).where(Project.id == project_id)
+    if condition is not None:
+        stmt = stmt.where(condition)
+    return (await db.execute(stmt)).scalar_one_or_none() is not None
+
+
+async def user_project_ids(db: AsyncSession, user_id: int) -> list[int]:
+    condition = scope_condition(user_id)
+    if condition is None:
+        return []
+    rows = (
+        await db.execute(
+            select(Project.id)
+            .where(Project.is_active.is_(True), condition)
+            .order_by(Project.id.desc())
+        )
+    ).scalars().all()
+    return list(rows)
+
+
 async def list_projects(
     db: AsyncSession,
     search: str | None,
@@ -105,6 +141,7 @@ async def list_projects(
     lead_id: int | None,
     page: int,
     page_size: int,
+    scope_user_id: int | None = None,
 ) -> tuple[list[dict], int]:
     base = (
         select(Project, Client.name, User.name)
@@ -113,6 +150,11 @@ async def list_projects(
         .where(Project.is_active.is_(True))
     )
     count_stmt = select(func.count(Project.id)).where(Project.is_active.is_(True))
+
+    scope_cond = scope_condition(scope_user_id)
+    if scope_cond is not None:
+        base = base.where(scope_cond)
+        count_stmt = count_stmt.where(scope_cond)
 
     if search:
         like = f"%{search}%"
@@ -478,3 +520,4 @@ def list_templates() -> list[dict]:
         }
         for project_type in sorted(PROJECT_TYPE_TEMPLATES, key=lambda t: _label(t))
     ]
+

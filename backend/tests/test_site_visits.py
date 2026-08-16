@@ -45,7 +45,7 @@ async def _create_user(email: str, password: str, name: str, role: UserRole) -> 
         return user
 
 
-async def _create_project() -> tuple[int, str]:
+async def _create_project(lead_id: int, team: list | None = None) -> tuple[int, str]:
     async with AsyncSessionLocal() as db:
         project = await project_service.create_project(
             db,
@@ -53,6 +53,8 @@ async def _create_project() -> tuple[int, str]:
                 name="Site Visit Test Tower",
                 project_type=ProjectType.COMMERCIAL,
                 status="design",
+                project_lead_id=lead_id,
+                team=team or [],
             ),
         )
         return project.id, project.project_code
@@ -69,7 +71,7 @@ async def sv_employee():
 
 
 async def test_site_visit_crud_and_pdf(sv_lead: User) -> None:
-    project_id, project_code = await _create_project()
+    project_id, project_code = await _create_project(sv_lead.id)
     async with _client() as client:
         token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
         headers = {"Authorization": f"Bearer {token}"}
@@ -112,7 +114,7 @@ async def test_site_visit_crud_and_pdf(sv_lead: User) -> None:
 
 
 async def test_site_visit_photo_upload(sv_lead: User) -> None:
-    project_id, _ = await _create_project()
+    project_id, _ = await _create_project(sv_lead.id)
     async with _client() as client:
         token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
         headers = {"Authorization": f"Bearer {token}"}
@@ -145,6 +147,29 @@ async def test_site_visit_photo_upload(sv_lead: User) -> None:
         assert response.status_code == 200
 
 
+async def test_lead_cannot_create_visit_for_unled_project(sv_lead: User) -> None:
+    async with AsyncSessionLocal() as db:
+        project = await project_service.create_project(
+            db,
+            ProjectCreate(
+                name="Unled Visit Project",
+                project_type=ProjectType.COMMERCIAL,
+                status="design",
+            ),
+        )
+        project_id = project.id
+
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await client.post(
+            "/api/v1/site-visits",
+            headers=headers,
+            json={"project_id": project_id, "visit_date": date.today().isoformat(), "purpose": "x"},
+        )
+        assert response.status_code == 403
+
+
 async def test_site_visit_requires_lead(sv_employee: User) -> None:
     async with _client() as client:
         token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
@@ -154,4 +179,75 @@ async def test_site_visit_requires_lead(sv_employee: User) -> None:
             headers=headers,
             json={"project_id": 1, "visit_date": date.today().isoformat(), "purpose": "x"},
         )
+        assert response.status_code == 403
+
+
+async def test_employee_reads_project_visits_but_cannot_manage(
+    sv_lead: User, sv_employee: User
+) -> None:
+    project_id, _ = await _create_project(
+        sv_lead.id, team=[{"user_id": sv_employee.id, "role": "Draftsman"}]
+    )
+    async with _client() as client:
+        lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        created = await client.post(
+            "/api/v1/site-visits",
+            headers={"Authorization": f"Bearer {lead_token}"},
+            json={"project_id": project_id, "visit_date": date.today().isoformat(), "purpose": "Team review"},
+        )
+        assert created.status_code == 201
+        visit_id = created.json()["id"]
+
+        token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        response = await client.get("/api/v1/site-visits", headers=headers)
+        assert response.status_code == 200
+        assert any(v["id"] == visit_id for v in response.json())
+
+        response = await client.get(f"/api/v1/site-visits/{visit_id}", headers=headers)
+        assert response.status_code == 200
+
+        response = await client.get(f"/api/v1/site-visits/{visit_id}/report", headers=headers)
+        assert response.status_code == 200
+        assert response.content[:4] == b"%PDF"
+
+        response = await client.post(
+            f"/api/v1/site-visits/{visit_id}/photos",
+            headers=headers,
+            files={"file": ("site.jpg", b"not-a-photo", "image/jpeg")},
+        )
+        assert response.status_code == 403
+
+        response = await client.patch(
+            f"/api/v1/site-visits/{visit_id}", headers=headers, json={"notes": "edit"}
+        )
+        assert response.status_code == 403
+
+        response = await client.delete(f"/api/v1/site-visits/{visit_id}", headers=headers)
+        assert response.status_code == 403
+
+
+async def test_employee_hidden_from_unrelated_project_visits(
+    sv_lead: User, sv_employee: User
+) -> None:
+    project_id, _ = await _create_project(sv_lead.id)
+    async with _client() as client:
+        lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        created = await client.post(
+            "/api/v1/site-visits",
+            headers={"Authorization": f"Bearer {lead_token}"},
+            json={"project_id": project_id, "visit_date": date.today().isoformat(), "purpose": "Closed"},
+        )
+        assert created.status_code == 201
+        visit_id = created.json()["id"]
+
+        token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        response = await client.get("/api/v1/site-visits", headers=headers)
+        assert response.status_code == 200
+        assert not any(v["id"] == visit_id for v in response.json())
+
+        response = await client.get(f"/api/v1/site-visits/{visit_id}", headers=headers)
         assert response.status_code == 403

@@ -19,9 +19,14 @@ from app.services import client_service
 from app.utils.enums import UserRole
 from app.utils.errors import ClientError
 
-router = APIRouter(prefix="/clients", tags=["clients"])
+router = APIRouter(
+    prefix="/clients",
+    tags=["clients"],
+    dependencies=[Depends(require_roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD))],
+)
 
 AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
+ClientRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
 
 
 def _client_error(exc: ClientError) -> HTTPException:
@@ -77,7 +82,7 @@ async def get_client_profile(
 async def update_client(
     client_id: int,
     payload: ClientUpdate,
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*ClientRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     client = await _get_or_404(db, client_id)

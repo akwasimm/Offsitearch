@@ -15,7 +15,7 @@ from app.utils.errors import PayrollError
 
 router = APIRouter(prefix="/payroll", tags=["payroll"])
 
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
+SuperAdminRoles = (UserRole.SUPER_ADMIN,)
 
 
 def _payroll_error(exc: PayrollError) -> HTTPException:
@@ -29,7 +29,7 @@ class ProcessPayrollIn(BaseModel):
 
 @router.get("", response_model=PayrollRunOut)
 async def get_payroll(
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*SuperAdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     month: int = Query(default_factory=lambda: date.today().month, ge=1, le=12),
     year: int = Query(default_factory=lambda: date.today().year, ge=2020, le=2100),
@@ -40,7 +40,7 @@ async def get_payroll(
 @router.post("/process", response_model=PayrollRunOut)
 async def process_payroll(
     payload: ProcessPayrollIn,
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*SuperAdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     try:
@@ -54,7 +54,7 @@ async def download_payslip(
     month: int,
     year: int,
     user_id: int,
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*SuperAdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
     try:

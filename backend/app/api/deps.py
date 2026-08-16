@@ -60,3 +60,11 @@ def require_roles(*roles: UserRole):
         return user
 
     return checker
+
+
+async def can_manage_project(project, user: User) -> bool:
+    if user.role in (UserRole.SUPER_ADMIN, UserRole.ADMIN):
+        return True
+    if user.role == UserRole.PROJECT_LEAD:
+        return project is not None and project.project_lead_id == user.id
+    return False

@@ -13,6 +13,8 @@ SUPERUSER_PASSWORD = settings.first_superuser_password
 
 ADMIN_EMAIL = "adm.admin@studioerp.dev"
 ADMIN_PASSWORD = "adm-admin-pass-123"
+LEAD_EMAIL = "adm.lead@studioerp.dev"
+LEAD_PASSWORD = "adm-lead-pass-123"
 TARGET_EMAIL = "adm.target@studioerp.dev"
 TARGET_PASSWORD = "adm-target-pass-123"
 
@@ -44,6 +46,16 @@ async def _create_user(email: str, password: str, name: str, role: UserRole) -> 
 @pytest.fixture(scope="session")
 async def adm_admin():
     return await _create_user(ADMIN_EMAIL, ADMIN_PASSWORD, "Admin", UserRole.ADMIN)
+
+
+async def test_lead_can_list_users(adm_admin: User) -> None:
+    async with _client() as client:
+        await _create_user(LEAD_EMAIL, LEAD_PASSWORD, "Lead", UserRole.PROJECT_LEAD)
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await client.get("/api/v1/users?active_only=true", headers=headers)
+        assert response.status_code == 200, response.text
+        assert any(u["email"] == ADMIN_EMAIL for u in response.json())
 
 
 async def test_super_admin_can_create_and_update_user(adm_admin: User) -> None:

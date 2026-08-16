@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -61,16 +61,88 @@ async def list_visits(
     current_user_id: int | None = None,
     project_id: int | None = None,
     status: str | None = None,
+    scope_project_ids: list[int] | None = None,
 ) -> list[dict]:
     stmt = select(SiteVisit).order_by(SiteVisit.visit_date.desc(), SiteVisit.id.desc())
     if not include_all:
-        stmt = stmt.where(SiteVisit.created_by == current_user_id)
+        if scope_project_ids:
+            stmt = stmt.where(
+                or_(
+                    SiteVisit.created_by == current_user_id,
+                    SiteVisit.project_id.in_(scope_project_ids),
+                )
+            )
+        else:
+            stmt = stmt.where(SiteVisit.created_by == current_user_id)
     if project_id is not None:
         stmt = stmt.where(SiteVisit.project_id == project_id)
     if status:
         stmt = stmt.where(SiteVisit.status == status)
     visits = (await db.execute(stmt)).scalars().all()
-    return [await _profile(db, visit) for visit in visits]
+    if not visits:
+        return []
+    visit_ids = [visit.id for visit in visits]
+    photos_by_visit: dict[int, list[SiteVisitPhoto]] = {}
+    photo_rows = (
+        await db.execute(
+            select(SiteVisitPhoto)
+            .where(SiteVisitPhoto.site_visit_id.in_(visit_ids))
+            .order_by(SiteVisitPhoto.id)
+        )
+    ).scalars().all()
+    for photo in photo_rows:
+        photos_by_visit.setdefault(photo.site_visit_id, []).append(photo)
+
+    project_ids = {v.project_id for v in visits if v.project_id is not None}
+    projects: dict[int, Project] = {}
+    if project_ids:
+        projects = {
+            p.id: p
+            for p in (
+                await db.execute(select(Project).where(Project.id.in_(project_ids)))
+            ).scalars().all()
+        }
+    creator_ids = {v.created_by for v in visits if v.created_by is not None}
+    creators: dict[int, User] = {}
+    if creator_ids:
+        creators = {
+            u.id: u
+            for u in (
+                await db.execute(select(User).where(User.id.in_(creator_ids)))
+            ).scalars().all()
+        }
+
+    return [
+        {
+            "id": visit.id,
+            "project_id": visit.project_id,
+            "project_code": projects[visit.project_id].project_code if visit.project_id in projects else None,
+            "project_name": projects[visit.project_id].name if visit.project_id in projects else None,
+            "visit_date": visit.visit_date,
+            "start_time": visit.start_time,
+            "end_time": visit.end_time,
+            "status": visit.status.value,
+            "purpose": visit.purpose,
+            "notes": visit.notes,
+            "location": visit.location,
+            "weather": visit.weather,
+            "attendance_notes": visit.attendance_notes,
+            "created_by": visit.created_by,
+            "creator_name": creators[visit.created_by].name if visit.created_by in creators else None,
+            "completed_at": visit.completed_at,
+            "photos": [
+                {
+                    "id": photo.id,
+                    "file_path": photo.file_path,
+                    "caption": photo.caption,
+                    "uploaded_by": photo.uploaded_by,
+                    "uploaded_at": photo.uploaded_at,
+                }
+                for photo in photos_by_visit.get(visit.id, [])
+            ],
+        }
+        for visit in visits
+    ]
 
 
 async def create_visit(db: AsyncSession, payload: SiteVisitCreate, user: User) -> dict:

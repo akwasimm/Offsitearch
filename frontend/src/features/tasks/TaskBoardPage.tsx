@@ -65,12 +65,18 @@ export default function TaskBoardPage() {
   const canEdit = (task: Task) =>
     canManage || task.assigned_to === user?.id;
 
+  const canManageTask = (task: Task) =>
+    canAccess(user?.role, 'admin') ||
+    (user?.role === 'project_lead' &&
+      (task.project_id == null ||
+        projects.data?.items.find((p) => p.id === task.project_id)?.project_lead_id === user.id));
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Task Board</h1>
-          <p className="mt-1 text-sm text-text-secondary">
+          <h1 className="text-2xl font-bold text-ink">Task Board</h1>
+          <p className="mt-1 text-sm text-graphite">
             Kanban board — click a card to advance it. Create tasks, manage checklists.
           </p>
         </div>
@@ -78,7 +84,7 @@ export default function TaskBoardPage() {
           <select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value === '' ? '' : Number(e.target.value))}
-            className="rounded-lg border border-gray-200 bg-card px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
+            className="rounded-lg border border-gray-200 bg-surface px-3 py-2 text-sm text-ink focus:border-navy focus:outline-none"
           >
             <option value="">All projects</option>
             {projects.data?.items.map((p) => (
@@ -90,7 +96,7 @@ export default function TaskBoardPage() {
           {canManage && (
             <button
               onClick={() => setShowCreate(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark"
+              className="inline-flex items-center gap-2 rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark"
             >
               <Plus className="h-4 w-4" />
               New Task
@@ -101,7 +107,7 @@ export default function TaskBoardPage() {
 
       {board.isPending ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+          <Loader2 className="h-6 w-6 animate-spin text-graphite" />
         </div>
       ) : (
         <div className="grid gap-4 xl:grid-cols-5">
@@ -110,17 +116,17 @@ export default function TaskBoardPage() {
             return (
               <div key={col.status} className="rounded-xl border border-gray-200 bg-gray-50/60">
                 <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-text">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
                     <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
                     {meta.label}
                   </span>
-                  <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-text-secondary">
+                  <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-graphite">
                     {col.tasks.length}
                   </span>
                 </div>
                 <div className="space-y-2 p-3">
                   {col.tasks.length === 0 && (
-                    <p className="py-4 text-center text-xs text-text-secondary">Empty</p>
+                    <p className="py-4 text-center text-xs text-graphite">Empty</p>
                   )}
                   {col.tasks.map((task) => {
                     const pmeta = taskPriorityMeta(task.priority);
@@ -132,12 +138,12 @@ export default function TaskBoardPage() {
                       <button
                         key={task.id}
                         onClick={() => setSelected(task)}
-                        className={`w-full rounded-lg border border-gray-200 bg-card p-3 text-left shadow-sm transition hover:border-primary/40 ${
+                        className={`w-full rounded-lg border border-gray-200 bg-surface p-3 text-left shadow-sm transition hover:border-navy/40 ${
                           task.priority === 'urgent' ? 'border-l-4 border-l-red-500' : ''
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-medium leading-snug text-text">{task.title}</p>
+                          <p className="text-sm font-medium leading-snug text-ink">{task.title}</p>
                           <div className="flex shrink-0 items-center gap-1.5">
                             {task.priority === 'urgent' && (
                               <span className={`h-2 w-2 rounded-full ${pmeta.dot}`} title="Urgent" />
@@ -148,9 +154,9 @@ export default function TaskBoardPage() {
                           </div>
                         </div>
                         {task.project_name && (
-                          <p className="mt-1 text-xs text-text-secondary">{task.project_name}</p>
+                          <p className="mt-1 text-xs text-graphite">{task.project_name}</p>
                         )}
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-graphite">
                           {task.due_date && (
                             <span
                               className={`inline-flex items-center gap-1 ${
@@ -207,6 +213,8 @@ export default function TaskBoardPage() {
         <TaskDetailModal
           taskId={selected.id}
           canEdit={canEdit(selected)}
+          canReassign={canManageTask(selected)}
+          canDelete={canManageTask(selected)}
           employees={(employees.data?.items ?? []).map((e) => ({ id: e.id, name: e.name }))}
           onClose={() => setSelected(null)}
         />
@@ -261,7 +269,7 @@ function CreateTaskModal({
 
   const phaseOptions = projectId === '' ? [] : phases.data ?? [];
   const fieldClass =
-    'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none';
+    'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none';
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -284,10 +292,10 @@ function CreateTaskModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">New Task</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">New Task</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -336,7 +344,7 @@ function CreateTaskModal({
             </select>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Priority
               <select
                 value={priority}
@@ -350,7 +358,7 @@ function CreateTaskModal({
                 ))}
               </select>
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Phase
               <select
                 value={phaseId}
@@ -368,15 +376,15 @@ function CreateTaskModal({
             </label>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Start date
               <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={`${fieldClass} mt-1`} />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Due date
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={`${fieldClass} mt-1`} />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Est. hours
               <input
                 type="number"
@@ -403,14 +411,14 @@ function CreateTaskModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
+              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+              className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
             >
               {pending ? 'Creating…' : 'Create Task'}
             </button>
@@ -424,16 +432,19 @@ function CreateTaskModal({
 function TaskDetailModal({
   taskId,
   canEdit,
+  canReassign,
+  canDelete,
   employees,
   onClose,
 }: {
   taskId: number;
   canEdit: boolean;
+  canReassign: boolean;
+  canDelete: boolean;
   employees: { id: number; name: string }[];
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const user = useAuthStore((s) => s.user);
   const [newItem, setNewItem] = useState('');
   const [edit, setEdit] = useState(false);
 
@@ -481,7 +492,6 @@ function TaskDetailModal({
   });
 
   const data = task.data;
-  const canDelete = canAccess(user?.role, 'project_lead');
   const nextStatus =
     data && data.status !== 'blocked'
       ? FLOW[FLOW.indexOf(data.status) + 1]
@@ -491,7 +501,7 @@ function TaskDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-card shadow-xl">
+      <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-surface shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-6 py-4">
           <div>
             <div className="flex items-center gap-2">
@@ -504,9 +514,9 @@ function TaskDetailModal({
                 {taskStatusMeta(data?.status ?? 'todo').label}
               </span>
             </div>
-            <h2 className="mt-2 text-lg font-bold text-text">{data?.title ?? '…'}</h2>
+            <h2 className="mt-2 text-lg font-bold text-ink">{data?.title ?? '…'}</h2>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <button onClick={onClose} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -516,6 +526,7 @@ function TaskDetailModal({
             <EditTaskForm
               task={data}
               employees={employees}
+              canReassign={canReassign}
               pending={editMutation.isPending}
               error={editMutation.error as { response?: { data?: { detail?: string } } } | null}
               onCancel={() => setEdit(false)}
@@ -524,25 +535,25 @@ function TaskDetailModal({
           ) : (
             <>
               {data?.description && (
-                <p className="whitespace-pre-wrap text-sm text-text-secondary">{data.description}</p>
+                <p className="whitespace-pre-wrap text-sm text-graphite">{data.description}</p>
               )}
 
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-text-secondary">Project</p>
-                  <p className="font-medium text-text">{data?.project_name ?? '—'}</p>
+                  <p className="text-xs text-graphite">Project</p>
+                  <p className="font-medium text-ink">{data?.project_name ?? '—'}</p>
                 </div>
                 <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-text-secondary">Assignee</p>
-                  <p className="font-medium text-text">{data?.assignee_name ?? 'Unassigned'}</p>
+                  <p className="text-xs text-graphite">Assignee</p>
+                  <p className="font-medium text-ink">{data?.assignee_name ?? 'Unassigned'}</p>
                 </div>
                 <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-text-secondary">Due date</p>
-                  <p className="font-medium text-text">{data?.due_date ?? '—'}</p>
+                  <p className="text-xs text-graphite">Due date</p>
+                  <p className="font-medium text-ink">{data?.due_date ?? '—'}</p>
                 </div>
                 <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-text-secondary">Est. / actual</p>
-                  <p className="font-medium text-text">
+                  <p className="text-xs text-graphite">Est. / actual</p>
+                  <p className="font-medium text-ink">
                     {data?.estimated_hours ?? '0'}h / {data?.actual_hours ?? '0'}h
                   </p>
                 </div>
@@ -550,9 +561,9 @@ function TaskDetailModal({
 
               {data?.tags && data.tags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Tag className="h-3.5 w-3.5 text-text-secondary" />
+                  <Tag className="h-3.5 w-3.5 text-graphite" />
                   {data.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-text-secondary">
+                    <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-graphite">
                       {tag}
                     </span>
                   ))}
@@ -562,14 +573,14 @@ function TaskDetailModal({
           )}
 
           <div>
-            <h3 className="text-sm font-semibold text-text">Checklist</h3>
+            <h3 className="text-sm font-semibold text-ink">Checklist</h3>
             <div className="mt-2 space-y-1.5">
               {data?.checklist.map((item) => (
                 <div key={item.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
                   <button
                     disabled={!canEdit}
                     onClick={() => toggleItemMutation.mutate(item.id)}
-                    className="text-text-secondary transition hover:text-primary disabled:cursor-default"
+                    className="text-graphite transition hover:text-orange disabled:cursor-default"
                   >
                     {item.is_done ? (
                       <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -578,14 +589,14 @@ function TaskDetailModal({
                     )}
                   </button>
                   <span
-                    className={`text-sm ${item.is_done ? 'text-text-secondary line-through' : 'text-text'}`}
+                    className={`text-sm ${item.is_done ? 'text-graphite line-through' : 'text-ink'}`}
                   >
                     {item.text}
                   </span>
                 </div>
               ))}
               {data?.checklist.length === 0 && (
-                <p className="text-sm text-text-secondary">No checklist items yet.</p>
+                <p className="text-sm text-graphite">No checklist items yet.</p>
               )}
             </div>
             {canEdit && (
@@ -600,12 +611,12 @@ function TaskDetailModal({
                   value={newItem}
                   onChange={(e) => setNewItem(e.target.value)}
                   placeholder="Add a checklist item…"
-                  className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+                  className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-navy focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={!newItem.trim()}
-                  className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-text transition hover:bg-gray-200 disabled:opacity-50"
+                  className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-gray-200 disabled:opacity-50"
                 >
                   Add
                 </button>
@@ -622,7 +633,7 @@ function TaskDetailModal({
                   <button
                     onClick={() => advanceMutation.mutate(nextStatus)}
                     disabled={advanceMutation.isPending}
-                    className="rounded-lg bg-secondary px-3 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+                    className="rounded-lg bg-orange px-3 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
                   >
                     Move to {taskStatusMeta(nextStatus).label} →
                   </button>
@@ -630,7 +641,7 @@ function TaskDetailModal({
                 <button
                   onClick={() => setEdit(true)}
                   disabled={!data}
-                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50 disabled:opacity-50"
+                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50 disabled:opacity-50"
                 >
                   <Pencil className="mr-1.5 inline h-3.5 w-3.5" />
                   Edit
@@ -649,7 +660,7 @@ function TaskDetailModal({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
           >
             Close
           </button>
@@ -662,6 +673,7 @@ function TaskDetailModal({
 function EditTaskForm({
   task,
   employees,
+  canReassign,
   pending,
   error,
   onCancel,
@@ -669,6 +681,7 @@ function EditTaskForm({
 }: {
   task: Task;
   employees: { id: number; name: string }[];
+  canReassign: boolean;
   pending: boolean;
   error: { response?: { data?: { detail?: string } } } | null;
   onCancel: () => void;
@@ -686,7 +699,7 @@ function EditTaskForm({
     tags: (task.tags ?? []).join(', '),
   });
 
-  const fieldClass = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none';
+  const fieldClass = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none';
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -725,12 +738,13 @@ function EditTaskForm({
         className={fieldClass}
       />
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs text-text-secondary">
+        <label className="text-xs text-graphite">
           Assignee
           <select
             value={form.assigned_to}
             onChange={(e) => set('assigned_to', e.target.value)}
-            className={`${fieldClass} mt-1`}
+            disabled={!canReassign}
+            className={`${fieldClass} mt-1 disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <option value="">Unassigned</option>
             {employees.map((e) => (
@@ -740,7 +754,7 @@ function EditTaskForm({
             ))}
           </select>
         </label>
-        <label className="text-xs text-text-secondary">
+        <label className="text-xs text-graphite">
           Priority
           <select
             value={form.priority}
@@ -756,17 +770,17 @@ function EditTaskForm({
         </label>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs text-text-secondary">
+        <label className="text-xs text-graphite">
           Start date
           <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} className={`${fieldClass} mt-1`} />
         </label>
-        <label className="text-xs text-text-secondary">
+        <label className="text-xs text-graphite">
           Due date
           <input type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} className={`${fieldClass} mt-1`} />
         </label>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs text-text-secondary">
+        <label className="text-xs text-graphite">
           Est. hours
           <input
             type="number"
@@ -776,7 +790,7 @@ function EditTaskForm({
             className={`${fieldClass} mt-1`}
           />
         </label>
-        <label className="text-xs text-text-secondary">
+        <label className="text-xs text-graphite">
           Actual hours
           <input
             type="number"
@@ -800,14 +814,14 @@ function EditTaskForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
+          className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+          className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
         >
           {pending ? 'Saving…' : 'Save changes'}
         </button>

@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import can_manage_project, get_current_user, require_roles
 from app.db.session import get_db
 from app.models import Project, ProjectPhase, User
 from app.schemas.project import (
@@ -25,9 +25,6 @@ from app.utils.enums import UserRole
 from app.utils.errors import ProjectError
 
 router = APIRouter(prefix="/projects", tags=["projects"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
 
 
 def _project_error(exc: ProjectError) -> HTTPException:
@@ -60,8 +57,11 @@ async def list_projects(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> ProjectPage:
+    scope_user_id = None
+    if current_user.role in (UserRole.EMPLOYEE, UserRole.INTERN):
+        scope_user_id = current_user.id
     items, total = await project_service.list_projects(
-        db, search, project_type, status, client_id, lead_id, page, page_size
+        db, search, project_type, status, client_id, lead_id, page, page_size, scope_user_id
     )
     return ProjectPage(items=items, total=total, page=page, page_size=page_size)
 
@@ -69,9 +69,13 @@ async def list_projects(
 @router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
 async def create_project(
     payload: ProjectCreate,
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
+    if current_user.role not in (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    if current_user.role == UserRole.PROJECT_LEAD:
+        payload = payload.model_copy(update={"project_lead_id": current_user.id})
     try:
         project = await project_service.create_project(db, payload)
     except ProjectError as exc:
@@ -85,6 +89,10 @@ async def get_project(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
+    if current_user.role in (UserRole.EMPLOYEE, UserRole.INTERN):
+        await _get_or_404(db, project_id)
+        if not await project_service.user_in_project(db, project_id, current_user.id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     try:
         return await project_service.get_project(db, project_id)
     except ProjectError as exc:
@@ -95,10 +103,21 @@ async def get_project(
 async def update_project(
     project_id: int,
     payload: ProjectUpdate,
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     project = await _get_or_404(db, project_id)
+    if not await can_manage_project(project, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    if (
+        payload.project_lead_id is not None
+        and payload.project_lead_id != project.project_lead_id
+        and current_user.role not in (UserRole.SUPER_ADMIN, UserRole.ADMIN)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only owners and managers can reassign a project lead",
+        )
     try:
         updated = await project_service.update_project(db, project, payload)
     except ProjectError as exc:
@@ -120,10 +139,12 @@ async def delete_project(
 async def add_team_member(
     project_id: int,
     payload: ProjectTeamIn,
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     project = await _get_or_404(db, project_id)
+    if not await can_manage_project(project, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         await project_service.add_team_member(db, project, payload.user_id, payload.role)
     except ProjectError as exc:
@@ -144,10 +165,12 @@ async def add_team_member(
 async def remove_team_member(
     project_id: int,
     user_id: int,
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     project = await _get_or_404(db, project_id)
+    if not await can_manage_project(project, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         await project_service.remove_team_member(db, project, user_id)
     except ProjectError as exc:
@@ -178,10 +201,12 @@ async def project_timeline(
 async def add_phase(
     project_id: int,
     payload: PhaseCreate,
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     project = await _get_or_404(db, project_id)
+    if not await can_manage_project(project, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         phase = await project_service.add_phase(db, project, payload)
     except ProjectError as exc:
@@ -203,10 +228,12 @@ async def update_phase(
     project_id: int,
     phase_id: int,
     payload: PhaseUpdate,
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     project = await _get_or_404(db, project_id)
+    if not await can_manage_project(project, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     phase = await db.get(ProjectPhase, phase_id)
     if phase is None or phase.project_id != project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phase not found")

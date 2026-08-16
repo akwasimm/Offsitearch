@@ -22,6 +22,8 @@ def create_access_token(subject: int, role: str) -> str:
         "role": role,
         "type": "access",
         "jti": str(uuid.uuid4()),
+        "iss": settings.jwt_issuer,
+        "aud": settings.jwt_audience,
         "exp": expire,
     }
     return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
@@ -30,10 +32,23 @@ def create_access_token(subject: int, role: str) -> str:
 def create_refresh_token(subject: int) -> tuple[str, str, datetime]:
     jti = str(uuid.uuid4())
     expire = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
-    payload = {"sub": str(subject), "jti": jti, "type": "refresh", "exp": expire}
+    payload = {
+        "sub": str(subject),
+        "jti": jti,
+        "type": "refresh",
+        "iss": settings.jwt_issuer,
+        "aud": settings.jwt_audience,
+        "exp": expire,
+    }
     token = jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
     return token, jti, expire
 
 
 def decode_token(token: str) -> dict:
-    return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+    return jwt.decode(
+        token,
+        settings.secret_key,
+        algorithms=[settings.algorithm],
+        issuer=settings.jwt_issuer,
+        audience=settings.jwt_audience,
+    )

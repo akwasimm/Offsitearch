@@ -17,6 +17,7 @@ import { getClients } from '../../api/clients';
 import { getEmployees } from '../../api/employees';
 import { createProject, getPhaseTemplates, getProjects } from '../../api/projects';
 import {
+  canAccess,
   formatINR,
   projectTypeLabel,
   PROJECT_STATUS_OPTIONS,
@@ -24,6 +25,7 @@ import {
 } from '../../lib/constants';
 import { toISODate } from '../../lib/date';
 import type { ProjectCreateInput, ProjectListItem, ProjectType } from '../../lib/types';
+import { useAuthStore } from '../../store/authStore';
 import { ProjectStatusBadge } from './components/ProjectStatusBadge';
 import { ProjectTabs } from './components/ProjectTabs';
 
@@ -160,6 +162,9 @@ export default function ProjectsPage() {
   const total = projects.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / 9));
 
+  const me = useAuthStore((s) => s.user);
+  const canCreate = canAccess(me?.role, 'project_lead');
+
   function clearFilters() {
     setSearch('');
     setType('');
@@ -181,10 +186,12 @@ export default function ProjectsPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <ProjectTabs />
-            <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
-              <Plus className="h-4 w-4" />
-              New Project
-            </button>
+            {canCreate && (
+              <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
+                <Plus className="h-4 w-4" />
+                New Project
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -306,10 +313,12 @@ export default function ProjectsPage() {
             <FolderKanban className="h-8 w-8 text-border" />
             <p className="text-sm font-medium text-ink">No projects yet.</p>
             <p className="text-xs text-muted">Start one — phases are generated from the type template automatically.</p>
-            <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-3`}>
-              <Plus className="h-4 w-4" />
-              New Project
-            </button>
+            {canCreate && (
+              <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-3`}>
+                <Plus className="h-4 w-4" />
+                New Project
+              </button>
+            )}
           </div>
         )
       ) : (
@@ -349,8 +358,11 @@ export default function ProjectsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
           <CreateProjectModal
             clients={(clients.data?.items ?? []).map((c) => ({ id: c.id, name: c.name }))}
-            employees={(employees.data?.items ?? []).map((e) => ({ id: e.id, name: e.name }))}
+            leadOptions={(employees.data?.items ?? [])
+              .filter((e) => e.role === 'project_lead' || e.role === 'admin' || e.role === 'super_admin')
+              .map((e) => ({ id: e.id, name: e.name }))}
             templates={templates.data ?? []}
+            forceLeadId={me?.role === 'project_lead' ? (me.id ?? null) : null}
             onClose={() => setShowCreate(false)}
             onSubmit={(payload) => createMutation.mutate(payload)}
             pending={createMutation.isPending}
@@ -368,16 +380,18 @@ function projectStatusLabel(status: string): string {
 
 function CreateProjectModal({
   clients,
-  employees,
+  leadOptions,
   templates,
+  forceLeadId,
   onClose,
   onSubmit,
   pending,
   error,
 }: {
   clients: { id: number; name: string }[];
-  employees: { id: number; name: string }[];
+  leadOptions: { id: number; name: string }[];
   templates: { project_type: string; label: string; phases: string[] }[];
+  forceLeadId: number | null;
   onClose: () => void;
   onSubmit: (payload: ProjectCreateInput) => void;
   pending: boolean;
@@ -387,7 +401,7 @@ function CreateProjectModal({
   const [name, setName] = useState('');
   const [projectType, setProjectType] = useState<ProjectType>('residential');
   const [clientId, setClientId] = useState<number | ''>('');
-  const [leadId, setLeadId] = useState<number | ''>('');
+  const [leadId, setLeadId] = useState<number | ''>(forceLeadId ?? '');
   const [status, setStatus] = useState('draft');
   const [location, setLocation] = useState('');
   const [budget, setBudget] = useState('');
@@ -405,7 +419,7 @@ function CreateProjectModal({
       project_type: projectType,
       status: status as ProjectCreateInput['status'],
       client_id: clientId === '' ? null : Number(clientId),
-      project_lead_id: leadId === '' ? null : Number(leadId),
+      project_lead_id: forceLeadId !== null ? forceLeadId : leadId === '' ? null : Number(leadId),
       location: location || undefined,
       budget: budget ? Number(budget) : null,
       studio_fee: studioFee ? Number(studioFee) : null,
@@ -476,18 +490,24 @@ function CreateProjectModal({
           </label>
           <label className="block">
             <span className={labelClass}>Project lead</span>
-            <select
-              value={leadId}
-              onChange={(e) => setLeadId(e.target.value === '' ? '' : Number(e.target.value))}
-              className={fieldClass}
-            >
-              <option value="">No project lead</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
+            {forceLeadId !== null ? (
+              <div className="flex h-10 items-center rounded-md border border-border bg-surfaceWarm px-3 text-sm text-muted">
+                You will lead this project
+              </div>
+            ) : (
+              <select
+                value={leadId}
+                onChange={(e) => setLeadId(e.target.value === '' ? '' : Number(e.target.value))}
+                className={fieldClass}
+              >
+                <option value="">No project lead</option>
+                {leadOptions.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
         </div>
         <label className="block">

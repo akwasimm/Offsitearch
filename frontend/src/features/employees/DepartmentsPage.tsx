@@ -87,7 +87,7 @@ export default function DepartmentsPage() {
             </button>
           )}
         </div>
-        <EmployeeTabs />
+        <EmployeeTabs role={currentUser?.role} />
       </header>
 
       {departments.isPending ? (

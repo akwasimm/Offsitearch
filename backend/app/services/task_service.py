@@ -1,8 +1,9 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Project, Task, TaskChecklist, User
 from app.schemas.task import ChecklistItemIn, TaskCreate, TaskUpdate
+from app.services import project_service
 from app.utils.enums import TaskStatus
 from app.utils.errors import TaskError
 
@@ -53,6 +54,17 @@ async def _checklist_for(db: AsyncSession, task_id: int) -> list[TaskChecklist]:
     )
 
 
+def _scope_cond(scope_user_id: int | None, project_ids: list[int] | None = None):
+    if scope_user_id is None:
+        return None
+    if project_ids is None:
+        project_ids = []
+    return or_(
+        Task.assigned_to == scope_user_id,
+        Task.project_id.in_(project_ids),
+    )
+
+
 async def list_tasks(
     db: AsyncSession,
     search: str | None,
@@ -61,6 +73,7 @@ async def list_tasks(
     status: str | None,
     page: int,
     page_size: int,
+    scope_user_id: int | None = None,
 ) -> tuple[list[dict], int]:
     base = (
         select(Task, Project.name, User.name)
@@ -69,6 +82,11 @@ async def list_tasks(
         .where(Task.is_active.is_(True))
     )
     count_stmt = select(func.count(Task.id)).where(Task.is_active.is_(True))
+
+    if scope_user_id is not None:
+        scope_cond = _scope_cond(scope_user_id, await project_service.user_project_ids(db, scope_user_id))
+        base = base.where(scope_cond)
+        count_stmt = count_stmt.where(scope_cond)
 
     if search:
         like = f"%{search}%"
@@ -187,7 +205,9 @@ async def toggle_checklist_item(
     return item
 
 
-async def get_board(db: AsyncSession, project_id: int | None) -> dict:
+async def get_board(
+    db: AsyncSession, project_id: int | None, scope_user_id: int | None = None
+) -> dict:
     stmt = (
         select(Task, Project.name, User.name)
         .outerjoin(Project, Project.id == Task.project_id)
@@ -196,6 +216,9 @@ async def get_board(db: AsyncSession, project_id: int | None) -> dict:
     )
     if project_id is not None:
         stmt = stmt.where(Task.project_id == project_id)
+    if scope_user_id is not None:
+        scope_cond = _scope_cond(scope_user_id, await project_service.user_project_ids(db, scope_user_id))
+        stmt = stmt.where(scope_cond)
     rows = (await db.execute(stmt.order_by(Task.id.desc()))).all()
 
     columns = []

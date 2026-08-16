@@ -19,6 +19,8 @@ EMP_B_EMAIL = "emp.b@studioerp.dev"
 EMP_B_PASSWORD = "emp-b-pass-123"
 ADMIN_HR_EMAIL = "hr.admin@studioerp.dev"
 ADMIN_HR_PASSWORD = "hr-admin-pass-123"
+LEAD_EMAIL = "emp.lead@studioerp.dev"
+LEAD_PASSWORD = "emp-lead-pass-123"
 
 
 def _client() -> AsyncClient:
@@ -58,6 +60,58 @@ async def employee_b():
 @pytest.fixture(scope="session")
 async def hr_admin():
     return await _create_user(ADMIN_HR_EMAIL, ADMIN_HR_PASSWORD, "HR Admin", UserRole.ADMIN)
+
+
+@pytest.fixture(scope="session")
+async def emp_lead():
+    return await _create_user(LEAD_EMAIL, LEAD_PASSWORD, "Employee Lead", UserRole.PROJECT_LEAD)
+
+
+async def test_lead_reads_directory_and_profile(emp_lead: User, employee_a: User) -> None:
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        directory = await client.get(
+            "/api/v1/employees?page=1&page_size=20&active_only=true", headers=headers
+        )
+        assert directory.status_code == 200
+        assert any(item["id"] == employee_a.id for item in directory.json()["items"])
+
+        skills = await client.get("/api/v1/employees/skills", headers=headers)
+        assert skills.status_code == 200
+
+        chart = await client.get("/api/v1/employees/org-chart", headers=headers)
+        assert chart.status_code == 200
+        assert isinstance(chart.json(), list)
+
+        profile = await client.get(f"/api/v1/employees/{employee_a.id}", headers=headers)
+        assert profile.status_code == 200
+        assert profile.json()["name"] == "Employee A"
+
+
+async def test_lead_cannot_manage_employees(emp_lead: User, employee_a: User) -> None:
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        created = await client.post(
+            "/api/v1/employees",
+            json={
+                "name": "Not Allowed",
+                "email": "not.allowed@studioerp.dev",
+                "password": "not-allowed-123",
+                "role": "employee",
+            },
+            headers=headers,
+        )
+        assert created.status_code == 403
+
+        salary = await client.get(f"/api/v1/employees/{employee_a.id}/salary", headers=headers)
+        assert salary.status_code == 403
+
+        deleted = await client.delete(f"/api/v1/employees/{employee_a.id}", headers=headers)
+        assert deleted.status_code == 403
 
 
 async def test_create_employee_via_api(hr_admin: User) -> None:

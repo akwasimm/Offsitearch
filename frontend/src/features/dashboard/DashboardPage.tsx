@@ -243,10 +243,9 @@ export default function DashboardPage() {
   });
 
   const attendanceToday = useQuery({
-    queryKey: ['attendance', 'today', 'dashboard'],
+    queryKey: ['attendance', 'today'],
     queryFn: () => getTodayAttendance(),
-    enabled: isAdmin,
-    staleTime: 60_000,
+    enabled: isAdmin || isLead,
   });
 
   const myDay = useQuery({
@@ -352,10 +351,10 @@ export default function DashboardPage() {
 
   const notCheckedIn = useMemo(
     () =>
-      isAdmin
+      isAdmin || isLead
         ? (attendanceToday.data ?? []).filter((r) => !r.check_in_time && r.status !== 'on_leave').length
         : 0,
-    [attendanceToday.data, isAdmin],
+    [attendanceToday.data, isAdmin, isLead],
   );
 
   const pendingLeavesCount = isLead ? (pendingLeaves.data?.length ?? 0) : 0;
@@ -390,13 +389,15 @@ export default function DashboardPage() {
       tone: 'bg-danger',
       text: 'Employees not checked in today',
       count: notCheckedIn,
-      show: isAdmin,
+      show: isAdmin || isLead,
     },
   ].filter((item) => item.show && item.count > 0);
 
   const attentionTotal = attentionItems.reduce((sum, item) => sum + item.count, 0);
   const attentionLoaded =
-    tasks.isFetched && (!isLead || pendingLeaves.isFetched) && (!isAdmin || attendanceToday.isFetched);
+    tasks.isFetched &&
+    (!isLead || pendingLeaves.isFetched) &&
+    (!(isAdmin || isLead) || attendanceToday.isFetched);
 
   const revenueValue = finance.data ? formatINR(Number(finance.data.received)) : undefined;
 
@@ -454,11 +455,17 @@ export default function DashboardPage() {
         { to: '/projects', label: 'New project', icon: Plus },
         { to: '/finance/invoices', label: 'New invoice', icon: FilePlus2 },
       ]
-    : [
-        { to: '/leaves/apply', label: 'Apply leave', icon: CalendarPlus },
-        { to: '/tasks', label: 'My tasks', icon: ListTodo },
-        { to: '/attendance/my', label: 'My attendance', icon: CalendarCheck },
-      ];
+    : isLead
+      ? [
+          { to: '/leaves/apply', label: 'Apply leave', icon: CalendarPlus },
+          { to: '/projects', label: 'New project', icon: Plus },
+          { to: '/tasks', label: 'My tasks', icon: ListTodo },
+        ]
+      : [
+          { to: '/leaves/apply', label: 'Apply leave', icon: CalendarPlus },
+          { to: '/tasks', label: 'My tasks', icon: ListTodo },
+          { to: '/attendance/my', label: 'My attendance', icon: CalendarCheck },
+        ];
 
   return (
     <div className="relative">

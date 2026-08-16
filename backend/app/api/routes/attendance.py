@@ -85,7 +85,7 @@ async def my_attendance(
 
 @router.get("/today", response_model=list[AttendanceUserRow])
 async def today(
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     department_id: int | None = None,
     status: AttendanceStatus | None = Query(default=None),
@@ -98,7 +98,7 @@ async def today(
 @router.get("/date/{date}", response_model=list[AttendanceUserRow])
 async def by_date(
     date: date,
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     department_id: int | None = None,
     status: AttendanceStatus | None = Query(default=None),
@@ -178,7 +178,7 @@ async def patch_record(
 
 @router.get("/report", response_model=None)
 async def report(
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     from_date: date,
     to_date: date,

@@ -11,8 +11,8 @@ interface Tab {
 }
 
 const TABS: Tab[] = [
-  { to: '/leaves/my', label: 'My Leaves', icon: History, minRole: 'employee' },
-  { to: '/leaves/apply', label: 'Apply', icon: CalendarPlus, minRole: 'employee' },
+  { to: '/leaves/my', label: 'My Leaves', icon: History, minRole: 'intern' },
+  { to: '/leaves/apply', label: 'Apply', icon: CalendarPlus, minRole: 'intern' },
   { to: '/leaves/approvals', label: 'Approvals', icon: ClipboardCheck, minRole: 'project_lead' },
 ];
 

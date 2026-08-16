@@ -1,56 +1,70 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { RequireAuth, RequireRole } from './components/RequireAuth';
 import { AppLayout } from './layouts/AppLayout';
-import LoginPage from './features/auth/LoginPage';
-import DashboardPage from './features/dashboard/DashboardPage';
-import MyAttendancePage from './features/attendance/MyAttendancePage';
-import TodayAttendancePage from './features/attendance/TodayAttendancePage';
-import AttendanceCalendarPage from './features/attendance/AttendanceCalendarPage';
-import BulkAttendancePage from './features/attendance/BulkAttendancePage';
-import MyLeavesPage from './features/leaves/MyLeavesPage';
-import ApplyLeavePage from './features/leaves/ApplyLeavePage';
-import LeaveApprovalsPage from './features/leaves/LeaveApprovalsPage';
-import EmployeeDirectoryPage from './features/employees/EmployeeDirectoryPage';
-import EmployeeProfilePage from './features/employees/EmployeeProfilePage';
-import OrgChartPage from './features/employees/OrgChartPage';
-import DepartmentsPage from './features/employees/DepartmentsPage';
-import ProjectsPage from './features/projects/ProjectsPage';
-import ProjectDetailPage from './features/projects/ProjectDetailPage';
-import ProjectBoardPage from './features/projects/ProjectBoardPage';
-import ClientsPage from './features/clients/ClientsPage';
-import ClientProfilePage from './features/clients/ClientProfilePage';
-import TaskBoardPage from './features/tasks/TaskBoardPage';
-import TimesheetsPage from './features/timesheets/TimesheetsPage';
-import DocumentsPage from './features/documents/DocumentsPage';
-import FinanceDashboardPage from './features/finance/FinanceDashboardPage';
-import InvoicesPage from './features/finance/InvoicesPage';
-import ExpensesPage from './features/finance/ExpensesPage';
-import PayrollPage from './features/finance/PayrollPage';
-import VendorsPage from './features/vendors/VendorsPage';
-import NotFoundPage from './features/errors/NotFoundPage';
-import ReportsPage from './features/reports/ReportsPage';
-import NoticeBoardPage from './features/notices/NoticeBoardPage';
-import MeetingsPage from './features/meetings/MeetingsPage';
-import NotificationsPage from './features/notifications/NotificationsPage';
-import SiteVisitsPage from './features/siteVisits/SiteVisitsPage';
-import AuditLogsPage from './features/audit/AuditLogsPage';
-import SettingsPage from './features/settings/SettingsPage';
+
+const LoginPage = lazy(() => import('./features/auth/LoginPage'));
+const DashboardPageNew = lazy(() => import('./features/dashboard/DashboardPageNew'));
+const MyAttendancePage = lazy(() => import('./features/attendance/MyAttendancePage'));
+const TodayAttendancePage = lazy(() => import('./features/attendance/TodayAttendancePage'));
+const AttendanceCalendarPage = lazy(() => import('./features/attendance/AttendanceCalendarPage'));
+const BulkAttendancePage = lazy(() => import('./features/attendance/BulkAttendancePage'));
+const MyLeavesPage = lazy(() => import('./features/leaves/MyLeavesPage'));
+const ApplyLeavePage = lazy(() => import('./features/leaves/ApplyLeavePage'));
+const LeaveApprovalsPage = lazy(() => import('./features/leaves/LeaveApprovalsPage'));
+const EmployeeDirectoryPage = lazy(() => import('./features/employees/EmployeeDirectoryPage'));
+const EmployeeProfilePage = lazy(() => import('./features/employees/EmployeeProfilePage'));
+const OrgChartPage = lazy(() => import('./features/employees/OrgChartPage'));
+const DepartmentsPage = lazy(() => import('./features/employees/DepartmentsPage'));
+const ProjectsPage = lazy(() => import('./features/projects/ProjectsPage'));
+const ProjectDetailPage = lazy(() => import('./features/projects/ProjectDetailPage'));
+const ProjectBoardPage = lazy(() => import('./features/projects/ProjectBoardPage'));
+const ClientsPage = lazy(() => import('./features/clients/ClientsPage'));
+const ClientProfilePage = lazy(() => import('./features/clients/ClientProfilePage'));
+const TaskBoardPage = lazy(() => import('./features/tasks/TaskBoardPage'));
+const TimesheetsPage = lazy(() => import('./features/timesheets/TimesheetsPage'));
+const DocumentsPage = lazy(() => import('./features/documents/DocumentsPage'));
+const FinanceDashboardPage = lazy(() => import('./features/finance/FinanceDashboardPage'));
+const InvoicesPage = lazy(() => import('./features/finance/InvoicesPage'));
+const ExpensesPage = lazy(() => import('./features/finance/ExpensesPage'));
+const PayrollPage = lazy(() => import('./features/finance/PayrollPage'));
+const VendorsPage = lazy(() => import('./features/vendors/VendorsPage'));
+const NotFoundPage = lazy(() => import('./features/errors/NotFoundPage'));
+const ReportsPage = lazy(() => import('./features/reports/ReportsPage'));
+const NoticeBoardPage = lazy(() => import('./features/notices/NoticeBoardPage'));
+const MeetingsPage = lazy(() => import('./features/meetings/MeetingsPage'));
+const NotificationsPage = lazy(() => import('./features/notifications/NotificationsPage'));
+const SiteVisitsPage = lazy(() => import('./features/siteVisits/SiteVisitsPage'));
+const AuditLogsPage = lazy(() => import('./features/audit/AuditLogsPage'));
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-paper">
+      <Loader2 className="h-6 w-6 animate-spin text-orange" />
+    </div>
+  );
+}
 
 export default function App() {
   return (
-    <Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
       <Route path="/login" element={<LoginPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<DashboardPageNew />} />
 
           <Route path="/attendance" element={<Navigate to="/attendance/my" replace />} />
           <Route path="/attendance/my" element={<MyAttendancePage />} />
-          <Route element={<RequireRole minRole="admin" />}>
+          <Route element={<RequireRole minRole="project_lead" />}>
             <Route path="/attendance/today" element={<TodayAttendancePage />} />
             <Route path="/attendance/calendar" element={<AttendanceCalendarPage />} />
+          </Route>
+          <Route element={<RequireRole minRole="admin" />}>
             <Route path="/attendance/bulk" element={<BulkAttendancePage />} />
           </Route>
 
@@ -61,7 +75,7 @@ export default function App() {
             <Route path="/leaves/approvals" element={<LeaveApprovalsPage />} />
           </Route>
 
-          <Route element={<RequireRole minRole="admin" />}>
+          <Route element={<RequireRole minRole="project_lead" />}>
             <Route path="/employees" element={<EmployeeDirectoryPage />} />
             <Route path="/employees/org-chart" element={<OrgChartPage />} />
             <Route path="/employees/:id" element={<EmployeeProfilePage />} />
@@ -74,8 +88,10 @@ export default function App() {
           <Route path="/projects/board" element={<ProjectBoardPage />} />
           <Route path="/projects/:id" element={<ProjectDetailPage />} />
 
-          <Route path="/clients" element={<ClientsPage />} />
-          <Route path="/clients/:id" element={<ClientProfilePage />} />
+          <Route element={<RequireRole minRole="project_lead" />}>
+            <Route path="/clients" element={<ClientsPage />} />
+            <Route path="/clients/:id" element={<ClientProfilePage />} />
+          </Route>
 
           <Route path="/tasks" element={<TaskBoardPage />} />
           <Route path="/timesheets" element={<TimesheetsPage />} />
@@ -90,6 +106,8 @@ export default function App() {
             <Route path="/finance/overview" element={<FinanceDashboardPage />} />
             <Route path="/finance/invoices" element={<InvoicesPage />} />
             <Route path="/finance/expenses" element={<ExpensesPage />} />
+          </Route>
+          <Route element={<RequireRole minRole="super_admin" />}>
             <Route path="/finance/payroll" element={<PayrollPage />} />
           </Route>
           <Route element={<RequireRole minRole="admin" />}>
@@ -107,6 +125,7 @@ export default function App() {
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }

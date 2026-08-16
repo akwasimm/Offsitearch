@@ -1,17 +1,24 @@
 /**
- * Temporary brand placeholder for OFFSITE Studio ERP.
+ * OFFSITE brand mark — "Skyline Bars".
  *
- * Until the client supplies a final logo, use a simple typographic
- * wordmark with a minimal geometric mark. This component is the single
- * place to swap in the real logo later — see 00-FRONTEND-MASTER.md §7.
+ * Five prefab modules standing side by side (off-site construction),
+ * with one tall orange accent among the navy bars. The bars are drawn
+ * with `currentColor` so the mark inherits its context — white on the
+ * navy tile and watermarks — while the accent is a fixed orange.
+ *
+ * This component is the single source for the mark everywhere it
+ * appears: sidebar tile, header, hero watermark, and favicon.
  */
 
-export function OffsiteMark({ className }: { className?: string }) {
+export function OffsiteMark({ className, mono = false }: { className?: string; mono?: boolean }) {
+  const accent = mono ? 'currentColor' : '#D9822B';
   return (
-    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
-      <rect x="3" y="3" width="26" height="26" stroke="currentColor" strokeWidth="2" />
-      <rect x="10.5" y="10.5" width="11" height="11" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M7.5 7.5l17 17" stroke="currentColor" strokeWidth="1.5" />
+    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" className={className}>
+      <rect x="2" y="24" width="6" height="14" rx="2" fill="currentColor" />
+      <rect x="9.5" y="16" width="6" height="22" rx="2" fill="currentColor" />
+      <rect x="17" y="20" width="6" height="18" rx="2" fill="currentColor" />
+      <rect x="24.5" y="8" width="6" height="30" rx="2" fill={accent} />
+      <rect x="32" y="26" width="6" height="12" rx="2" fill="currentColor" />
     </svg>
   );
 }
@@ -21,11 +28,29 @@ interface BrandLogoProps {
   tone?: 'light' | 'dark';
   /** Show the "Studio ERP" subtitle. */
   showSubtitle?: boolean;
+  /** Render the lockup inside a solid orange block (white mark + title). */
+  block?: boolean;
 }
 
-export function BrandLogo({ tone = 'dark', showSubtitle = true }: BrandLogoProps) {
+export function BrandLogo({ tone = 'dark', showSubtitle = true, block = false }: BrandLogoProps) {
   const text = tone === 'light' ? 'text-white' : 'text-ink';
   const sub = tone === 'light' ? 'text-white/60' : 'text-muted';
+
+  if (block) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg bg-orange px-3.5 py-3 shadow-card">
+        <OffsiteMark mono className="h-6 w-6 shrink-0 text-white" />
+        <span className="flex flex-col">
+          <span className="text-base font-semibold leading-tight tracking-tight text-white">OFFSITE</span>
+          {showSubtitle && (
+            <span className="mt-0.5 text-[10px] font-semibold uppercase leading-none tracking-[0.18em] text-white/75">
+              Studio ERP
+            </span>
+          )}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-3">
@@ -38,7 +63,11 @@ export function BrandLogo({ tone = 'dark', showSubtitle = true }: BrandLogoProps
       </span>
       <span className="flex flex-col">
         <span className={`text-base font-semibold leading-tight tracking-tight ${text}`}>OFFSITE</span>
-        {showSubtitle && <span className={`text-xs leading-tight ${sub}`}>Studio ERP</span>}
+        {showSubtitle && (
+          <span className={`mt-0.5 text-[10px] font-semibold uppercase leading-none tracking-[0.18em] ${sub}`}>
+            Studio ERP
+          </span>
+        )}
       </span>
     </div>
   );

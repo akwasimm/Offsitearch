@@ -14,6 +14,9 @@ SUPERUSER_PASSWORD = settings.first_superuser_password
 EMP_EMAIL = "rep.emp@studioerp.dev"
 EMP_PASSWORD = "rep-emp-pass-123"
 
+LEAD_EMAIL = "rep.lead@studioerp.dev"
+LEAD_PASSWORD = "rep-lead-pass-123"
+
 
 def _client() -> AsyncClient:
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
@@ -39,6 +42,13 @@ async def _create_employee() -> None:
             password_hash=hash_password(EMP_PASSWORD),
         )
         db.add(user)
+        lead = User(
+            email=LEAD_EMAIL,
+            name="Report Lead",
+            role=UserRole.PROJECT_LEAD,
+            password_hash=hash_password(LEAD_PASSWORD),
+        )
+        db.add(lead)
         await db.commit()
 
 
@@ -51,6 +61,15 @@ async def report_employee():
 async def test_reports_require_admin(report_employee) -> None:
     async with _client() as client:
         token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        for path in ["/api/v1/reports/projects", "/api/v1/reports/finance", "/api/v1/reports/hr"]:
+            response = await client.get(path, headers=headers)
+            assert response.status_code == 403
+
+
+async def test_reports_lead_denied_persona(report_employee) -> None:
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
         headers = {"Authorization": f"Bearer {token}"}
         for path in ["/api/v1/reports/projects", "/api/v1/reports/finance", "/api/v1/reports/hr"]:
             response = await client.get(path, headers=headers)
@@ -142,3 +161,12 @@ async def test_audit_logs_listing_and_filtering() -> None:
         response = await client.get("/api/v1/audit-logs?user_id=0", headers=headers)
         assert response.status_code == 200
         assert isinstance(response.json(), list)
+
+
+async def test_audit_logs_require_admin(report_employee) -> None:
+    async with _client() as client:
+        for email, password in ((EMP_EMAIL, EMP_PASSWORD), (LEAD_EMAIL, LEAD_PASSWORD)):
+            token = await _login(client, email, password)
+            headers = {"Authorization": f"Bearer {token}"}
+            response = await client.get("/api/v1/audit-logs", headers=headers)
+            assert response.status_code == 403

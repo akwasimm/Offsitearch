@@ -16,7 +16,7 @@ from app.models import (
     SalaryComponent,
     User,
 )
-from app.utils.enums import AttendanceStatus, PayrollStatus, UserRole
+from app.utils.enums import AttendanceStatus, PayrollStatus, STAFF_ROLES
 from app.utils.errors import PayrollError
 from app.utils.pdf import payslip_pdf
 
@@ -78,7 +78,7 @@ async def _compute_entries(db: AsyncSession, month: int, year: int) -> list[dict
         select(User, SalaryComponent, Department.name)
         .join(SalaryComponent, SalaryComponent.user_id == User.id)
         .outerjoin(Department, Department.id == User.department_id)
-        .where(User.is_active.is_(True), User.role != UserRole.CLIENT)
+        .where(User.is_active.is_(True), User.role.in_(STAFF_ROLES))
         .order_by(User.name)
     )
     rows = (await db.execute(stmt)).all()

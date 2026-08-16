@@ -3,9 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_current_user
 from app.db.session import get_db
-from app.models import Task, User
+from app.models import Project, Task, User
 from app.schemas.task import (
     ChecklistItemIn,
     ChecklistItemOut,
@@ -15,14 +15,30 @@ from app.schemas.task import (
     TaskPage,
     TaskUpdate,
 )
-from app.services import task_service
+from app.services import project_service, task_service
 from app.utils.enums import UserRole
 from app.utils.errors import TaskError
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
+
+
+async def _project_led_by(db: AsyncSession, project_id: int | None, user: User) -> bool:
+    if project_id is None:
+        return True
+    project = await db.get(Project, project_id)
+    return project is not None and project.project_lead_id == user.id
+
+
+async def _can_view_task(db: AsyncSession, task: Task, user: User) -> bool:
+    if user.role in AdminRoles or user.role == UserRole.PROJECT_LEAD:
+        return True
+    if task.assigned_to == user.id:
+        return True
+    if task.project_id is None:
+        return False
+    return await project_service.user_in_project(db, task.project_id, user.id)
 
 
 def _task_error(exc: TaskError) -> HTTPException:
@@ -42,7 +58,11 @@ async def task_board(
     db: Annotated[AsyncSession, Depends(get_db)],
     project_id: int | None = Query(default=None),
 ) -> dict:
-    return await task_service.get_board(db, project_id)
+    if current_user.role in (UserRole.EMPLOYEE, UserRole.INTERN) and project_id is not None:
+        if not await project_service.user_in_project(db, project_id, current_user.id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    scope_user_id = current_user.id if current_user.role in (UserRole.EMPLOYEE, UserRole.INTERN) else None
+    return await task_service.get_board(db, project_id, scope_user_id)
 
 
 @router.get("", response_model=TaskPage)
@@ -56,8 +76,9 @@ async def list_tasks(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> TaskPage:
+    scope_user_id = current_user.id if current_user.role in (UserRole.EMPLOYEE, UserRole.INTERN) else None
     items, total = await task_service.list_tasks(
-        db, search, project_id, assignee, status, page, page_size
+        db, search, project_id, assignee, status, page, page_size, scope_user_id
     )
     return TaskPage(items=items, total=total, page=page, page_size=page_size)
 
@@ -65,25 +86,38 @@ async def list_tasks(
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
 async def create_task(
     payload: TaskCreate,
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
+    if current_user.role not in AdminRoles:
+        if current_user.role != UserRole.PROJECT_LEAD:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions",
+            )
+        if not await _project_led_by(db, payload.project_id, current_user):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the project lead can create tasks for this project",
+            )
     try:
         task = await task_service.create_task(db, payload, current_user)
     except TaskError as exc:
         raise _task_error(exc) from exc
-    await _notify_assignment(db, task, current_user)
+    await _notify_assignment(db, task.assigned_to, task, current_user)
     return await task_service.get_task(db, task.id)
 
 
-async def _notify_assignment(db: AsyncSession, task, current_user: User) -> None:
+async def _notify_assignment(
+    db: AsyncSession, assignee_id: int | None, task, current_user: User
+) -> None:
     from app.services.notification_service import notify
 
-    if task.assigned_to and task.assigned_to != current_user.id:
+    if assignee_id and assignee_id != current_user.id:
         await notify(
             db,
-            task.assigned_to,
-            "New task assigned",
+            assignee_id,
+            "Task assigned",
             f"'{task.title}' was assigned to you",
             "task",
             f"/tasks/{task.id}",
@@ -97,6 +131,9 @@ async def get_task(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
+    task = await _get_or_404(db, task_id)
+    if not await _can_view_task(db, task, current_user):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     try:
         return await task_service.get_task(db, task_id)
     except TaskError as exc:
@@ -111,29 +148,50 @@ async def update_task(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     task = await _get_or_404(db, task_id)
+    can_manage = current_user.role in AdminRoles
+    if not can_manage and (
+        task.assigned_to == current_user.id or task.assigned_by == current_user.id
+    ):
+        can_manage = True
+    if not can_manage and current_user.role == UserRole.PROJECT_LEAD:
+        can_manage = await _project_led_by(db, task.project_id, current_user)
+    if not can_manage:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the assignee, creator, or the project lead can update this task",
+        )
     if (
-        current_user.role not in LeadRoles
-        and task.assigned_to != current_user.id
-        and task.assigned_by != current_user.id
+        current_user.role not in AdminRoles
+        and current_user.role != UserRole.PROJECT_LEAD
+        and payload.assigned_to is not None
+        and payload.assigned_to != task.assigned_to
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the assignee, creator, or a lead can update this task",
+            detail="Only owners, managers, and project leads can reassign tasks",
         )
+    old_assignee = task.assigned_to
     try:
         updated = await task_service.update_task(db, task, payload)
     except TaskError as exc:
         raise _task_error(exc) from exc
+    if payload.assigned_to is not None and payload.assigned_to != old_assignee:
+        await _notify_assignment(db, payload.assigned_to, updated, current_user)
     return await task_service.get_task(db, updated.id)
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_task(
     task_id: int,
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     task = await _get_or_404(db, task_id)
+    can_manage = current_user.role in AdminRoles
+    if not can_manage and current_user.role == UserRole.PROJECT_LEAD:
+        can_manage = await _project_led_by(db, task.project_id, current_user)
+    if not can_manage:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     await task_service.soft_delete(db, task)
 
 
@@ -147,6 +205,8 @@ async def add_checklist_item(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     task = await _get_or_404(db, task_id)
+    if not await _can_view_task(db, task, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     item = await task_service.add_checklist_item(db, task, payload)
     return {
         "id": item.id,
@@ -164,6 +224,8 @@ async def toggle_checklist_item(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     task = await _get_or_404(db, task_id)
+    if not await _can_view_task(db, task, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         item = await task_service.toggle_checklist_item(db, task, item_id, None)
     except TaskError as exc:

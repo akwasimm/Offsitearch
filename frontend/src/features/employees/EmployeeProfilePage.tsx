@@ -15,6 +15,7 @@ import {
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
+import Breadcrumbs from '../../components/ui/Breadcrumbs';
 import {
   deactivateEmployee,
   downloadEmployeeDocument,
@@ -168,6 +169,7 @@ export default function EmployeeProfilePage() {
 
   return (
     <div className="space-y-6">
+      <Breadcrumbs items={[{ label: 'Employees', to: '/employees' }, { label: p.name }]} />
       <header className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -219,7 +221,7 @@ export default function EmployeeProfilePage() {
             )}
           </div>
         </div>
-        <EmployeeTabs />
+        <EmployeeTabs role={currentUser?.role} />
       </header>
 
       <nav aria-label="Employee details" className="flex flex-wrap items-center gap-1 border-b border-border">

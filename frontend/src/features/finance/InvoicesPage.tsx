@@ -32,6 +32,8 @@ import type {
   PaymentMethod,
   ProjectListItem,
 } from '../../lib/types';
+import { useAuthStore } from '../../store/authStore';
+import { FinanceTabs } from './components/FinanceTabs';
 
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
@@ -48,6 +50,7 @@ const STATUS_TABS: { key: string; label: string }[] = [
 ];
 
 export default function InvoicesPage() {
+  const user = useAuthStore((s) => s.user);
   const [status, setStatus] = useState('');
   const [creating, setCreating] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -81,6 +84,7 @@ export default function InvoicesPage() {
           <Plus className="h-4 w-4" /> New Invoice
         </button>
       </div>
+      <FinanceTabs role={user?.role} />
 
       <div className="flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
         {STATUS_TABS.map((tab) => (

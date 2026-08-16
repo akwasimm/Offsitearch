@@ -50,6 +50,7 @@ export default function EmployeeDirectoryPage() {
   const [showCreate, setShowCreate] = useState(false);
 
   const isSuperAdmin = currentUser?.role === 'super_admin';
+  const isAdmin = currentUser?.role === 'admin' || isSuperAdmin;
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: getDepartments });
 
@@ -95,12 +96,14 @@ export default function EmployeeDirectoryPage() {
             <h1 className="text-[28px] font-semibold tracking-tight text-ink">Employees</h1>
             <p className="mt-1 text-sm text-muted">Directory of everyone at the studio.</p>
           </div>
-          <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
-            <Plus className="h-4 w-4" />
-            Add Employee
-          </button>
+          {isAdmin && (
+            <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
+              <Plus className="h-4 w-4" />
+              Add Employee
+            </button>
+          )}
         </div>
-        <EmployeeTabs />
+        <EmployeeTabs role={currentUser?.role} />
       </header>
 
       <div className="flex flex-wrap items-center gap-3">

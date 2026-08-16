@@ -15,7 +15,7 @@ import type {
 } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 
-const ROLE_OPTIONS: UserRole[] = ROLE_ORDER.slice(0, 4);
+const ROLE_OPTIONS: UserRole[] = ROLE_ORDER.slice(0, 5);
 
 export function UsersTab() {
   const me = useAuthStore((s) => s.user);

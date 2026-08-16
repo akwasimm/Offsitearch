@@ -120,7 +120,9 @@ export async function downloadPayslip(userId: number, month: number, year: numbe
   URL.revokeObjectURL(url);
 }
 
-export async function getFinanceOverview(period: string): Promise<FinanceOverview> {
-  const { data } = await api.get<FinanceOverview>('/finance/overview', { params: { period } });
+export async function getFinanceOverview(period: string, compare = false): Promise<FinanceOverview> {
+  const { data } = await api.get<FinanceOverview>('/finance/overview', {
+    params: { period, compare },
+  });
   return data;
 }

@@ -218,12 +218,27 @@ async def test_project_permissions(project_lead: User, regular_employee: User) -
 
         lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
         lead_headers = {"Authorization": f"Bearer {lead_token}"}
+        not_their_project = await client.patch(
+            f"/api/v1/projects/{project['id']}",
+            json={"priority": "high"},
+            headers=lead_headers,
+        )
+        assert not_their_project.status_code == 403
+
+        assigned = await client.patch(
+            f"/api/v1/projects/{project['id']}",
+            json={"project_lead_id": project_lead.id},
+            headers=super_headers,
+        )
+        assert assigned.status_code == 200
+
         ok = await client.patch(
             f"/api/v1/projects/{project['id']}",
             json={"priority": "high"},
             headers=lead_headers,
         )
         assert ok.status_code == 200
+        assert ok.json()["project_lead_id"] == project_lead.id
 
         admin_no_delete = await client.delete(
             f"/api/v1/projects/{project['id']}", headers=lead_headers
@@ -235,6 +250,76 @@ async def test_project_permissions(project_lead: User, regular_employee: User) -
 
         gone = await client.get(f"/api/v1/projects/{project['id']}", headers=super_headers)
         assert gone.status_code == 404
+
+
+async def test_lead_create_is_always_self_led(project_lead: User, regular_employee: User) -> None:
+    async with _client() as client:
+        lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {lead_token}"}
+        created = await client.post(
+            "/api/v1/projects",
+            json={
+                "name": "Lead Forced Self Project",
+                "project_type": "residential",
+                "status": "draft",
+                "project_lead_id": regular_employee.id,
+            },
+            headers=headers,
+        )
+        assert created.status_code == 201
+        assert created.json()["project_lead_id"] == project_lead.id
+
+
+async def test_lead_cannot_reassign_project_lead(project_lead: User, regular_employee: User) -> None:
+    async with _client() as client:
+        lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {lead_token}"}
+        created = await client.post(
+            "/api/v1/projects",
+            json={"name": "Lead Owned Project", "project_type": "residential", "status": "draft"},
+            headers=headers,
+        )
+        assert created.status_code == 201
+
+        reassign = await client.patch(
+            f"/api/v1/projects/{created.json()['id']}",
+            json={"project_lead_id": regular_employee.id},
+            headers=headers,
+        )
+        assert reassign.status_code == 403
+
+
+async def test_employee_sees_only_projects_they_are_part_of(
+    regular_employee: User,
+) -> None:
+    async with _client() as client:
+        super_token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        super_headers = {"Authorization": f"Bearer {super_token}"}
+        mine = await _make_project(super_token)
+        other = await _make_project(super_token)
+
+        added = await client.post(
+            f"/api/v1/projects/{mine['id']}/team",
+            json={"user_id": regular_employee.id, "role": "Draftsman"},
+            headers=super_headers,
+        )
+        assert added.status_code == 200
+
+        emp_token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        emp_headers = {"Authorization": f"Bearer {emp_token}"}
+
+        listing = await client.get("/api/v1/projects", headers=emp_headers)
+        assert listing.status_code == 200
+        ids = [item["id"] for item in listing.json()["items"]]
+        assert mine["id"] in ids
+        assert other["id"] not in ids
+
+        forbidden = await client.get(f"/api/v1/projects/{other['id']}", headers=emp_headers)
+        assert forbidden.status_code == 404
+
+        allowed = await client.get(f"/api/v1/projects/{mine['id']}", headers=emp_headers)
+        assert allowed.status_code == 200
+        assert allowed.json()["id"] == mine["id"]
 
 
 async def test_service_create_with_team_and_progress(project_lead: User, team_member: User) -> None:

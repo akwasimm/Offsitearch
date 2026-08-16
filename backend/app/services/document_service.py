@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import UploadFile
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -18,6 +18,31 @@ _SHARE_LIFETIME_DAYS = 7
 
 def _safe_name(name: str) -> str:
     return Path(name).name.replace(" ", "_")
+
+
+def project_folder_subq(project_ids: list[int]) -> select:
+    return select(DocumentFolder.id).where(DocumentFolder.project_id.in_(project_ids))
+
+
+def _global_doc_cond() -> ColumnElement:
+    return and_(
+        Document.project_id.is_(None),
+        or_(
+            Document.folder_id.is_(None),
+            Document.folder_id.notin_(select(DocumentFolder.id).where(DocumentFolder.project_id.isnot(None))),
+        ),
+    )
+
+
+def scoped_doc_cond(scope_project_ids: list[int]) -> ColumnElement:
+    return or_(
+        Document.project_id.in_(scope_project_ids),
+        and_(Document.project_id.is_(None), Document.folder_id.in_(project_folder_subq(scope_project_ids))),
+    )
+
+
+def visible_doc_cond(scope_project_ids: list[int]) -> ColumnElement:
+    return or_(scoped_doc_cond(scope_project_ids), _global_doc_cond())
 
 
 def _store_file(content: bytes, suffix: str) -> str:
@@ -230,6 +255,13 @@ def current_version_path(doc: Document) -> Path:
     return document_path(doc)
 
 
+async def doc_is_visible(db: AsyncSession, doc: Document, scope_project_ids: list[int]) -> bool:
+    stmt = select(func.count(Document.id)).where(
+        Document.id == doc.id, visible_doc_cond(scope_project_ids)
+    )
+    return (await db.execute(stmt)).scalar_one() > 0
+
+
 async def list_documents(
     db: AsyncSession,
     folder_id: int | None,
@@ -237,10 +269,15 @@ async def list_documents(
     search: str | None,
     page: int,
     page_size: int,
+    scope_project_ids: list[int] | None = None,
 ) -> tuple[list[dict], int]:
     base = select(Document).where(Document.is_active.is_(True))
     count_stmt = select(func.count(Document.id)).where(Document.is_active.is_(True))
 
+    if scope_project_ids:
+        cond = visible_doc_cond(scope_project_ids)
+        base = base.where(cond)
+        count_stmt = count_stmt.where(cond)
     if folder_id is not None:
         base = base.where(Document.folder_id == folder_id)
         count_stmt = count_stmt.where(Document.folder_id == folder_id)

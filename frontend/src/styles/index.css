@@ -4,11 +4,47 @@
 
 :root {
   color-scheme: light;
+
+  /* OFFSITE tokens (light) — RGB channels, consumed by tailwind.config.js */
+  --paper: 247 245 240;
+  --surface: 255 255 255;
+  --surface-warm: 251 250 247;
+  --ink: 29 37 43;
+  --graphite: 79 90 97;
+  --muted: 123 133 138;
+  --border: 228 225 218;
+
+  --navy: 38 59 77;
+  --navy-dark: 29 45 58;
+  --orange: 217 130 43;
+  --orange-dark: 185 104 30;
+
+  --success: 47 143 107;
+  --success-soft: 234 245 240;
+  --warning: 197 138 42;
+  --warning-soft: 251 243 223;
+  --danger: 185 86 72;
+  --danger-soft: 249 236 233;
+  --info: 71 124 155;
+  --info-soft: 234 242 246;
+
+  --primary-light: 74 103 133;
+  --secondary-light: 245 163 92;
 }
 
 body {
   @apply bg-paper text-ink antialiased;
   font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Consistent keyboard focus */
+:focus-visible {
+  outline: 2px solid rgb(var(--orange) / 0.65);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(var(--orange) / 0.22);
 }
 
 /* Slim, subtle scrollbars */
@@ -82,7 +118,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-rise {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

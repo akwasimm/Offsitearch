@@ -16,11 +16,12 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 SuperAdminRoles = (UserRole.SUPER_ADMIN,)
+LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
 
 
 @router.get("", response_model=list[UserBriefOut])
 async def list_users(
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     department_id: int | None = None,
     active_only: bool = True,

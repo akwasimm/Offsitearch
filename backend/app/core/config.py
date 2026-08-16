@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,8 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
+    jwt_issuer: str = "studioerp"
+    jwt_audience: str = "studioerp-api"
 
     database_url: str = "postgresql+asyncpg://studio:studio_dev_password@localhost:5432/studio_erp"
 
@@ -25,6 +28,19 @@ class Settings(BaseSettings):
     first_superuser_password: str = "change-me"
 
     upload_dir: str = "/app/uploads"
+
+    login_max_attempts: int = 5
+    login_rate_window_seconds: int = 300
+    gzip_min_size: int = 1024
+
+    @model_validator(mode="after")
+    def _guard_production(self) -> "Settings":
+        if self.environment.lower() == "production":
+            if not self.secret_key or self.secret_key in {"change-me-in-production", "dev"}:
+                raise ValueError("SECRET_KEY must be a strong random value in production")
+            if not self.first_superuser_password or self.first_superuser_password == "change-me":
+                raise ValueError("FIRST_SUPERUSER_PASSWORD must be changed in production")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

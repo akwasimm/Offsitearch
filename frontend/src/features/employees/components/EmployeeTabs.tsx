@@ -1,22 +1,26 @@
 import { Building2, Network, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import type { UserRole } from '../../../lib/types';
+import { canAccess } from '../../../lib/constants';
 
 interface Tab {
   to: string;
   label: string;
   icon: typeof Users;
+  minRole: UserRole;
 }
 
 const TABS: Tab[] = [
-  { to: '/employees', label: 'Directory', icon: Users },
-  { to: '/employees/org-chart', label: 'Org Chart', icon: Network },
-  { to: '/departments', label: 'Departments', icon: Building2 },
+  { to: '/employees', label: 'Directory', icon: Users, minRole: 'intern' },
+  { to: '/employees/org-chart', label: 'Org Chart', icon: Network, minRole: 'intern' },
+  { to: '/departments', label: 'Departments', icon: Building2, minRole: 'admin' },
 ];
 
-export function EmployeeTabs() {
+export function EmployeeTabs({ role }: { role: UserRole | undefined }) {
+  const visible = TABS.filter((tab) => canAccess(role, tab.minRole));
   return (
     <nav aria-label="Employees sections" className="flex flex-wrap items-center gap-1 border-b border-border">
-      {TABS.map((tab) => {
+      {visible.map((tab) => {
         const Icon = tab.icon;
         return (
           <NavLink

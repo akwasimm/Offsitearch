@@ -17,6 +17,8 @@ ADMIN_EMAIL = "crm.admin@studioerp.dev"
 ADMIN_PASSWORD = "crm-admin-pass-123"
 EMP_EMAIL = "crm.emp@studioerp.dev"
 EMP_PASSWORD = "crm-emp-pass-123"
+LEAD_EMAIL = "crm.lead@studioerp.dev"
+LEAD_PASSWORD = "crm-lead-pass-123"
 
 
 def _client() -> AsyncClient:
@@ -51,6 +53,11 @@ async def crm_admin():
 @pytest.fixture(scope="session")
 async def crm_employee():
     return await _create_user(EMP_EMAIL, EMP_PASSWORD, "CRM Employee", UserRole.EMPLOYEE)
+
+
+@pytest.fixture(scope="session")
+async def crm_lead():
+    return await _create_user(LEAD_EMAIL, LEAD_PASSWORD, "CRM Lead", UserRole.PROJECT_LEAD)
 
 
 async def test_create_and_search_client(crm_admin: User) -> None:
@@ -166,3 +173,47 @@ async def test_client_update_and_delete_permissions(crm_admin: User, crm_employe
 
         gone = await client.get(f"/api/v1/clients/{client_id}", headers=super_headers)
         assert gone.status_code == 404
+
+
+async def test_employee_blocked_from_clients_module(crm_employee: User) -> None:
+    async with _client() as client:
+        token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        listing = await client.get("/api/v1/clients", headers=headers)
+        assert listing.status_code == 403
+
+        created = await client.post(
+            "/api/v1/clients",
+            json={"name": "Should Fail", "client_type": "individual"},
+            headers=headers,
+        )
+        assert created.status_code == 403
+
+        profile = await client.get("/api/v1/clients/1", headers=headers)
+        assert profile.status_code == 403
+
+
+async def test_lead_can_create_and_update_clients(crm_lead: User) -> None:
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        created = await client.post(
+            "/api/v1/clients",
+            json={"name": "Lead Onboarded", "client_type": "company", "email": "lead@client.in"},
+            headers=headers,
+        )
+        assert created.status_code == 201
+        client_id = created.json()["id"]
+
+        updated = await client.patch(
+            f"/api/v1/clients/{client_id}",
+            json={"contact_person": "Mr. Lead Contact"},
+            headers=headers,
+        )
+        assert updated.status_code == 200
+        assert updated.json()["contact_person"] == "Mr. Lead Contact"
+
+        deleted = await client.delete(f"/api/v1/clients/{client_id}", headers=headers)
+        assert deleted.status_code == 403

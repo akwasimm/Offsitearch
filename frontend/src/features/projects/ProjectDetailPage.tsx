@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarRange,
-  ChevronLeft,
   GanttChart,
   Layers,
   Loader2,
@@ -14,12 +13,13 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { getClients } from '../../api/clients';
 import { getEmployees } from '../../api/employees';
 import {
   addPhase,
   addTeamMember,
+  deleteProject,
   getProject,
   getProjectTimeline,
   removeTeamMember,
@@ -38,6 +38,7 @@ import { toISODate } from '../../lib/date';
 import { useAuthStore } from '../../store/authStore';
 import type { PhaseStatus, ProjectCreateInput, ProjectDetail, ProjectType } from '../../lib/types';
 import { ProjectStatusBadge } from './components/ProjectStatusBadge';
+import Breadcrumbs from '../../components/ui/Breadcrumbs';
 
 type Tab = 'overview' | 'phases' | 'team' | 'timeline';
 
@@ -54,6 +55,7 @@ export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const projectId = Number(id);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const [tab, setTab] = useState<Tab>('overview');
   const [showAddMember, setShowAddMember] = useState(false);
@@ -103,57 +105,75 @@ export default function ProjectDetailPage() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteProject(projectId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      navigate('/projects');
+    },
+  });
+
   const data = project.data;
 
-  const canManage = canAccess(user?.role, 'project_lead');
+  const canManage =
+    canAccess(user?.role, 'admin') ||
+    (user?.role === 'project_lead' && data?.project_lead_id === user.id);
 
   return (
     <div className="space-y-6">
       {project.isPending ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+          <Loader2 className="h-6 w-6 animate-spin text-graphite" />
         </div>
       ) : project.isError || !data ? (
-        <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-text-secondary">
+        <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-graphite">
           Project not found or no longer active.
         </div>
       ) : (
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <Link
-                to="/projects"
-                className="mb-2 inline-flex items-center gap-1 text-sm text-text-secondary hover:text-text"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                All projects
-              </Link>
-              <h1 className="text-2xl font-bold text-text">{data.name}</h1>
-              <p className="mt-1 text-sm text-text-secondary">
+              <Breadcrumbs items={[{ label: 'Projects', to: '/projects' }, { label: data.name }]} />
+              <h1 className="text-2xl font-bold text-ink">{data.name}</h1>
+              <p className="mt-1 text-sm text-graphite">
                 {data.project_code} · {projectTypeLabel(data.project_type)}
               </p>
             </div>
             <div className="flex flex-col items-end gap-2">
               <ProjectStatusBadge status={data.status} />
-              <span className="text-xs text-text-secondary">
-                Priority · <span className="font-medium capitalize text-text">{data.priority}</span>
+              <span className="text-xs text-graphite">
+                Priority · <span className="font-medium capitalize text-ink">{data.priority}</span>
               </span>
               {canManage && (
                 <button
                   onClick={() => setShowEdit(true)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-card px-4 py-2 text-sm font-medium text-text transition hover:bg-gray-50"
+                  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-gray-50"
                 >
                   <Pencil className="h-4 w-4" />
                   Edit project
+                </button>
+              )}
+              {user?.role === 'super_admin' && (
+                <button
+                  onClick={() => {
+                    if (window.confirm(`Delete project "${data.name}"? This cannot be undone.`)) {
+                      deleteMutation.mutate();
+                    }
+                  }}
+                  disabled={deleteMutation.isPending}
+                  className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-surface px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {deleteMutation.isPending ? 'Deleting…' : 'Delete project'}
                 </button>
               )}
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-gray-200 bg-card p-4">
-              <p className="text-xs uppercase tracking-wide text-text-secondary">Progress</p>
-              <p className="mt-1 text-2xl font-bold text-text">{data.progress_pct}%</p>
+            <div className="rounded-xl border border-gray-200 bg-surface p-4">
+              <p className="text-xs uppercase tracking-wide text-graphite">Progress</p>
+              <p className="mt-1 text-2xl font-bold text-ink">{data.progress_pct}%</p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
                 <div
                   className="h-full rounded-full bg-emerald-500 transition-all"
@@ -161,17 +181,17 @@ export default function ProjectDetailPage() {
                 />
               </div>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-card p-4">
-              <p className="text-xs uppercase tracking-wide text-text-secondary">Studio fee</p>
-              <p className="mt-1 text-2xl font-bold text-text">{formatINR(data.studio_fee)}</p>
-              <p className="mt-1 text-xs text-text-secondary">Budget {formatINR(data.budget)}</p>
+            <div className="rounded-xl border border-gray-200 bg-surface p-4">
+              <p className="text-xs uppercase tracking-wide text-graphite">Studio fee</p>
+              <p className="mt-1 text-2xl font-bold text-ink">{formatINR(data.studio_fee)}</p>
+              <p className="mt-1 text-xs text-graphite">Budget {formatINR(data.budget)}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-card p-4">
-              <p className="text-xs uppercase tracking-wide text-text-secondary">Timeline</p>
-              <p className="mt-1 text-sm font-medium text-text">
+            <div className="rounded-xl border border-gray-200 bg-surface p-4">
+              <p className="text-xs uppercase tracking-wide text-graphite">Timeline</p>
+              <p className="mt-1 text-sm font-medium text-ink">
                 {data.start_date ?? '—'} → {data.end_date ?? '—'}
               </p>
-              <p className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
+              <p className="mt-1 flex items-center gap-1 text-xs text-graphite">
                 <MapPin className="h-3 w-3" />
                 {data.location ?? 'No location set'}
               </p>
@@ -194,8 +214,8 @@ export default function ProjectDetailPage() {
                   onClick={() => setTab(t.key)}
                   className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition ${
                     tab === t.key
-                      ? 'border-primary text-primary'
-                      : 'border-transparent text-text-secondary hover:text-text'
+                      ? 'border-navy text-navy'
+                      : 'border-transparent text-graphite hover:text-ink'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -236,6 +256,7 @@ export default function ProjectDetailPage() {
           project={data}
           clients={(clients.data?.items ?? []).map((c) => ({ id: c.id, name: c.name }))}
           employees={(employees.data?.items ?? []).map((e) => ({ id: e.id, name: e.name }))}
+          canAssignLead={canAccess(user?.role, 'admin')}
           onClose={() => setShowEdit(false)}
           onSubmit={(payload) => editMutation.mutate(payload)}
           pending={editMutation.isPending}
@@ -250,6 +271,7 @@ function EditProjectModal({
   project,
   clients,
   employees,
+  canAssignLead,
   onClose,
   onSubmit,
   pending,
@@ -258,6 +280,7 @@ function EditProjectModal({
   project: ProjectDetail;
   clients: { id: number; name: string }[];
   employees: { id: number; name: string }[];
+  canAssignLead: boolean;
   onClose: () => void;
   onSubmit: (payload: Partial<ProjectCreateInput>) => void;
   pending: boolean;
@@ -278,7 +301,7 @@ function EditProjectModal({
     description: project.description ?? '',
   });
 
-  const fieldClass = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none';
+  const fieldClass = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none';
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -302,15 +325,15 @@ function EditProjectModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">Edit project</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">Edit project</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
-          <label className="block text-xs text-text-secondary">
+          <label className="block text-xs text-graphite">
             Name
             <input
               required
@@ -320,7 +343,7 @@ function EditProjectModal({
             />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Type
               <select
                 value={form.project_type}
@@ -334,7 +357,7 @@ function EditProjectModal({
                 ))}
               </select>
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Status
               <select value={form.status} onChange={(e) => set('status', e.target.value)} className={`${fieldClass} mt-1`}>
                 {PROJECT_STATUS_OPTIONS.map((s) => (
@@ -346,7 +369,7 @@ function EditProjectModal({
             </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Client
               <select value={form.client_id} onChange={(e) => set('client_id', e.target.value)} className={`${fieldClass} mt-1`}>
                 <option value="">No client</option>
@@ -357,12 +380,13 @@ function EditProjectModal({
                 ))}
               </select>
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Project lead
               <select
                 value={form.project_lead_id}
                 onChange={(e) => set('project_lead_id', e.target.value)}
-                className={`${fieldClass} mt-1`}
+                disabled={!canAssignLead}
+                className={`${fieldClass} mt-1 disabled:cursor-not-allowed disabled:opacity-60`}
               >
                 <option value="">No project lead</option>
                 {employees.map((e) => (
@@ -374,11 +398,11 @@ function EditProjectModal({
             </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Location
               <input value={form.location} onChange={(e) => set('location', e.target.value)} className={`${fieldClass} mt-1`} />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Priority
               <select value={form.priority} onChange={(e) => set('priority', e.target.value)} className={`${fieldClass} mt-1`}>
                 <option value="low">Low</option>
@@ -388,7 +412,7 @@ function EditProjectModal({
             </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Budget (₹)
               <input
                 type="number"
@@ -397,7 +421,7 @@ function EditProjectModal({
                 className={`${fieldClass} mt-1`}
               />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Studio fee (₹)
               <input
                 type="number"
@@ -408,16 +432,16 @@ function EditProjectModal({
             </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               Start date
               <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} className={`${fieldClass} mt-1`} />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className="text-xs text-graphite">
               End date
               <input type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} className={`${fieldClass} mt-1`} />
             </label>
           </div>
-          <label className="block text-xs text-text-secondary">
+          <label className="block text-xs text-graphite">
             Description
             <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} className={`${fieldClass} mt-1`} />
           </label>
@@ -425,10 +449,10 @@ function EditProjectModal({
             <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error.response.data.detail}</div>
           )}
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50">
+            <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50">
               Cancel
             </button>
-            <button type="submit" disabled={pending} className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50">
+            <button type="submit" disabled={pending} className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50">
               {pending ? 'Saving…' : 'Save changes'}
             </button>
           </div>
@@ -451,14 +475,14 @@ function OverviewTab({ data }: { data: ProjectDetail }) {
     ['Description', data.description ?? '—'],
   ];
   return (
-    <div className="rounded-xl border border-gray-200 bg-card">
+    <div className="rounded-xl border border-gray-200 bg-surface">
       {rows.map(([label, value], i) => (
         <div
           key={label}
           className={`grid grid-cols-[180px_1fr] gap-4 px-4 py-3 text-sm ${i !== rows.length - 1 ? 'border-b border-gray-100' : ''}`}
         >
-          <span className="text-text-secondary">{label}</span>
-          <span className="text-text">{value}</span>
+          <span className="text-graphite">{label}</span>
+          <span className="text-ink">{value}</span>
         </div>
       ))}
     </div>
@@ -487,15 +511,15 @@ function PhasesTab({
         const isLast = p.status === 'completed';
         const nextStatus = PHASE_FLOW[PHASE_FLOW.indexOf(p.status) + 1];
         return (
-          <div key={p.id} className="rounded-xl border border-gray-200 bg-card p-4">
+          <div key={p.id} className="rounded-xl border border-gray-200 bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-text-secondary">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-graphite">
                   {p.order_index}
                 </span>
                 <div>
-                  <p className="font-medium text-text">{p.name}</p>
-                  <p className="text-xs text-text-secondary">
+                  <p className="font-medium text-ink">{p.name}</p>
+                  <p className="text-xs text-graphite">
                     {p.start_date ?? '—'} → {p.end_date ?? '—'}
                   </p>
                 </div>
@@ -505,7 +529,7 @@ function PhasesTab({
                   <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                   {meta.label}
                 </span>
-                <span className="w-10 text-right text-sm font-semibold text-text">{p.completion_pct}%</span>
+                <span className="w-10 text-right text-sm font-semibold text-ink">{p.completion_pct}%</span>
                 {canManage && (
                   <button
                     onClick={() =>
@@ -514,7 +538,7 @@ function PhasesTab({
                         completion_pct: isLast ? 0 : 100,
                       })
                     }
-                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:bg-gray-50 hover:text-text"
+                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-graphite transition hover:bg-gray-50 hover:text-ink"
                   >
                     {isLast ? 'Reset' : 'Mark complete'}
                   </button>
@@ -545,12 +569,12 @@ function PhasesTab({
             value={newPhaseName}
             onChange={(e) => setNewPhaseName(e.target.value)}
             placeholder="New phase name…"
-            className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
           />
           <button
             type="submit"
             disabled={addPending || !newPhaseName.trim()}
-            className="inline-flex items-center gap-1 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             Add phase
@@ -588,23 +612,23 @@ function TeamTab({
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {members.map((m) => (
-          <div key={m.id} className="flex items-center justify-between rounded-xl border border-gray-200 bg-card p-4">
+          <div key={m.id} className="flex items-center justify-between rounded-xl border border-gray-200 bg-surface p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-navy/10 text-navy">
                 <UserRound className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-sm font-medium text-text">{m.name}</p>
-                <p className="text-xs text-text-secondary">{m.designation ?? '—'}</p>
+                <p className="text-sm font-medium text-ink">{m.name}</p>
+                <p className="text-xs text-graphite">{m.designation ?? '—'}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-text-secondary">{m.role ?? 'member'}</span>
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-graphite">{m.role ?? 'member'}</span>
               {canManage && (
                 <button
                   onClick={() => onRemove(m.user_id)}
                   title="Remove from team"
-                  className="rounded-lg p-1 text-text-secondary transition hover:bg-red-50 hover:text-red-600"
+                  className="rounded-lg p-1 text-graphite transition hover:bg-red-50 hover:text-red-600"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -613,7 +637,7 @@ function TeamTab({
           </div>
         ))}
         {members.length === 0 && (
-          <div className="rounded-xl border border-dashed border-gray-200 py-8 text-center text-sm text-text-secondary">
+          <div className="rounded-xl border border-dashed border-gray-200 py-8 text-center text-sm text-graphite">
             No team members yet.
           </div>
         )}
@@ -628,12 +652,12 @@ function TeamTab({
                 onAdd(Number(userId), role || undefined);
               }
             }}
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-card p-3"
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-surface p-3"
           >
             <select
               value={userId}
               onChange={(e) => setUserId(e.target.value === '' ? '' : Number(e.target.value))}
-              className="min-w-48 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="min-w-48 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
             >
               <option value="">Select employee…</option>
               {employees
@@ -648,19 +672,19 @@ function TeamTab({
               value={role}
               onChange={(e) => setRole(e.target.value)}
               placeholder="Role (e.g. Architect)"
-              className="w-48 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="w-48 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
             />
             <button
               type="submit"
               disabled={addPending || userId === ''}
-              className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-dark disabled:opacity-50"
+              className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
             >
               Add
             </button>
             <button
               type="button"
               onClick={() => setShowAddMember(false)}
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-text-secondary transition hover:bg-gray-50"
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-graphite transition hover:bg-gray-50"
             >
               Cancel
             </button>
@@ -668,7 +692,7 @@ function TeamTab({
         ) : (
           <button
             onClick={() => setShowAddMember(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-card px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50 hover:text-text"
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-surface px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50 hover:text-ink"
           >
             <Plus className="h-4 w-4" />
             Add team member
@@ -705,13 +729,13 @@ function TimelineView({
   if (loading) {
     return (
       <div className="flex justify-center py-10">
-        <Loader2 className="h-5 w-5 animate-spin text-text-secondary" />
+        <Loader2 className="h-5 w-5 animate-spin text-graphite" />
       </div>
     );
   }
   if (!rangeStart || !rangeEnd) {
     return (
-      <div className="rounded-xl border border-dashed border-gray-200 py-10 text-center text-text-secondary">
+      <div className="rounded-xl border border-dashed border-gray-200 py-10 text-center text-graphite">
         Set project start and end dates to see the timeline.
       </div>
     );
@@ -739,13 +763,13 @@ function TimelineView({
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 bg-card">
+    <div className="overflow-x-auto rounded-xl border border-gray-200 bg-surface">
       <div className="min-w-[640px] p-4">
         <div className="mb-2 grid grid-cols-1" style={{ gridTemplateColumns: `220px 1fr` }}>
           <div />
           <div className="flex">
             {months.map((m, i) => (
-              <div key={i} className="flex-1 border-l border-gray-100 px-2 text-xs text-text-secondary">
+              <div key={i} className="flex-1 border-l border-gray-100 px-2 text-xs text-graphite">
                 {m}
               </div>
             ))}
@@ -755,7 +779,7 @@ function TimelineView({
           return (
             <div key={r.id} className="grid grid-cols-[220px_1fr] items-center gap-0 border-t border-gray-100 py-1.5">
               <div className="pr-3">
-                <p className="truncate text-sm font-medium text-text">{r.name}</p>
+                <p className="truncate text-sm font-medium text-ink">{r.name}</p>
               </div>
               <div className="relative h-7">
                 <div className="absolute inset-y-2 left-0 right-0 rounded bg-gray-50" />

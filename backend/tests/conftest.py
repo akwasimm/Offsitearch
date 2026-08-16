@@ -21,6 +21,16 @@ def _switch_db(url: str, dbname: str) -> str:
 # binds to the test database and uses NullPool (no cross-event-loop pooling).
 os.environ["ENVIRONMENT"] = "test"
 os.environ["DATABASE_URL"] = _switch_db(BASE_URL, TEST_DB)
+os.environ.setdefault("LOGIN_MAX_ATTEMPTS", "10000")
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    from app.core.rate_limit import reset_rate_limits
+
+    reset_rate_limits()
+    yield
+    reset_rate_limits()
 
 
 @pytest.fixture(scope="session", autouse=True)

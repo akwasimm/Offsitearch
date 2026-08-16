@@ -1,9 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.core.config import settings
+from app.core.rate_limit import check_blocked, record_failure, record_success
 from app.db.session import get_db
 from app.models import User
 from app.schemas.auth import (
@@ -20,15 +22,38 @@ from app.utils.errors import AuthError
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+def _client_key(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
 @router.post("/login", response_model=TokenResponse, status_code=status.HTTP_200_OK)
 async def login(
-    payload: LoginRequest, db: Annotated[AsyncSession, Depends(get_db)]
+    request: Request,
+    payload: LoginRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TokenResponse:
+    key = _client_key(request)
+    blocked, retry = check_blocked(key, settings.login_max_attempts, settings.login_rate_window_seconds)
+    if blocked:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Try again later.",
+            headers={"Retry-After": str(retry)},
+        )
+
     try:
         user = await auth_service.authenticate(db, payload.email, payload.password)
     except AuthError as exc:
+        allowed, retry = record_failure(key, settings.login_max_attempts, settings.login_rate_window_seconds)
+        if not allowed:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many failed login attempts. Try again later.",
+                headers={"Retry-After": str(retry)},
+            ) from exc
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=exc.message) from exc
 
+    record_success(key)
     tokens = await auth_service.issue_tokens(db, user)
     return TokenResponse(**tokens, user=UserOut.model_validate(user))
 

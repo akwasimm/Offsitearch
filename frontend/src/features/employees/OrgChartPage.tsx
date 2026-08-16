@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getOrgChart } from '../../api/employees';
 import { ROLE_LABELS } from '../../lib/constants';
 import type { OrgChartNode } from '../../lib/types';
+import { useAuthStore } from '../../store/authStore';
 import { EmployeeTabs } from './components/EmployeeTabs';
 
 const smallBtnClass =
@@ -57,6 +58,7 @@ function NodeCard({ node, depth }: { node: OrgChartNode; depth: number }) {
 }
 
 export default function OrgChartPage() {
+  const user = useAuthStore((s) => s.user);
   const chart = useQuery({ queryKey: ['employees', 'org-chart'], queryFn: getOrgChart });
 
   return (
@@ -66,7 +68,7 @@ export default function OrgChartPage() {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink">Org Chart</h1>
           <p className="mt-1 text-sm text-muted">Reporting structure built from each employee's manager.</p>
         </div>
-        <EmployeeTabs />
+        <EmployeeTabs role={user?.role} />
       </header>
 
       <section className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">

@@ -32,7 +32,6 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   project_lead: 'Project Lead',
   employee: 'Employee',
   intern: 'Intern',
-  client: 'Client',
 };
 
 export const ROLE_ORDER: UserRole[] = [
@@ -41,7 +40,6 @@ export const ROLE_ORDER: UserRole[] = [
   'project_lead',
   'employee',
   'intern',
-  'client',
 ];
 
 const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {

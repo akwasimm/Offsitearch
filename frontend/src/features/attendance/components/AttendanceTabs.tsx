@@ -11,9 +11,9 @@ interface Tab {
 }
 
 const TABS: Tab[] = [
-  { to: '/attendance/my', label: 'My Attendance', icon: UserCheck, minRole: 'employee' },
-  { to: '/attendance/today', label: 'Today', icon: History, minRole: 'admin' },
-  { to: '/attendance/calendar', label: 'Calendar', icon: CalendarDays, minRole: 'admin' },
+  { to: '/attendance/my', label: 'My Attendance', icon: UserCheck, minRole: 'intern' },
+  { to: '/attendance/today', label: 'Today', icon: History, minRole: 'project_lead' },
+  { to: '/attendance/calendar', label: 'Calendar', icon: CalendarDays, minRole: 'project_lead' },
   { to: '/attendance/bulk', label: 'Bulk Entry', icon: ClipboardList, minRole: 'admin' },
 ];
 

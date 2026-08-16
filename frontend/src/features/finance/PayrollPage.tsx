@@ -3,12 +3,15 @@ import { ChevronLeft, ChevronRight, Download, Loader2, Play, X } from 'lucide-re
 import { useMemo, useState } from 'react';
 import { downloadPayslip, getPayroll, processPayroll } from '../../api/finance';
 import { formatINR, payrollStatusMeta } from '../../lib/constants';
+import { useAuthStore } from '../../store/authStore';
+import { FinanceTabs } from './components/FinanceTabs';
 
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
 }
 
 export default function PayrollPage() {
+  const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [key, setKey] = useState(() => {
     const now = new Date();
@@ -60,8 +63,7 @@ export default function PayrollPage() {
           <p className="mt-1 text-sm text-text-secondary">
             Review monthly salary computation and generate payslips.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
+        </div>        <div className="flex items-center gap-2">
           <button
             onClick={() => shift(-1)}
             className="rounded-lg border border-gray-200 bg-card p-2 text-text-secondary transition hover:bg-gray-50"
@@ -79,6 +81,7 @@ export default function PayrollPage() {
           </button>
         </div>
       </div>
+      <FinanceTabs role={user?.role} />
 
       {payroll.isPending ? (
         <div className="flex justify-center py-16">

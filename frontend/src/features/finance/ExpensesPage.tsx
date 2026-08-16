@@ -16,6 +16,8 @@ import {
   formatINR,
 } from '../../lib/constants';
 import type { Expense, ExpenseCategory, ProjectListItem } from '../../lib/types';
+import { useAuthStore } from '../../store/authStore';
+import { FinanceTabs } from './components/FinanceTabs';
 
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
@@ -29,6 +31,7 @@ const STATUS_TABS: { key: string; label: string }[] = [
 ];
 
 export default function ExpensesPage() {
+  const user = useAuthStore((s) => s.user);
   const [status, setStatus] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -63,6 +66,7 @@ export default function ExpensesPage() {
           <Plus className="h-4 w-4" /> Add Expense
         </button>
       </div>
+      <FinanceTabs role={user?.role} />
 
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-xl border border-gray-200 bg-card p-5">

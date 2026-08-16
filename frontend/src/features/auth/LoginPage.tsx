@@ -1,10 +1,21 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CalendarCheck,
+  Eye,
+  EyeOff,
+  FileText,
+  FolderKanban,
+  Lock,
+  Mail,
+} from 'lucide-react';
 import { useLogin } from '../../hooks/useAuth';
 import { useAuthStore } from '../../store/authStore';
 import { LoginFormError } from '../../components/LoginFormError';
 import { BrandLogo, OffsiteMark } from '../../components/BrandLogo';
+import { Button } from '../../components/ui/Button';
 
 const REMEMBER_EMAIL_KEY = 'offsite-remember-email';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -83,6 +94,10 @@ export default function LoginPage() {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full border border-white/10"
         />
+        <OffsiteMark
+          className="pointer-events-none absolute -bottom-12 -right-12 h-64 w-64 text-white/[0.06]"
+          aria-hidden="true"
+        />
 
         <div className="relative z-10">
           <BrandLogo tone="light" />
@@ -91,13 +106,31 @@ export default function LoginPage() {
         <div className="relative z-10 max-w-md">
           <div className="mb-6 h-px w-12 bg-orange" aria-hidden="true" />
           <h1 className="text-display font-semibold tracking-tight text-white">
-            Calm, precise, organized.
+            Your studio, off the whiteboard.
           </h1>
           <p className="mt-4 text-sm leading-6 text-white/70">
-            A calmer way to run your studio.
+            People, projects, documents, and finance —
             <br />
-            From people and projects to documents and finance.
+            one quiet, precise workspace.
           </p>
+
+          <ul className="mt-8 space-y-2.5">
+            {[
+              { icon: FolderKanban, label: 'Projects & timelines' },
+              { icon: CalendarCheck, label: 'Team attendance & leaves' },
+              { icon: FileText, label: 'Documents & finance' },
+            ].map((item) => (
+              <li
+                key={item.label}
+                className="flex items-center gap-3 rounded-md border border-white/10 bg-white/5 px-3.5 py-2.5"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/10 text-orange">
+                  <item.icon className="h-4 w-4" />
+                </span>
+                <span className="text-sm text-white/80">{item.label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="relative z-10 flex items-center gap-3 text-xs text-white/50">
@@ -114,8 +147,8 @@ export default function LoginPage() {
           </div>
 
           <div className="rounded-lg border border-border bg-surface p-8 shadow-card">
-            <span className="mb-4 flex items-center gap-2" aria-hidden="true">
-              <span className="h-2 w-2 rounded-[2px] border border-graphite/40" />
+            <span className="mb-5 flex items-center gap-3" aria-hidden="true">
+              <OffsiteMark className="h-5 w-5 text-navy" />
               <span className="h-px w-10 bg-orange" />
             </span>
 
@@ -213,23 +246,15 @@ export default function LoginPage() {
                 </label>
               </div>
 
-              <button
+              <Button
                 type="submit"
-                disabled={login.isPending}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus:ring-2 focus:ring-orange/40 focus:ring-offset-2 focus:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60"
+                size="lg"
+                loading={login.isPending}
+                rightIcon={<ArrowRight className="h-4 w-4" />}
+                className="w-full"
               >
-                {login.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Signing in…
-                  </>
-                ) : (
-                  <>
-                    Sign in
-                    <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </button>
+                {login.isPending ? 'Signing in…' : 'Sign in'}
+              </Button>
             </form>
           </div>
 

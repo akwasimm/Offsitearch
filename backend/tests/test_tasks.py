@@ -141,6 +141,33 @@ async def test_assignee_updates_status_and_checklist(
         assert detail.json()["checklist"][0]["is_done"] is True
 
 
+async def test_lead_cannot_create_task_for_unled_project(task_lead: User) -> None:
+    from app.schemas.project import ProjectCreate
+    from app.services import project_service
+    from app.utils.enums import ProjectType
+
+    async with AsyncSessionLocal() as db:
+        project = await project_service.create_project(
+            db,
+            ProjectCreate(
+                name="Unled Project",
+                project_type=ProjectType.RESIDENTIAL,
+                status="draft",
+            ),
+        )
+        project_id = project.id
+
+    async with _client() as client:
+        token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        response = await client.post(
+            "/api/v1/tasks",
+            json={"title": "Nope", "project_id": project_id},
+            headers=headers,
+        )
+        assert response.status_code == 403
+
+
 async def test_delete_task(task_lead: User) -> None:
     async with _client() as client:
         lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
@@ -155,3 +182,108 @@ async def test_delete_task(task_lead: User) -> None:
         assert deleted.status_code == 204
         gone = await client.get(f"/api/v1/tasks/{task_id}", headers=headers)
         assert gone.status_code == 404
+
+
+async def test_employee_sees_only_own_and_project_tasks(
+    task_employee: User, task_assignee: User
+) -> None:
+    from app.schemas.project import ProjectCreate
+    from app.services import project_service
+    from app.utils.enums import ProjectType
+
+    async with _client() as client:
+        super_token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        super_headers = {"Authorization": f"Bearer {super_token}"}
+
+        async with AsyncSessionLocal() as db:
+            project = await project_service.create_project(
+                db,
+                ProjectCreate(
+                    name="Shared Task Project",
+                    project_type=ProjectType.RESIDENTIAL,
+                    status="draft",
+                    team=[{"user_id": task_employee.id, "role": "Draftsman"}],
+                ),
+            )
+            project_id = project.id
+            other_project = await project_service.create_project(
+                db,
+                ProjectCreate(
+                    name="Unrelated Task Project",
+                    project_type=ProjectType.RESIDENTIAL,
+                    status="draft",
+                ),
+            )
+            other_project_id = other_project.id
+
+        on_project = await client.post(
+            "/api/v1/tasks",
+            json={
+                "title": "On my project",
+                "project_id": project_id,
+                "assigned_to": task_employee.id,
+            },
+            headers=super_headers,
+        )
+        mine = await client.post(
+            "/api/v1/tasks",
+            json={"title": "Mine standalone", "assigned_to": task_employee.id},
+            headers=super_headers,
+        )
+        theirs = await client.post(
+            "/api/v1/tasks",
+            json={"title": "Theirs standalone", "assigned_to": task_assignee.id},
+            headers=super_headers,
+        )
+        assert on_project.status_code == 201
+        assert mine.status_code == 201
+        assert theirs.status_code == 201
+        visible = {on_project.json()["id"], mine.json()["id"]}
+        hidden = theirs.json()["id"]
+
+        emp_token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        emp_headers = {"Authorization": f"Bearer {emp_token}"}
+
+        listing = await client.get("/api/v1/tasks", headers=emp_headers)
+        assert listing.status_code == 200
+        ids = [t["id"] for t in listing.json()["items"]]
+        assert visible <= set(ids)
+        assert hidden not in ids
+
+        board = await client.get("/api/v1/tasks/board", headers=emp_headers)
+        board_ids = {t["id"] for col in board.json()["columns"] for t in col["tasks"]}
+        assert visible <= board_ids
+        assert hidden not in board_ids
+
+        unrelated_board = await client.get(
+            f"/api/v1/tasks/board?project_id={other_project_id}", headers=emp_headers
+        )
+        assert unrelated_board.status_code == 404
+
+        hidden_detail = await client.get(f"/api/v1/tasks/{hidden}", headers=emp_headers)
+        assert hidden_detail.status_code == 404
+
+        mine_detail = await client.get(f"/api/v1/tasks/{mine.json()['id']}", headers=emp_headers)
+        assert mine_detail.status_code == 200
+
+
+async def test_employee_cannot_reassign_own_task(
+    task_employee: User, task_assignee: User
+) -> None:
+    async with _client() as client:
+        lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        emp_token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
+        lead_headers = {"Authorization": f"Bearer {lead_token}"}
+        emp_headers = {"Authorization": f"Bearer {emp_token}"}
+        created = await client.post(
+            "/api/v1/tasks",
+            json={"title": "Own task", "assigned_to": task_employee.id},
+            headers=lead_headers,
+        )
+        task_id = created.json()["id"]
+        reassign = await client.patch(
+            f"/api/v1/tasks/{task_id}",
+            json={"assigned_to": task_assignee.id},
+            headers=emp_headers,
+        )
+        assert reassign.status_code == 403

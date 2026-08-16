@@ -288,6 +288,8 @@ async def approve_leave(db: AsyncSession, admin: User, leave_id: int) -> Leave:
         raise LeaveError("Leave request not found", 404)
     if leave.status != LeaveStatus.PENDING:
         raise LeaveError("Only pending leaves can be approved", 409)
+    if leave.user_id == admin.id:
+        raise LeaveError("You cannot approve your own leave", 409)
 
     leave.status = LeaveStatus.APPROVED
     leave.approved_by = admin.id
@@ -338,6 +340,8 @@ async def reject_leave(db: AsyncSession, admin: User, leave_id: int, reason: str
         raise LeaveError("Leave request not found", 404)
     if leave.status != LeaveStatus.PENDING:
         raise LeaveError("Only pending leaves can be rejected", 409)
+    if leave.user_id == admin.id:
+        raise LeaveError("You cannot reject your own leave", 409)
     leave.status = LeaveStatus.REJECTED
     leave.rejection_reason = reason
     leave.approved_by = admin.id

@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { getFinanceOverview } from '../../api/finance';
 import { formatINR } from '../../lib/constants';
 import type { FinanceOverview } from '../../lib/types';
+import { useAuthStore } from '../../store/authStore';
+import { FinanceTabs } from './components/FinanceTabs';
 
 type PeriodKey = 'month' | 'quarter' | 'year' | 'all';
 
@@ -46,6 +48,7 @@ function KpiCard({
 }
 
 export default function FinanceDashboardPage() {
+  const user = useAuthStore((s) => s.user);
   const [period, setPeriod] = useState<PeriodKey>('month');
 
   const overviews = useQuery({
@@ -104,6 +107,7 @@ export default function FinanceDashboardPage() {
           ))}
         </div>
       </div>
+      <FinanceTabs role={user?.role} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label="Invoiced" value={formatINR(current?.invoiced)} icon={FileText} tone="bg-sky-50 text-sky-700" />

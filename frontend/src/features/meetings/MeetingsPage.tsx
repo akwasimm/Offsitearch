@@ -232,12 +232,11 @@ function MeetingFormModal({ onClose }: { onClose: () => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
 
   const users = useQuery({
     queryKey: ['meeting-attendees'],
     queryFn: () => getUsers({ active_only: true }),
-    enabled: isAdmin,
+    enabled: !!user,
     retry: false,
   });
 
@@ -357,31 +356,25 @@ function MeetingFormModal({ onClose }: { onClose: () => void }) {
             />
           </Field>
 
-          {isAdmin ? (
-            <Field label="Attendees">
-              <div className="max-h-28 space-y-1.5 overflow-y-auto rounded-lg border border-gray-200 p-2">
-                {(users.data ?? []).map((u: UserBrief) => (
-                  <label key={u.id} className="flex items-center gap-2 text-sm text-text">
-                    <input
-                      type="checkbox"
-                      checked={(form.attendee_ids ?? []).includes(u.id)}
-                      onChange={() => toggleAttendee(u.id)}
-                      className="rounded border-gray-300"
-                    />
-                    {u.name}
-                    <span className="text-xs text-text-secondary">{u.designation}</span>
-                  </label>
-                ))}
-                {(users.data ?? []).length === 0 && !users.isPending && (
-                  <p className="text-sm text-text-secondary">No employees available.</p>
-                )}
-              </div>
-            </Field>
-          ) : (
-            <p className="rounded-lg bg-surfaceWarm px-3 py-2 text-xs text-text-secondary">
-              Attendee invitations are available to admins. You can add attendees after scheduling.
-            </p>
-          )}
+          <Field label="Attendees">
+            <div className="max-h-28 space-y-1.5 overflow-y-auto rounded-lg border border-gray-200 p-2">
+              {(users.data ?? []).map((u: UserBrief) => (
+                <label key={u.id} className="flex items-center gap-2 text-sm text-text">
+                  <input
+                    type="checkbox"
+                    checked={(form.attendee_ids ?? []).includes(u.id)}
+                    onChange={() => toggleAttendee(u.id)}
+                    className="rounded border-gray-300"
+                  />
+                  {u.name}
+                  <span className="text-xs text-text-secondary">{u.designation}</span>
+                </label>
+              ))}
+              {(users.data ?? []).length === 0 && !users.isPending && (
+                <p className="text-sm text-text-secondary">No employees available.</p>
+              )}
+            </div>
+          </Field>
 
           <div className="flex justify-end gap-2 pt-2">
             <button

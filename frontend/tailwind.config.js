@@ -4,45 +4,46 @@ export default {
   theme: {
     extend: {
       colors: {
-        // OFFSITE design tokens (01-DESIGN-SYSTEM.md)
-        paper: '#F7F5F0',
-        surface: '#FFFFFF',
-        surfaceWarm: '#FBFAF7',
-        ink: '#1D252B',
-        graphite: '#4F5A61',
-        muted: '#7B858A',
-        border: '#E4E1DA',
+        // OFFSITE design tokens (01-DESIGN-SYSTEM.md) — CSS variables so the
+        // whole app flips in dark mode (values defined in src/styles/index.css).
+        paper: 'rgb(var(--paper) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        surfaceWarm: 'rgb(var(--surface-warm) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        graphite: 'rgb(var(--graphite) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        border: 'rgb(var(--border) / <alpha-value>)',
 
-        navy: '#263B4D',
-        navyDark: '#1D2D3A',
-        orange: '#D9822B',
-        orangeDark: '#B9681E',
+        navy: 'rgb(var(--navy) / <alpha-value>)',
+        navyDark: 'rgb(var(--navy-dark) / <alpha-value>)',
+        orange: 'rgb(var(--orange) / <alpha-value>)',
+        orangeDark: 'rgb(var(--orange-dark) / <alpha-value>)',
 
-        success: '#2F8F6B',
-        successSoft: '#EAF5F0',
-        warning: '#C58A2A',
-        warningSoft: '#FBF3DF',
-        danger: '#B95648',
-        dangerSoft: '#F9ECE9',
-        info: '#477C9B',
-        infoSoft: '#EAF2F6',
+        success: 'rgb(var(--success) / <alpha-value>)',
+        successSoft: 'rgb(var(--success-soft) / <alpha-value>)',
+        warning: 'rgb(var(--warning) / <alpha-value>)',
+        warningSoft: 'rgb(var(--warning-soft) / <alpha-value>)',
+        danger: 'rgb(var(--danger) / <alpha-value>)',
+        dangerSoft: 'rgb(var(--danger-soft) / <alpha-value>)',
+        info: 'rgb(var(--info) / <alpha-value>)',
+        infoSoft: 'rgb(var(--info-soft) / <alpha-value>)',
 
         // Legacy aliases — kept so existing pages migrate to the new palette
         primary: {
-          DEFAULT: '#263B4D',
-          dark: '#1D2D3A',
-          light: '#4A6785',
+          DEFAULT: 'rgb(var(--navy) / <alpha-value>)',
+          dark: 'rgb(var(--navy-dark) / <alpha-value>)',
+          light: 'rgb(var(--primary-light) / <alpha-value>)',
         },
         secondary: {
-          DEFAULT: '#D9822B',
-          dark: '#B9681E',
-          light: '#F5A35C',
+          DEFAULT: 'rgb(var(--orange) / <alpha-value>)',
+          dark: 'rgb(var(--orange-dark) / <alpha-value>)',
+          light: 'rgb(var(--secondary-light) / <alpha-value>)',
         },
-        background: '#F7F5F0',
-        card: '#FFFFFF',
+        background: 'rgb(var(--paper) / <alpha-value>)',
+        card: 'rgb(var(--surface) / <alpha-value>)',
         text: {
-          DEFAULT: '#1D252B',
-          secondary: '#4F5A61',
+          DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
+          secondary: 'rgb(var(--graphite) / <alpha-value>)',
         },
       },
       fontFamily: {

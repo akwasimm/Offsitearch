@@ -24,7 +24,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BrandLogo, OffsiteMark } from '../components/BrandLogo';
+import { BrandLogo } from '../components/BrandLogo';
+import { NotificationBadge } from '../components/ui/NotificationBadge';
 import type { User, UserRole } from '../lib/types';
 import { canAccess, ROLE_LABELS } from '../lib/constants';
 import { useAuthStore } from '../store/authStore';
@@ -35,6 +36,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   minRole: UserRole;
+  badge?: boolean;
 }
 
 interface NavGroup {
@@ -43,50 +45,47 @@ interface NavGroup {
 }
 
 const TOP_NAV: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, minRole: 'employee' },
-  { to: '/notifications', label: 'Notifications', icon: Bell, minRole: 'employee' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, minRole: 'intern' },
+  { to: '/notifications', label: 'Notifications', icon: Bell, minRole: 'intern', badge: true },
 ];
 
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Studio',
     items: [
-      { to: '/projects', label: 'Projects', icon: FolderKanban, minRole: 'employee' },
-      { to: '/clients', label: 'Clients', icon: UserRound, minRole: 'employee' },
-      { to: '/documents', label: 'Documents', icon: FileText, minRole: 'employee' },
-      { to: '/notices', label: 'Notice Board', icon: Megaphone, minRole: 'employee' },
-      { to: '/meetings', label: 'Meetings', icon: CalendarDays, minRole: 'employee' },
-      { to: '/site-visits', label: 'Site Visits', icon: HardHat, minRole: 'employee' },
+      { to: '/projects', label: 'Projects', icon: FolderKanban, minRole: 'intern' },
+      { to: '/tasks', label: 'Tasks', icon: CheckSquare, minRole: 'intern' },
+      { to: '/timesheets', label: 'Timesheets', icon: Clock, minRole: 'intern' },
+      { to: '/documents', label: 'Documents', icon: FileText, minRole: 'intern' },
+      { to: '/clients', label: 'Clients', icon: UserRound, minRole: 'project_lead' },
     ],
   },
   {
     label: 'People',
     items: [
-      { to: '/employees', label: 'Employees', icon: Users, minRole: 'admin' },
-      { to: '/attendance', label: 'Attendance', icon: CalendarCheck, minRole: 'employee' },
-      { to: '/leaves', label: 'Leaves', icon: Palmtree, minRole: 'employee' },
+      { to: '/employees', label: 'Employees', icon: Users, minRole: 'project_lead' },
+      { to: '/attendance', label: 'Attendance', icon: CalendarCheck, minRole: 'intern' },
+      { to: '/leaves', label: 'Leaves', icon: Palmtree, minRole: 'intern' },
     ],
   },
   {
-    label: 'Operations',
+    label: 'Studio Life',
     items: [
-      { to: '/tasks', label: 'Tasks', icon: CheckSquare, minRole: 'employee' },
-      { to: '/timesheets', label: 'Timesheets', icon: Clock, minRole: 'employee' },
+      { to: '/notices', label: 'Notice Board', icon: Megaphone, minRole: 'intern' },
+      { to: '/meetings', label: 'Meetings', icon: CalendarDays, minRole: 'intern' },
+      { to: '/site-visits', label: 'Site Visits', icon: HardHat, minRole: 'intern' },
     ],
   },
   {
-    label: 'Finance',
+    label: 'Administration',
     items: [
       { to: '/finance', label: 'Finance', icon: Wallet, minRole: 'admin' },
       { to: '/vendors', label: 'Vendors', icon: Building2, minRole: 'admin' },
+      { to: '/reports', label: 'Reports', icon: BarChart3, minRole: 'admin' },
+      { to: '/audit', label: 'Audit Log', icon: ScrollText, minRole: 'admin' },
+      { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin' },
     ],
   },
-];
-
-const BOTTOM_NAV: NavItem[] = [
-  { to: '/reports', label: 'Reports', icon: BarChart3, minRole: 'admin' },
-  { to: '/audit', label: 'Audit Log', icon: ScrollText, minRole: 'admin' },
-  { to: '/settings', label: 'Settings', icon: Settings, minRole: 'admin' },
 ];
 
 function initials(name: string): string {
@@ -101,30 +100,41 @@ function initials(name: string): string {
 
 function SidebarContent({
   user,
-  openGroups,
-  onToggleGroup,
   onNavigate,
   onLogout,
 }: {
   user: User | null;
-  openGroups: Set<string>;
-  onToggleGroup: (label: string) => void;
   onNavigate: () => void;
   onLogout: () => void;
 }) {
   const location = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
   const isAdmin = !!user && canAccess(user.role, 'admin');
+  const isLead = !!user && canAccess(user.role, 'project_lead');
   const pathname = location.pathname;
 
-  const groupOpen = (group: NavGroup) =>
-    group.items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`)) ||
-    openGroups.has(group.label);
+  const activeInGroup = (group: NavGroup) =>
+    group.items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
 
   const itemClass = ({ isActive }: { isActive: boolean }) =>
     `group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition ${
-      isActive ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'
+      isActive
+        ? 'bg-orange text-white shadow-card'
+        : 'text-graphite hover:bg-orange/10 hover:text-ink'
     }`;
+
+  const navItemChildren = (item: NavItem, isActive: boolean) => (
+    <>
+      <item.icon
+        className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+          isActive ? 'text-white' : 'text-muted group-hover:text-orange'
+        }`}
+      />
+      <span className="flex-1 truncate">{item.label}</span>
+      {item.badge && <NotificationBadge tone={isActive ? 'light' : 'orange'} />}
+    </>
+  );
 
   const closeMenu = () => {
     setProfileOpen(false);
@@ -133,37 +143,23 @@ function SidebarContent({
 
   return (
     <>
-      <div className="arch-grid-light pointer-events-none absolute inset-0" aria-hidden="true" />
-      <OffsiteMark
-        className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 text-white/[0.03]"
+      <span
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] bg-gradient-to-r from-orange/90 via-orange to-orangeDark"
         aria-hidden="true"
       />
+      <div className="arch-grid-paper pointer-events-none absolute inset-0" aria-hidden="true" />
 
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center border-b border-white/10 px-5 py-4">
-          <BrandLogo tone="light" />
+        <div className="flex items-center px-4 pb-3 pt-4">
+          <BrandLogo />
         </div>
+        <div className="mx-3 border-t border-border" />
 
         <nav className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 pt-2">
             {TOP_NAV.map((item) => (
               <NavLink key={item.to} to={item.to} className={itemClass} onClick={closeMenu}>
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-3 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-orange"
-                      />
-                    )}
-                    <item.icon
-                      className={`h-4 w-4 shrink-0 transition ${
-                        isActive ? 'text-orange' : 'text-white/50 group-hover:text-white'
-                      }`}
-                    />
-                    {item.label}
-                  </>
-                )}
+                {({ isActive }) => navItemChildren(item, isActive)}
               </NavLink>
             ))}
           </div>
@@ -171,43 +167,29 @@ function SidebarContent({
           {NAV_GROUPS.map((group) => {
             const items = group.items.filter((item) => canAccess(user?.role, item.minRole));
             if (items.length === 0) return null;
-            const open = groupOpen(group);
+            const open = activeInGroup(group) || hoveredGroup === group.label;
             return (
-              <div key={group.label}>
-                <button
-                  onClick={() => onToggleGroup(group.label)}
-                  aria-expanded={open}
-                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition hover:bg-white/5"
-                >
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-white/40">
+              <div
+                key={group.label}
+                className="mt-4 border-t border-border pt-3"
+                onMouseEnter={() => setHoveredGroup(group.label)}
+                onMouseLeave={() => setHoveredGroup(null)}
+              >
+                <div className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition hover:bg-orange/5">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
                     {group.label}
                   </span>
                   <ChevronDown
-                    className={`h-3.5 w-3.5 text-white/40 transition-transform duration-200 ${
+                    className={`h-3.5 w-3.5 text-muted transition-transform duration-200 ${
                       open ? 'rotate-180' : ''
                     }`}
                   />
-                </button>
+                </div>
                 {open && (
-                  <div className="space-y-0.5">
+                  <div className="space-y-0.5 pt-0.5">
                     {items.map((item) => (
                       <NavLink key={item.to} to={item.to} className={itemClass} onClick={closeMenu}>
-                        {({ isActive }) => (
-                          <>
-                            {isActive && (
-                              <span
-                                aria-hidden="true"
-                                className="absolute -left-3 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-orange"
-                              />
-                            )}
-                            <item.icon
-                              className={`h-4 w-4 shrink-0 transition ${
-                                isActive ? 'text-orange' : 'text-white/50 group-hover:text-white'
-                              }`}
-                            />
-                            {item.label}
-                          </>
-                        )}
+                        {({ isActive }) => navItemChildren(item, isActive)}
                       </NavLink>
                     ))}
                   </div>
@@ -216,38 +198,16 @@ function SidebarContent({
             );
           })}
 
-          <div className="mt-2 space-y-0.5 border-t border-white/10 pt-2">
-            {BOTTOM_NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} className={itemClass} onClick={closeMenu}>
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-3 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-orange"
-                      />
-                    )}
-                    <item.icon
-                      className={`h-4 w-4 shrink-0 transition ${
-                        isActive ? 'text-orange' : 'text-white/50 group-hover:text-white'
-                      }`}
-                    />
-                    {item.label}
-                  </>
-                )}
-              </NavLink>
-            ))}
-          </div>
         </nav>
 
-        <div className="relative border-t border-white/10 px-3 py-3">
+        <div className="relative px-3 pb-3 pt-1">
           {profileOpen && (
-            <div className="absolute bottom-full left-3 right-3 mb-2 overflow-hidden rounded-md border border-white/10 bg-navyDark shadow-overlay">
-              {isAdmin && (
+            <div className="absolute bottom-full left-3 right-3 mb-2 overflow-hidden rounded-lg border border-border bg-surface shadow-overlay">
+              {(isAdmin || isLead) && (
                 <NavLink
                   to={`/employees/${user?.id}`}
                   onClick={closeMenu}
-                  className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
+                  className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-graphite transition hover:bg-orange/10 hover:text-ink"
                 >
                   <UserRound className="h-4 w-4" />
                   Profile
@@ -257,7 +217,7 @@ function SidebarContent({
                 <NavLink
                   to="/settings"
                   onClick={closeMenu}
-                  className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
+                  className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-graphite transition hover:bg-orange/10 hover:text-ink"
                 >
                   <Settings className="h-4 w-4" />
                   Account
@@ -268,7 +228,7 @@ function SidebarContent({
                   setProfileOpen(false);
                   onLogout();
                 }}
-                className="flex w-full items-center gap-2.5 border-t border-white/10 px-3 py-2.5 text-left text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
+                className="flex w-full items-center gap-2.5 border-t border-border px-3 py-2.5 text-left text-sm text-graphite transition hover:bg-orange/10 hover:text-ink"
               >
                 <LogOut className="h-4 w-4" />
                 Sign out
@@ -278,17 +238,20 @@ function SidebarContent({
 
           <button
             onClick={() => setProfileOpen((v) => !v)}
-            className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-white/5"
+            className="flex w-full items-center gap-3 rounded-xl border border-border bg-surfaceWarm p-2 text-left transition hover:border-orange/30 hover:bg-surface"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange text-xs font-bold text-white">
-              {user ? initials(user.name) : '?'}
+            <div className="relative h-10 w-10 shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange text-xs font-bold text-white">
+                {user ? initials(user.name) : '?'}
+              </div>
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-surfaceWarm" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
-              <p className="truncate text-xs text-white/60">{user ? ROLE_LABELS[user.role] : ''}</p>
+              <p className="truncate text-sm font-semibold text-ink">{user?.name}</p>
+              <p className="truncate text-[11px] text-graphite">{user ? ROLE_LABELS[user.role] : ''}</p>
             </div>
             <ChevronDown
-              className={`h-4 w-4 shrink-0 text-white/40 transition-transform duration-200 ${
+              className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${
                 profileOpen ? 'rotate-180' : ''
               }`}
             />
@@ -303,20 +266,7 @@ export function AppLayout() {
   const user = useAuthStore((s) => s.user);
   const logout = useLogout();
   const navigate = useNavigate();
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(NAV_GROUPS.map((g) => g.label)));
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  function toggleGroup(label: string) {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(label)) {
-        next.delete(label);
-      } else {
-        next.add(label);
-      }
-      return next;
-    });
-  }
 
   function handleLogout() {
     logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) });
@@ -324,14 +274,12 @@ export function AppLayout() {
 
   const sidebarProps = {
     user,
-    openGroups,
-    onToggleGroup: toggleGroup,
     onLogout: handleLogout,
   };
 
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col overflow-hidden bg-navy text-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col overflow-hidden border-r border-border bg-surface text-ink shadow-card lg:flex">
         <SidebarContent {...sidebarProps} onNavigate={() => undefined} />
       </aside>
 
@@ -346,7 +294,7 @@ export function AppLayout() {
           onClick={() => setMobileOpen(false)}
         />
         <aside
-          className={`absolute inset-y-0 left-0 flex w-64 max-w-[85vw] flex-col overflow-hidden bg-navy text-white shadow-overlay transition-transform duration-200 ${
+          className={`absolute inset-y-0 left-0 flex w-64 max-w-[85vw] flex-col overflow-hidden border-r border-border bg-surface text-ink shadow-overlay transition-transform duration-200 ${
             mobileOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
@@ -366,9 +314,21 @@ export function AppLayout() {
           <Menu className="h-5 w-5" />
         </button>
         <BrandLogo />
+        <div className="ml-auto flex items-center gap-2">
+          <NavLink
+            to="/notifications"
+            aria-label="Notifications"
+            className="relative rounded-md p-2 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+          >
+            <Bell className="h-5 w-5" />
+            <span className="absolute -right-0.5 -top-0.5">
+              <NotificationBadge />
+            </span>
+          </NavLink>
+        </div>
       </header>
 
-      <main className="min-w-0 flex-1 lg:ml-60">
+      <main className="min-w-0 flex-1 lg:ml-64">
         <div className="p-4 sm:p-6 lg:p-8">
           <Outlet />
         </div>

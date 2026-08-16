@@ -80,13 +80,27 @@ async def check_in(
     now = now or now_local()
     local_now = to_local(now)
     existing = await attendance_repository.get_by_user_date(db, user.id, local_now.date())
-    if existing is not None:
+    if existing is not None and existing.check_in_time is not None:
         raise AttendanceError("Already checked in today")
 
     cfg = await load_attendance_settings(db)
     status, late_minutes = compute_check_in_status(
         local_now, cfg["working_hours"], cfg["late_policy"]
     )
+    if existing is not None:
+        existing.check_in_time = now
+        existing.check_out_time = None
+        existing.status = status
+        existing.late_minutes = late_minutes
+        existing.total_hours = 0
+        existing.check_in_method = payload.method
+        existing.check_in_location = payload.location
+        if payload.notes:
+            existing.notes = payload.notes
+        await db.commit()
+        await db.refresh(existing)
+        return existing
+
     record = Attendance(
         user_id=user.id,
         date=local_now.date(),
@@ -214,28 +228,32 @@ async def update_record(db: AsyncSession, record_id: int, payload) -> Attendance
     if record is None:
         raise AttendanceError("Attendance record not found", 404)
 
-    recompute_status = payload.status is None and payload.check_in_time is not None
-    if payload.status is not None:
-        record.status = payload.status
-    if payload.check_in_time is not None:
-        record.check_in_time = payload.check_in_time
-    if payload.check_out_time is not None:
-        record.check_out_time = payload.check_out_time
+    data = payload.model_dump(exclude_unset=True)
+    if "check_in_time" in data:
+        record.check_in_time = data["check_in_time"]
+    if "check_out_time" in data:
+        record.check_out_time = data["check_out_time"]
+    if "notes" in data:
+        record.notes = data["notes"]
+
+    status_explicit = "status" in data and data["status"] is not None
+    if status_explicit:
+        record.status = data["status"]
+
+    if "check_in_time" in data or "check_out_time" in data:
         cfg = await load_attendance_settings(db)
-        if record.check_in_time is not None:
+        if record.check_in_time is not None and record.check_out_time is not None:
             record.total_hours = compute_total_hours(
                 record.check_in_time, record.check_out_time, cfg["working_hours"]
             )
-    if payload.notes is not None:
-        record.notes = payload.notes
-
-    if recompute_status:
-        cfg = await load_attendance_settings(db)
-        status, late_minutes = compute_check_in_status(
-            to_local(record.check_in_time), cfg["working_hours"], cfg["late_policy"]
-        )
-        record.status = status
-        record.late_minutes = late_minutes
+        else:
+            record.total_hours = 0
+        if record.check_in_time is not None and not status_explicit:
+            status, late_minutes = compute_check_in_status(
+                to_local(record.check_in_time), cfg["working_hours"], cfg["late_policy"]
+            )
+            record.status = status
+            record.late_minutes = late_minutes
 
     await db.commit()
     await db.refresh(record)

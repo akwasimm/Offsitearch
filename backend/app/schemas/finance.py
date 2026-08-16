@@ -6,8 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class InvoiceItemIn(BaseModel):
     description: str = Field(min_length=1, max_length=255)
-    quantity: Decimal = Field(default=1, ge=0)
-    rate: Decimal = Field(default=0, ge=0)
+    quantity: Decimal = Field(default=Decimal("1"), ge=0)
+    rate: Decimal = Field(default=Decimal("0"), ge=0)
 
 
 class InvoiceItemOut(BaseModel):
@@ -26,7 +26,7 @@ class InvoiceCreate(BaseModel):
     project_id: int | None = None
     invoice_date: date
     due_date: date
-    tax_percent: Decimal = Field(default=0, ge=0, le=100)
+    tax_percent: Decimal = Field(default=Decimal("0"), ge=0, le=100)
     items: list[InvoiceItemIn] = Field(min_length=1)
     notes: str | None = None
     terms: str | None = None

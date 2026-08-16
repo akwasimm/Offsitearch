@@ -7,7 +7,15 @@ class UserRole(str, Enum):
     PROJECT_LEAD = "project_lead"
     EMPLOYEE = "employee"
     INTERN = "intern"
-    CLIENT = "client"
+
+
+STAFF_ROLES = (
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.PROJECT_LEAD,
+    UserRole.EMPLOYEE,
+    UserRole.INTERN,
+)
 
 
 class EmploymentType(str, Enum):

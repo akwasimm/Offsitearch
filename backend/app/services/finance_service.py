@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -171,12 +171,25 @@ async def list_invoices(
     rows = (await db.execute(stmt)).all()
     today = _today()
     result = []
+    invoice_ids = [invoice.id for invoice, _, _ in rows]
+    items_by_invoice: dict[int, list[InvoiceItem]] = {}
+    if invoice_ids:
+        item_rows = (
+            await db.execute(
+                select(InvoiceItem)
+                .where(InvoiceItem.invoice_id.in_(invoice_ids))
+                .order_by(InvoiceItem.id)
+            )
+        ).scalars().all()
+        for item in item_rows:
+            items_by_invoice.setdefault(item.invoice_id, []).append(item)
     for invoice, client_name, project_code in rows:
         effective = _status_for(invoice, today)
         if status_ and effective.value != status_:
             continue
-        items = await _items_for(db, invoice.id)
-        result.append(_invoice_dict(invoice, items, client_name, project_code))
+        result.append(
+            _invoice_dict(invoice, items_by_invoice.get(invoice.id, []), client_name, project_code)
+        )
     return result
 
 
@@ -390,9 +403,28 @@ def _period_bounds(period: str) -> tuple[date, date]:
     return start, end
 
 
-async def finance_overview(db: AsyncSession, period: str) -> dict:
-    start, end = _period_bounds(period)
+def _previous_bounds(period: str) -> tuple[date, date] | None:
+    if period == "all":
+        return None
+    today = _today()
+    if period == "month":
+        cur_start = date(today.year, today.month, 1)
+        prev_month_end = cur_start - timedelta(days=1)
+        return date(prev_month_end.year, prev_month_end.month, 1), cur_start
+    if period == "quarter":
+        q_start_month = ((today.month - 1) // 3) * 3 + 1
+        cur_start = date(today.year, q_start_month, 1)
+        prev_start_month = q_start_month - 3
+        if prev_start_month < 1:
+            prev_start_month += 12
+            prev_start = date(today.year - 1, prev_start_month, 1)
+        else:
+            prev_start = date(today.year, prev_start_month, 1)
+        return prev_start, cur_start
+    return date(today.year - 1, 1, 1), date(today.year, 1, 1)
 
+
+async def _overview_metrics(db: AsyncSession, start: date, end: date) -> dict:
     invoiced = Decimal("0")
     received = Decimal("0")
     outstanding = Decimal("0")
@@ -428,9 +460,6 @@ async def finance_overview(db: AsyncSession, period: str) -> dict:
     expense_count = len(expenses)
 
     return {
-        "period": period,
-        "from": start,
-        "to": end,
         "invoiced": _q(invoiced),
         "received": _q(received),
         "outstanding": _q(outstanding),
@@ -441,3 +470,18 @@ async def finance_overview(db: AsyncSession, period: str) -> dict:
         "overdue_count": overdue_count,
         "expense_count": expense_count,
     }
+
+
+async def finance_overview(db: AsyncSession, period: str, compare: bool = False) -> dict:
+    start, end = _period_bounds(period)
+    metrics = await _overview_metrics(db, start, end)
+    result = {
+        "period": period,
+        "from": start,
+        "to": end,
+        **metrics,
+    }
+    if compare:
+        previous = _previous_bounds(period)
+        result["previous"] = await _overview_metrics(db, *previous) if previous else None
+    return result

@@ -20,7 +20,7 @@ from app.utils.enums import (
     ExpenseStatus,
     InvoiceStatus,
     LeaveStatus,
-    UserRole,
+    STAFF_ROLES,
 )
 from app.utils.xlsx import write_xlsx
 
@@ -279,7 +279,7 @@ async def hr_report(db: AsyncSession, month: int, year: int) -> dict:
     users_stmt = (
         select(User, Department.name)
         .outerjoin(Department, Department.id == User.department_id)
-        .where(User.is_active.is_(True), User.role != UserRole.CLIENT)
+        .where(User.is_active.is_(True), User.role.in_(STAFF_ROLES))
         .order_by(User.name)
     )
     user_rows = (await db.execute(users_stmt)).all()

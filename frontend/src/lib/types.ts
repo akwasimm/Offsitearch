@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'admin' | 'project_lead' | 'employee' | 'intern' | 'client';
+export type UserRole = 'super_admin' | 'admin' | 'project_lead' | 'employee' | 'intern';
 
 export interface User {
   id: number;
@@ -818,6 +818,7 @@ export interface FinanceOverview {
   paid_count: number;
   overdue_count: number;
   expense_count: number;
+  previous?: FinanceOverview | null;
 }
 
 export type VendorCategory =

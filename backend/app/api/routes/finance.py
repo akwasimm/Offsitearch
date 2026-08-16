@@ -19,5 +19,6 @@ async def finance_overview(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     period: str = Query(default="month", pattern="^(month|quarter|year|all)$"),
+    compare: bool = Query(default=False),
 ) -> dict:
-    return await finance_service.finance_overview(db, period)
+    return await finance_service.finance_overview(db, period, compare=compare)

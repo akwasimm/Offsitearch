@@ -72,6 +72,10 @@ export async function removeTeamMember(projectId: number, userId: number): Promi
   await api.delete(`/projects/${projectId}/team/${userId}`);
 }
 
+export async function deleteProject(id: number): Promise<void> {
+  await api.delete(`/projects/${id}`);
+}
+
 export async function updatePhase(
   projectId: number,
   phaseId: number,

@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Project, Task, Timesheet, TimesheetEntry, User
@@ -101,12 +101,18 @@ async def get_mine(db: AsyncSession, user_id: int, week_start: date) -> dict:
     return _timesheet_dict(timesheet, user.name if user else None, entries)
 
 
-async def _validate_entries(db: AsyncSession, entries) -> None:
+async def _validate_entries(
+    db: AsyncSession, entries, allowed_project_ids: list[int] | None = None
+) -> None:
     for entry in entries:
         if entry.project_id is not None:
             project = await db.get(Project, entry.project_id)
             if project is None or not project.is_active:
                 raise TimesheetError(f"Project {entry.project_id} not found", 404)
+            if allowed_project_ids is not None and entry.project_id not in allowed_project_ids:
+                raise TimesheetError(
+                    "You can only log time against projects you are part of", 403
+                )
         if entry.task_id is not None:
             task = await db.get(Task, entry.task_id)
             if task is None or not task.is_active:
@@ -114,7 +120,11 @@ async def _validate_entries(db: AsyncSession, entries) -> None:
 
 
 async def save_or_submit(
-    db: AsyncSession, user_id: int, week_start: date, payload: TimesheetSubmitIn
+    db: AsyncSession,
+    user_id: int,
+    week_start: date,
+    payload: TimesheetSubmitIn,
+    allowed_project_ids: list[int] | None = None,
 ) -> dict:
     week = week_start_for(week_start)
     timesheet = (
@@ -132,7 +142,7 @@ async def save_or_submit(
             f"Cannot edit a timesheet that is already {timesheet.status.value}", 409
         )
 
-    await _validate_entries(db, payload.entries)
+    await _validate_entries(db, payload.entries, allowed_project_ids)
 
     if payload.entries:
         existing = {entry.id: entry for entry, _, _ in (await _entries_for(db, timesheet.id))}
@@ -162,21 +172,39 @@ async def save_or_submit(
     return await get_timesheet(db, timesheet.id)
 
 
-async def list_pending(db: AsyncSession, page: int, page_size: int) -> tuple[list[dict], int]:
-    count_stmt = select(func.count(Timesheet.id)).where(
-        Timesheet.status == TimesheetStatus.SUBMITTED
+async def _lead_scope_cond(db: AsyncSession, lead_user_id: int):
+    subq = (
+        select(TimesheetEntry.timesheet_id)
+        .join(Project, Project.id == TimesheetEntry.project_id)
+        .where(Project.project_lead_id == lead_user_id)
+        .distinct()
     )
+    return and_(
+        Timesheet.user_id != lead_user_id,
+        Timesheet.id.in_(subq),
+    )
+
+
+async def list_pending(
+    db: AsyncSession, page: int, page_size: int, scope_user_id: int | None = None
+) -> tuple[list[dict], int]:
+    base_cond = Timesheet.status == TimesheetStatus.SUBMITTED
+    count_stmt = select(func.count(Timesheet.id)).where(base_cond)
+    if scope_user_id is not None:
+        cond = await _lead_scope_cond(db, scope_user_id)
+        count_stmt = count_stmt.where(cond)
     total = (await db.execute(count_stmt)).scalar_one()
-    rows = (
-        await db.execute(
-            select(Timesheet, User.name)
-            .join(User, User.id == Timesheet.user_id)
-            .where(Timesheet.status == TimesheetStatus.SUBMITTED)
-            .order_by(Timesheet.submitted_at.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
-    ).all()
+    rows_stmt = (
+        select(Timesheet, User.name)
+        .join(User, User.id == Timesheet.user_id)
+        .where(base_cond)
+        .order_by(Timesheet.submitted_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    if scope_user_id is not None:
+        rows_stmt = rows_stmt.where(await _lead_scope_cond(db, scope_user_id))
+    rows = (await db.execute(rows_stmt)).all()
     items = []
     for timesheet, user_name in rows:
         entries = await _entries_for(db, timesheet.id)
@@ -202,6 +230,23 @@ async def _recompute_project_hours(db: AsyncSession) -> None:
     for project in projects:
         project.hours_logged = totals.get(project.id, Decimal("0"))
     await db.flush()
+
+
+async def lead_can_approve(db: AsyncSession, timesheet: Timesheet, lead_user_id: int) -> bool:
+    if timesheet.user_id == lead_user_id:
+        return False
+    exists = (
+        await db.execute(
+            select(TimesheetEntry.id)
+            .join(Project, Project.id == TimesheetEntry.project_id)
+            .where(
+                TimesheetEntry.timesheet_id == timesheet.id,
+                Project.project_lead_id == lead_user_id,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return exists is not None
 
 
 async def approve(db: AsyncSession, timesheet: Timesheet, approver: User) -> dict:

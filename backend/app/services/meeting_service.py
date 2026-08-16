@@ -69,7 +69,65 @@ async def list_meetings(
             (Meeting.organizer_id == user.id) | (Meeting.id.in_(attendee_sub))
         )
     meetings = (await db.execute(stmt)).scalars().all()
-    return [await _profile(db, meeting, user.id) for meeting in meetings]
+    if not meetings:
+        return []
+    meeting_ids = [meeting.id for meeting in meetings]
+    attendee_rows = (
+        await db.execute(
+            select(MeetingAttendee, User.name, User.email)
+            .join(User, User.id == MeetingAttendee.user_id)
+            .where(MeetingAttendee.meeting_id.in_(meeting_ids))
+            .order_by(MeetingAttendee.id)
+        )
+    ).all()
+    attendees_by_meeting: dict[int, list] = {}
+    for attendee, name, email in attendee_rows:
+        attendees_by_meeting.setdefault(attendee.meeting_id, []).append((attendee, name, email))
+
+    organizer_ids = {m.organizer_id for m in meetings if m.organizer_id is not None}
+    organizer_names: dict[int, str] = {}
+    if organizer_ids:
+        org_rows = await db.execute(select(User.id, User.name).where(User.id.in_(organizer_ids)))
+        organizer_names = {user_id: name for user_id, name in org_rows.all()}
+
+    my_rsvp_by_meeting: dict[int, str] = {}
+    if not include_all:
+        mine = await db.execute(
+            select(MeetingAttendee.meeting_id, MeetingAttendee.rsvp_status).where(
+                MeetingAttendee.meeting_id.in_(meeting_ids),
+                MeetingAttendee.user_id == user.id,
+            )
+        )
+        my_rsvp_by_meeting = {
+            meeting_id: rsvp_status.value for meeting_id, rsvp_status in mine.all()
+        }
+
+    return [
+        {
+            "id": meeting.id,
+            "title": meeting.title,
+            "description": meeting.description,
+            "meeting_type": meeting.meeting_type.value,
+            "scheduled_at": meeting.scheduled_at,
+            "duration_minutes": meeting.duration_minutes,
+            "location": meeting.location,
+            "meeting_link": meeting.meeting_link,
+            "status": meeting.status.value,
+            "organizer_id": meeting.organizer_id,
+            "organizer_name": organizer_names.get(meeting.organizer_id) if meeting.organizer_id else None,
+            "attendees": [
+                {
+                    "user_id": attendee.user_id,
+                    "name": name,
+                    "email": email,
+                    "rsvp_status": attendee.rsvp_status.value,
+                }
+                for attendee, name, email in attendees_by_meeting.get(meeting.id, [])
+            ],
+            "my_rsvp": my_rsvp_by_meeting.get(meeting.id),
+        }
+        for meeting in meetings
+    ]
 
 
 async def _sync_attendees(

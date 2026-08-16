@@ -167,6 +167,7 @@ function EditAttendanceModal({
 
 export default function TodayAttendancePage() {
   const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const queryClient = useQueryClient();
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [departmentId, setDepartmentId] = useState<number | ''>('');
@@ -250,13 +251,15 @@ export default function TodayAttendancePage() {
             ))}
           </select>
         </label>
-        <button
-          onClick={() => downloadReportCsv(date, date, departmentId === '' ? null : departmentId)}
-          className={secondaryBtnClass}
-        >
-          <Download className="h-4 w-4" />
-          Export CSV
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => downloadReportCsv(date, date, departmentId === '' ? null : departmentId)}
+            className={secondaryBtnClass}
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+        )}
       </div>
 
       {rows.data && (
@@ -347,14 +350,16 @@ export default function TodayAttendancePage() {
                     {formatDuration(row.total_hours) || '—'}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button
-                      onClick={() => setEditing(row)}
-                      aria-label={`Edit attendance for ${row.user_name}`}
-                      title="Edit record"
-                      className="rounded-md p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => setEditing(row)}
+                        aria-label={`Edit attendance for ${row.user_name}`}
+                        title="Edit record"
+                        className="rounded-md p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))

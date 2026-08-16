@@ -337,9 +337,13 @@ export default function DocumentsPage() {
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex justify-end gap-1">
-                          <button onClick={() => setEditDoc(doc)} title="Edit metadata" className={iconBtnClass}>
-                            <Pencil className="h-4 w-4" />
-                          </button>
+                          {canAccess(user?.role, 'project_lead') || doc.uploaded_by === user?.id ? (
+                            <button onClick={() => setEditDoc(doc)} title="Edit metadata" className={iconBtnClass}>
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          ) : (
+                            <span className="w-9" />
+                          )}
                           <button onClick={() => downloadDocument(doc.id)} title="Download" className={iconBtnClass}>
                             <Download className="h-4 w-4" />
                           </button>
@@ -688,6 +692,9 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
     queryFn: () => getDocument(id),
   });
 
+  const canEdit =
+    canAccess(user?.role, 'project_lead') || (doc.data?.uploaded_by ?? null) === user?.id;
+
   const versionMutation = useMutation({
     mutationFn: ({ file, notes }: { file: File; notes: string }) => uploadDocumentVersion(id, file, notes),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['document', id] }),
@@ -768,35 +775,37 @@ function DocumentDetailModal({ id, onClose }: { id: number; onClose: () => void 
             )}
           </div>
 
-          <div>
-            <h3 className="text-sm font-semibold text-ink">Upload new version</h3>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const input = (e.target as HTMLFormElement).elements.namedItem('newVersion') as HTMLInputElement;
-                const notesInput = (e.target as HTMLFormElement).elements.namedItem('versionNotes') as HTMLInputElement;
-                const file = input.files?.[0];
-                if (file) {
-                  versionMutation.mutate({ file, notes: notesInput.value });
-                }
-              }}
-              className="mt-2 flex flex-wrap gap-2"
-            >
-              <input
-                name="versionNotes"
-                placeholder="What changed? (optional)"
-                className={`${fieldClass} h-10 flex-1`}
-              />
-              <input name="newVersion" type="file" className="text-sm text-ink" />
-              <button
-                type="submit"
-                disabled={versionMutation.isPending}
-                className={secondaryBtnClass}
+          {canEdit && (
+            <div>
+              <h3 className="text-sm font-semibold text-ink">Upload new version</h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const input = (e.target as HTMLFormElement).elements.namedItem('newVersion') as HTMLInputElement;
+                  const notesInput = (e.target as HTMLFormElement).elements.namedItem('versionNotes') as HTMLInputElement;
+                  const file = input.files?.[0];
+                  if (file) {
+                    versionMutation.mutate({ file, notes: notesInput.value });
+                  }
+                }}
+                className="mt-2 flex flex-wrap gap-2"
               >
-                Upload
-              </button>
-            </form>
-          </div>
+                <input
+                  name="versionNotes"
+                  placeholder="What changed? (optional)"
+                  className={`${fieldClass} h-10 flex-1`}
+                />
+                <input name="newVersion" type="file" className="text-sm text-ink" />
+                <button
+                  type="submit"
+                  disabled={versionMutation.isPending}
+                  className={secondaryBtnClass}
+                >
+                  Upload
+                </button>
+              </form>
+            </div>
+          )}
 
           {canShare && (
             <div className="rounded-lg bg-surfaceWarm p-3">

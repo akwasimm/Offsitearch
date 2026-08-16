@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Download, HardHat, MapPin, Plus, Trash2, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getProjects } from '../../api/projects';
 import {
   createSiteVisit,
   deleteSiteVisit,
+  getSiteVisitPhoto,
   getSiteVisits,
   siteVisitReportUrl,
   updateSiteVisit,
@@ -16,7 +17,7 @@ import { Loading } from '../../components/Loading';
 import { useToast } from '../../components/Toast';
 import { siteVisitStatusMeta } from '../../lib/constants';
 import { formatDate, formatTime } from '../../lib/date';
-import type { ProjectListItem, SiteVisit, SiteVisitInput, SiteVisitStatus } from '../../lib/types';
+import type { ProjectListItem, SiteVisit, SiteVisitInput, SiteVisitPhoto, SiteVisitStatus } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 
 const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
@@ -171,25 +172,22 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
       {visit.photos.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {visit.photos.map((p) => (
-            <img
-              key={p.id}
-              src={`/api/v1${p.file_path}`}
-              alt={p.caption ?? 'Site visit photo'}
-              className="h-16 w-16 rounded-lg object-cover"
-            />
+            <SiteVisitPhoto key={p.id} visitId={visit.id} photo={p} />
           ))}
         </div>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={upload.isPending}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:bg-gray-50 disabled:opacity-50"
-        >
-          <Camera className="h-3.5 w-3.5" /> Add photo
-        </button>
+        {canManage && (
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={upload.isPending}
+            className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:bg-gray-50 disabled:opacity-50"
+          >
+            <Camera className="h-3.5 w-3.5" /> Add photo
+          </button>
+        )}
         <a
           href={siteVisitReportUrl(visit.id)}
           className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:bg-gray-50"
@@ -220,16 +218,42 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
   );
 }
 
+function SiteVisitPhoto({ visitId, photo }: { visitId: number; photo: SiteVisitPhoto }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+    getSiteVisitPhoto(visitId, photo.id)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [visitId, photo.id]);
+
+  if (failed) return <div className="h-16 w-16 rounded-lg bg-gray-100" title="Photo unavailable" />;
+  if (!url) return <div className="h-16 w-16 animate-pulse rounded-lg bg-gray-100" />;
+  return <img src={url} alt={photo.caption ?? 'Site visit photo'} className="h-16 w-16 rounded-lg object-cover" />;
+}
+
 function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
 
   const projects = useQuery({
     queryKey: ['projects-light'],
     queryFn: () => getProjects({ page_size: 100 }),
-    enabled: isAdmin,
+    enabled: !!user,
   });
 
   const [form, setForm] = useState<SiteVisitInput>({
@@ -284,13 +308,16 @@ function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
               className="input"
             />
           </Field>
-          <Field label="Project">
+          <Field label="Project" required>
             <select
+              required
               value={form.project_id}
               onChange={(e) => set('project_id', Number(e.target.value))}
               className="input"
             >
-              <option value={0}>General visit</option>
+              <option value={0} disabled>
+                Select project…
+              </option>
               {projectsList.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.project_code} — {p.name}
@@ -350,7 +377,7 @@ function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
             </button>
             <button
               type="submit"
-              disabled={save.isPending || !form.purpose || !form.visit_date}
+              disabled={save.isPending || !form.purpose || !form.visit_date || form.project_id === 0}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
             >
               Log visit

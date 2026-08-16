@@ -3,6 +3,7 @@ from typing import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import RedirectResponse
 
 from app.api import api_router
@@ -23,6 +24,11 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url=None,
     openapi_url="/openapi.json",
+)
+
+app.add_middleware(
+    GZipMiddleware,
+    minimum_size=settings.gzip_min_size,
 )
 
 app.add_middleware(

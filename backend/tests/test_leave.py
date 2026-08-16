@@ -22,6 +22,8 @@ LEAVE_EMPLOYEE_PASSWORD = "employee-pass-123"
 
 APPROVER_EMAIL = "leave.approver@studioerp.dev"
 APPROVER_PASSWORD = "approver-pass-123"
+LEAD_EMAIL = "leave.lead@studioerp.dev"
+LEAD_PASSWORD = "lead-pass-123"
 
 
 def _client() -> AsyncClient:
@@ -65,6 +67,11 @@ async def leave_employee():
 @pytest.fixture(scope="session")
 async def approver():
     return await _create_user(APPROVER_EMAIL, APPROVER_PASSWORD, "Leave Approver", UserRole.ADMIN)
+
+
+@pytest.fixture(scope="session")
+async def lead():
+    return await _create_user(LEAD_EMAIL, LEAD_PASSWORD, "Leave Lead", UserRole.PROJECT_LEAD)
 
 
 async def test_apply_leave_creates_pending(leave_employee: User) -> None:
@@ -251,6 +258,61 @@ async def test_pending_queue_and_team_availability(leave_employee: User, approve
             row["user_id"] == leave_employee.id and row["status"] == "pending"
             for row in availability
         )
+
+
+async def test_lead_cannot_approve_own_leave(lead: User) -> None:
+    start = _next_monday() + timedelta(days=224)
+    async with AsyncSessionLocal() as db:
+        leave = await leave_service.apply_leave(
+            db,
+            lead,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=1),
+                reason="Own leave",
+            ),
+        )
+        with pytest.raises(LeaveError) as exc_info:
+            await leave_service.approve_leave(db, lead, leave.id)
+        assert "own" in exc_info.value.message
+        with pytest.raises(LeaveError) as exc_info:
+            await leave_service.reject_leave(db, lead, leave.id, "nope")
+        assert "own" in exc_info.value.message
+
+
+async def test_lead_approves_employee_via_api_and_employee_blocked(
+    leave_employee: User, lead: User
+) -> None:
+    start = _next_monday() + timedelta(days=252)
+    async with AsyncSessionLocal() as db:
+        leave = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=1),
+                reason="API approval",
+            ),
+        )
+        leave_id = leave.id
+
+    async with _client() as client:
+        lead_token = await _login(client, LEAD_EMAIL, LEAD_PASSWORD)
+        lead_headers = {"Authorization": f"Bearer {lead_token}"}
+        pending = await client.get("/api/v1/leaves/pending", headers=lead_headers)
+        assert pending.status_code == 200
+        assert any(row["id"] == leave_id for row in pending.json())
+
+        approved = await client.post(f"/api/v1/leaves/{leave_id}/approve", headers=lead_headers)
+        assert approved.status_code == 200
+        assert approved.json()["status"] == "approved"
+
+        emp_token = await _login(client, LEAVE_EMPLOYEE_EMAIL, LEAVE_EMPLOYEE_PASSWORD)
+        emp_headers = {"Authorization": f"Bearer {emp_token}"}
+        forbidden = await client.get("/api/v1/leaves/pending", headers=emp_headers)
+        assert forbidden.status_code == 403
 
 
 async def test_leave_api_endpoints(leave_employee: User, approver: User) -> None:

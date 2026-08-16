@@ -42,7 +42,7 @@ async def _get_or_404(db: AsyncSession, user_id: int) -> User:
 
 @router.get("", response_model=EmployeePage)
 async def list_employees(
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     search: str | None = Query(default=None, max_length=100),
     department_id: int | None = None,
@@ -61,7 +61,7 @@ async def list_employees(
 
 @router.get("/skills", response_model=list[str])
 async def list_skills(
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[str]:
     return await employee_service.list_skills(db)
@@ -69,7 +69,7 @@ async def list_skills(
 
 @router.get("/org-chart", response_model=list[OrgChartNode])
 async def org_chart(
-    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[dict]:
     return await employee_service.org_chart(db)

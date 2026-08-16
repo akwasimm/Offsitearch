@@ -222,3 +222,328 @@ async def test_expenses_and_overview(fin_admin: User) -> None:
         data = overview.json()
         assert float(data["expenses"]) >= 250.50
         assert data["expense_count"] >= 1
+
+
+async def test_invoice_number_increments(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        client_id = await _make_client(headers)
+        first = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-10",
+                "due_date": "2026-09-10",
+                "items": [{"description": "One", "quantity": 1, "rate": 100}],
+            },
+            headers=headers,
+        )
+        assert first.status_code == 201
+        first_number = first.json()["invoice_number"]
+        second = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-11",
+                "due_date": "2026-09-11",
+                "items": [{"description": "Two", "quantity": 1, "rate": 200}],
+            },
+            headers=headers,
+        )
+        assert second.status_code == 201
+        second_number = second.json()["invoice_number"]
+        seq = int(first_number.rsplit("-", 1)[1])
+        assert second_number == f"INV-2026-{seq + 1:03d}"
+
+
+async def test_update_draft_invoice_replaces_items(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        client_id = await _make_client(headers)
+        created = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-10",
+                "due_date": "2026-09-10",
+                "tax_percent": 18,
+                "items": [{"description": "A", "quantity": 1, "rate": 100}],
+            },
+            headers=headers,
+        )
+        invoice_id = created.json()["id"]
+
+        updated = await client.patch(
+            f"/api/v1/invoices/{invoice_id}",
+            json={
+                "tax_percent": 10,
+                "items": [
+                    {"description": "B", "quantity": 2, "rate": 150},
+                    {"description": "C", "quantity": 1, "rate": 100},
+                ],
+            },
+            headers=headers,
+        )
+        assert updated.status_code == 200
+        body = updated.json()
+        assert float(body["subtotal"]) == pytest.approx(400.0)
+        assert float(body["tax_amount"]) == pytest.approx(40.0)
+        assert float(body["total"]) == pytest.approx(440.0)
+        assert [item["description"] for item in body["items"]] == ["B", "C"]
+
+        # Non-draft invoices cannot be edited.
+        await client.post(f"/api/v1/invoices/{invoice_id}/send", headers=headers)
+        rejected = await client.patch(
+            f"/api/v1/invoices/{invoice_id}",
+            json={"terms": "Net 10"},
+            headers=headers,
+        )
+        assert rejected.status_code == 409
+
+
+async def test_send_invoice_errors(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        client_id = await _make_client(headers)
+        created = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-10",
+                "due_date": "2026-09-10",
+                "items": [{"description": "One", "quantity": 1, "rate": 100}],
+            },
+            headers=headers,
+        )
+        invoice_id = created.json()["id"]
+
+        sent = await client.post(f"/api/v1/invoices/{invoice_id}/send", headers=headers)
+        assert sent.status_code == 200
+        assert sent.json()["status"] == "sent"
+
+        again = await client.post(f"/api/v1/invoices/{invoice_id}/send", headers=headers)
+        assert again.status_code == 409
+
+
+async def test_record_payment_errors_and_auto_send(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        client_id = await _make_client(headers)
+        created = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-10",
+                "due_date": "2026-09-10",
+                "items": [{"description": "One", "quantity": 1, "rate": 1000}],
+            },
+            headers=headers,
+        )
+        invoice_id = created.json()["id"]
+
+        invalid_method = await client.post(
+            f"/api/v1/invoices/{invoice_id}/payment",
+            json={"amount": 100, "method": "bitcoin"},
+            headers=headers,
+        )
+        assert invalid_method.status_code == 409
+
+        # Payment on an unsent invoice auto-sends it.
+        partial = await client.post(
+            f"/api/v1/invoices/{invoice_id}/payment",
+            json={"amount": 400, "method": "cash", "payment_date": "2026-08-12"},
+            headers=headers,
+        )
+        assert partial.status_code == 200
+        assert partial.json()["status"] == "partial"
+        assert partial.json()["sent_at"] is not None
+
+        overpayment = await client.post(
+            f"/api/v1/invoices/{invoice_id}/payment",
+            json={"amount": 900, "method": "cash"},
+            headers=headers,
+        )
+        assert overpayment.status_code == 409
+
+
+async def test_payment_and_send_rejected_when_cancelled(fin_admin: User) -> None:
+    from sqlalchemy import select
+
+    from app.models import Invoice
+    from app.utils.enums import InvoiceStatus
+
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        client_id = await _make_client(headers)
+        created = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-10",
+                "due_date": "2026-09-10",
+                "items": [{"description": "One", "quantity": 1, "rate": 100}],
+            },
+            headers=headers,
+        )
+        invoice_id = created.json()["id"]
+
+        async with AsyncSessionLocal() as db:
+            invoice = await db.scalar(select(Invoice).where(Invoice.id == invoice_id))
+            invoice.status = InvoiceStatus.CANCELLED
+            await db.commit()
+
+        send = await client.post(f"/api/v1/invoices/{invoice_id}/send", headers=headers)
+        assert send.status_code == 409
+        payment = await client.post(
+            f"/api/v1/invoices/{invoice_id}/payment",
+            json={"amount": 100, "method": "cash"},
+            headers=headers,
+        )
+        assert payment.status_code == 409
+
+
+async def test_overdue_and_list_filters(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        client_id = await _make_client(headers)
+        overdue = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-01",
+                "due_date": "2020-01-01",
+                "items": [{"description": "Old", "quantity": 1, "rate": 500}],
+            },
+            headers=headers,
+        )
+        invoice_id = overdue.json()["id"]
+        await client.post(f"/api/v1/invoices/{invoice_id}/send", headers=headers)
+
+        paid_invoice = await client.post(
+            "/api/v1/invoices",
+            json={
+                "client_id": client_id,
+                "invoice_date": "2026-08-10",
+                "due_date": "2026-09-10",
+                "items": [{"description": "Paid", "quantity": 1, "rate": 200}],
+            },
+            headers=headers,
+        )
+        paid_id = paid_invoice.json()["id"]
+        await client.post(
+            f"/api/v1/invoices/{paid_id}/payment",
+            json={"amount": 200, "method": "upi"},
+            headers=headers,
+        )
+
+        listing = await client.get("/api/v1/invoices", headers=headers)
+        all_ids = [row["id"] for row in listing.json()]
+        assert invoice_id in all_ids and paid_id in all_ids
+        by_status = await client.get(
+            f"/api/v1/invoices?status={overdue.json()['invoice_number']}", headers=headers
+        )
+        assert by_status.status_code == 200
+        by_status = await client.get("/api/v1/invoices?status=overdue", headers=headers)
+        assert invoice_id in [row["id"] for row in by_status.json()]
+        by_client = await client.get(f"/api/v1/invoices?client_id={client_id}", headers=headers)
+        assert invoice_id in [row["id"] for row in by_client.json()]
+        by_search = await client.get(
+            f"/api/v1/invoices?search={overdue.json()['invoice_number']}", headers=headers
+        )
+        assert [row["id"] for row in by_search.json()] == [invoice_id]
+
+
+async def test_get_invoice_and_pdf_404(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        missing = await client.get("/api/v1/invoices/999999", headers=headers)
+        assert missing.status_code == 404
+        missing_pdf = await client.get("/api/v1/invoices/999999/pdf", headers=headers)
+        assert missing_pdf.status_code == 404
+
+
+async def test_expense_project_and_month_filters(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        client_id = await _make_client(headers)
+        project_id = await _make_project(headers, client_id)
+
+        old = await client.post(
+            "/api/v1/expenses",
+            data={
+                "category": "software",
+                "description": "AutoCAD license",
+                "amount": "5000.00",
+                "expense_date": "2025-01-15",
+                "project_id": str(project_id),
+                "paid_by": "R. Iyer",
+            },
+            headers=headers,
+        )
+        assert old.status_code == 201
+        old_id = old.json()["id"]
+        assert old.json()["project_code"] is not None
+
+        filtered = await client.get(
+            f"/api/v1/expenses?project_id={project_id}&month=1&year=2025", headers=headers
+        )
+        assert old_id in [row["id"] for row in filtered.json()]
+        filtered_other_month = await client.get(
+            "/api/v1/expenses?month=6&year=2025", headers=headers
+        )
+        assert old_id not in [row["id"] for row in filtered_other_month.json()]
+
+        bad_project = await client.post(
+            "/api/v1/expenses",
+            data={"category": "other", "amount": "10.00", "project_id": "999999"},
+            headers=headers,
+        )
+        assert bad_project.status_code == 404
+
+        no_receipt = await client.get(f"/api/v1/expenses/{old_id}/receipt", headers=headers)
+        assert no_receipt.status_code == 404
+
+
+async def test_period_bounds_unit() -> None:
+    from datetime import date as _date
+
+    from app.services import finance_service
+
+    today = _date.today()
+    month_start, month_end = finance_service._period_bounds("month")
+    assert month_start == _date(today.year, today.month, 1)
+    assert month_end.month == (today.month % 12) + 1
+
+    q_start_month = ((today.month - 1) // 3) * 3 + 1
+    quarter_start, quarter_end = finance_service._period_bounds("quarter")
+    assert quarter_start == _date(today.year, q_start_month, 1)
+    assert quarter_end > quarter_start
+
+    year_start, year_end = finance_service._period_bounds("year")
+    assert year_start == _date(today.year, 1, 1)
+    assert year_end == _date(today.year + 1, 1, 1)
+
+    all_start, all_end = finance_service._period_bounds("all")
+    assert all_start.year == 1970
+    assert all_end.year == 9999
+
+
+async def test_overview_quarter_year_all(fin_admin: User) -> None:
+    async with _client() as client:
+        token = await _login(client, FIN_ADMIN_EMAIL, FIN_ADMIN_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        for period in ("quarter", "year", "all"):
+            overview = await client.get(f"/api/v1/finance/overview?period={period}", headers=headers)
+            assert overview.status_code == 200
+            data = overview.json()
+            assert data["period"] == period
+            assert float(data["invoiced"]) >= 0
+            assert data["invoice_count"] >= 0

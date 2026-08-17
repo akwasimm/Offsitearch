@@ -177,7 +177,7 @@ export default function ProjectsPage() {
       <header className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[28px] font-semibold tracking-tight text-ink">Projects</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Projects</h1>
             <p className="mt-1 text-sm text-muted">
               Phases, teams, boards and timelines across the studio.
             </p>

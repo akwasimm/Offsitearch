@@ -9,7 +9,7 @@ import {
   getExpenses,
   uploadExpenseReceipt,
 } from '../../api/finance';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import {
@@ -112,7 +112,7 @@ export default function ExpensesPage() {
       ) : (expenses.data ?? []).length === 0 ? (
         <EmptyState
           title="No expenses found"
-          description="Add your first expense record."
+          text="Add your first expense record."
           icon={Receipt}
         />
       ) : (

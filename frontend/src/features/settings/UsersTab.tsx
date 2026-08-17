@@ -3,7 +3,7 @@ import { Loader2, Pencil, Plus, Search, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { getDepartments } from '../../api/employees';
 import { createUser, getUsers, updateUser } from '../../api/settings';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
@@ -75,7 +75,7 @@ export function UsersTab() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState title="No users found" description="Try a different search." />
+        <EmptyState icon={UserRound} title="No users found" text="Try a different search." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
           <div className="overflow-x-auto">

@@ -123,7 +123,7 @@ export default function BulkAttendancePage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-ink">Attendance</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Attendance</h1>
           <p className="mt-1 text-sm text-muted">Mark attendance for a whole department on a single day.</p>
         </div>
       </header>

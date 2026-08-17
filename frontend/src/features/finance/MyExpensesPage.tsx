@@ -3,7 +3,7 @@ import { Download, Loader2, Plus, Receipt, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getProjects } from '../../api/projects';
 import { createMyExpense, downloadExpenseReceipt, getMyExpenses } from '../../api/finance';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import {
@@ -113,7 +113,7 @@ export default function MyExpensesPage() {
       ) : (expenses.data ?? []).length === 0 ? (
         <EmptyState
           title="No expenses found"
-          description="Submit your first expense claim."
+          text="Submit your first expense claim."
           icon={Receipt}
         />
       ) : (

@@ -146,7 +146,7 @@ export default function ClientsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-ink">Clients</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Clients</h1>
           <p className="mt-1 text-sm text-muted">
             Every client and their projects, finances and conversations in one place.
           </p>

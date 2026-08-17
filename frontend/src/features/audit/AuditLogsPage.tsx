@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ScrollText, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getAuditLogs } from '../../api/auditLogs';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { auditActionLabel } from '../../lib/constants';
 import { formatDateTime } from '../../lib/date';
@@ -75,9 +75,9 @@ export default function AuditLogsPage() {
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState
-          title="No audit entries"
-          description="Administrative actions will be recorded here."
           icon={ScrollText}
+          title="No audit entries"
+          text="Administrative actions will be recorded here."
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">

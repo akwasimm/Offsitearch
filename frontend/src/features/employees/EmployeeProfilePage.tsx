@@ -187,7 +187,7 @@ export default function EmployeeProfilePage() {
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-[28px] font-semibold tracking-tight text-ink">{p.name}</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-ink">{p.name}</h1>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     p.is_active ? 'bg-successSoft text-success' : 'bg-surfaceWarm text-muted'

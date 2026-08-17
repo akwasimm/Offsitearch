@@ -3,7 +3,7 @@ import { CalendarDays, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { createHoliday, deleteHoliday, getHolidays, updateHoliday } from '../../api/settings';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { formatDate } from '../../lib/date';
@@ -54,7 +54,7 @@ export function HolidaysTab() {
           ))}
         </div>
       ) : (holidays.data ?? []).length === 0 ? (
-        <EmptyState title="No holidays" description="Add your first office holiday." />
+        <EmptyState icon={CalendarDays} title="No holidays" text="Add your first office holiday." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
           <table className="w-full text-left text-sm">

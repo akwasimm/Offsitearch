@@ -134,7 +134,7 @@ export default function EmployeeDirectoryPage() {
       <header className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[28px] font-semibold tracking-tight text-ink">Employees</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Employees</h1>
             <p className="mt-1 text-sm text-muted">Directory of everyone at the studio.</p>
           </div>
           {isAdmin && (

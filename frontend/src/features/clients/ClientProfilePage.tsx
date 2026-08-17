@@ -104,8 +104,8 @@ export default function ClientProfilePage() {
             )}
           </div>
           <div>
-            <h1 className="text-[28px] font-semibold tracking-tight text-ink">{client.name}</h1>
-            <p className="mt-0.5 text-sm text-muted">
+            <h1 className="text-2xl font-bold tracking-tight text-ink">{client.name}</h1>
+            <p className="mt-1 text-sm text-muted">
               {clientTypeLabel(client.client_type)}
               {client.company_name ? ` · ${client.company_name}` : ''}
             </p>

@@ -152,10 +152,10 @@ export default function LoginPage() {
               <span className="h-px w-10 bg-orange" />
             </span>
 
-            <h2 className="text-[28px] font-semibold leading-9 tracking-tight text-ink">
+            <h2 className="text-2xl font-bold leading-9 tracking-tight text-ink">
               Welcome back
             </h2>
-            <p className="mt-1 text-sm text-graphite">Sign in with your studio account to continue.</p>
+            <p className="mt-1 text-sm text-muted">Sign in with your studio account to continue.</p>
 
             {formError && (
               <div className="mt-5">

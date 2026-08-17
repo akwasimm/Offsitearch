@@ -9,7 +9,7 @@ import {
   getVendors,
   updateVendor,
 } from '../../api/vendors';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import {
@@ -148,7 +148,7 @@ export default function VendorsPage() {
       ) : (vendors.data ?? []).length === 0 ? (
         <EmptyState
           title="No vendors found"
-          description="Add your first vendor to get started."
+          text="Add your first vendor to get started."
           icon={Building2}
         />
       ) : (

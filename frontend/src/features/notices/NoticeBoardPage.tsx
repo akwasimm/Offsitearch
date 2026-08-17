@@ -3,7 +3,7 @@ import { Megaphone, Pencil, Pin, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { createNotice, deleteNotice, getNotices, updateNotice } from '../../api/notices';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { noticeImportanceMeta } from '../../lib/constants';
@@ -81,7 +81,7 @@ export default function NoticeBoardPage() {
       ) : sorted.length === 0 ? (
         <EmptyState
           title="No notices yet"
-          description="Announcements will appear here."
+          text="Announcements will appear here."
           icon={Megaphone}
         />
       ) : (

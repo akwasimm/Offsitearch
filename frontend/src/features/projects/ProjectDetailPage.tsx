@@ -10,7 +10,6 @@ import {
   Trash2,
   UserRound,
   Users,
-  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -27,26 +26,26 @@ import {
   updatePhase,
   updateProject,
 } from '../../api/projects';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import {
   canAccess,
   formatINR,
   phaseStatusMeta,
-  PROJECT_STATUS_OPTIONS,
-  PROJECT_TYPE_OPTIONS,
   projectTypeLabel,
 } from '../../lib/constants';
-import { toISODate } from '../../lib/date';
 import { useAuthStore } from '../../store/authStore';
-import type { PhaseStatus, ProjectCreateInput, ProjectDetail, ProjectType } from '../../lib/types';
+import type { PhaseStatus, ProjectCreateInput, ProjectDetail } from '../../lib/types';
 import { ProjectStatusBadge } from './components/ProjectStatusBadge';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
+import EditProjectModal from './components/EditProjectModal';
+import PhaseEditModal from './components/PhaseEditModal';
+import TimelineView from './components/TimelineView';
 
 type Tab = 'overview' | 'phases' | 'team' | 'timeline';
 
 const PHASE_FLOW: PhaseStatus[] = ['not_started', 'in_progress', 'completed'];
-const PHASE_STATUS_OPTIONS: PhaseStatus[] = ['not_started', 'in_progress', 'completed', 'delayed'];
 
 const PHASE_BAR_COLOR: Record<PhaseStatus, string> = {
   not_started: 'bg-graphite/30',
@@ -55,17 +54,8 @@ const PHASE_BAR_COLOR: Record<PhaseStatus, string> = {
   delayed: 'bg-danger',
 };
 
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
 const secondaryBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
-const modalFieldClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
-
-function projectStatusLabel(status: string): string {
-  return status.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-}
 
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -76,6 +66,8 @@ export default function ProjectDetailPage() {
   const [tab, setTab] = useState<Tab>('overview');
   const [showAddMember, setShowAddMember] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
+  const [deletingPhaseId, setDeletingPhaseId] = useState<number | null>(null);
 
   const project = useQuery({ queryKey: ['project', projectId], queryFn: () => getProject(projectId) });
   const employees = useQuery({
@@ -167,7 +159,7 @@ export default function ProjectDetailPage() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <Breadcrumbs items={[{ label: 'Projects', to: '/projects' }, { label: data.name }]} />
-              <h1 className="text-[28px] font-semibold tracking-tight text-ink">{data.name}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-ink">{data.name}</h1>
               <p className="mt-1 text-sm text-muted">
                 {data.project_code} · {projectTypeLabel(data.project_type)}
               </p>
@@ -185,11 +177,7 @@ export default function ProjectDetailPage() {
               )}
               {user?.role === 'super_admin' && (
                 <button
-                  onClick={() => {
-                    if (window.confirm(`Delete project "${data.name}"? This cannot be undone.`)) {
-                      deleteMutation.mutate();
-                    }
-                  }}
+                  onClick={() => setDeletingProject(true)}
                   disabled={deleteMutation.isPending}
                   className="inline-flex h-9 items-center gap-2 rounded-md border border-danger/30 bg-surface px-3 text-sm font-medium text-danger transition hover:bg-dangerSoft disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -262,11 +250,7 @@ export default function ProjectDetailPage() {
               canManage={canManage}
               onUpdatePhase={(phaseId, payload) => phaseMutation.mutate({ phaseId, payload })}
               onAddPhase={(name, studioFee) => addPhaseMutation.mutate({ name, studio_fee: studioFee })}
-              onDeletePhase={(phaseId) => {
-                if (window.confirm('Delete this phase? This cannot be undone.')) {
-                  deletePhaseMutation.mutate(phaseId);
-                }
-              }}
+              onDeletePhase={(phaseId) => setDeletingPhaseId(phaseId)}
               addPending={addPhaseMutation.isPending}
               updatePending={phaseMutation.isPending}
               deletePending={deletePhaseMutation.isPending}
@@ -300,268 +284,33 @@ export default function ProjectDetailPage() {
           error={editMutation.error as { response?: { data?: { detail?: string } } } | null}
         />
       )}
+
+      {deletingProject && (
+        <ConfirmDialog
+          title="Delete project?"
+          message="This cannot be undone. All phases and team assignments will be removed."
+          confirmLabel="Delete project"
+          pending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate(undefined, { onSuccess: () => setDeletingProject(false) })}
+          onClose={() => setDeletingProject(false)}
+        />
+      )}
+
+      {deletingPhaseId !== null && (
+        <ConfirmDialog
+          title="Delete phase?"
+          message="This cannot be undone. All phase data will be removed."
+          confirmLabel="Delete phase"
+          pending={deletePhaseMutation.isPending}
+          onConfirm={() => deletePhaseMutation.mutate(deletingPhaseId, { onSuccess: () => setDeletingPhaseId(null) })}
+          onClose={() => setDeletingPhaseId(null)}
+        />
+      )}
     </div>
   );
 }
 
-function EditProjectModal({
-  project,
-  clients,
-  employees,
-  canAssignLead,
-  onClose,
-  onSubmit,
-  pending,
-  error,
-}: {
-  project: ProjectDetail;
-  clients: { id: number; name: string }[];
-  employees: { id: number; name: string }[];
-  canAssignLead: boolean;
-  onClose: () => void;
-  onSubmit: (payload: Partial<ProjectCreateInput>) => void;
-  pending: boolean;
-  error: { response?: { data?: { detail?: string } } } | null;
-}) {
-  const [form, setForm] = useState({
-    name: project.name,
-    project_type: project.project_type as ProjectType,
-    status: project.status,
-    priority: project.priority,
-    category: project.category ?? '',
-    client_id: project.client_id ?? '',
-    project_lead_id: project.project_lead_id ?? '',
-    location: project.location ?? '',
-    plot_area: project.plot_area ?? '',
-    built_up_area: project.built_up_area ?? '',
-    no_of_floors: project.no_of_floors ?? '',
-    budget: project.budget ?? '',
-    studio_fee: project.studio_fee ?? '',
-    fee_type: project.fee_type ?? '',
-    fee_percent: project.fee_percent ?? '',
-    start_date: project.start_date ?? toISODate(new Date()),
-    end_date: project.end_date ?? '',
-    description: project.description ?? '',
-  });
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    onSubmit({
-      name: form.name,
-      project_type: form.project_type,
-      status: form.status,
-      priority: form.priority,
-      category: form.category || undefined,
-      client_id: form.client_id === '' ? null : Number(form.client_id),
-      project_lead_id: form.project_lead_id === '' ? null : Number(form.project_lead_id),
-      location: form.location || undefined,
-      plot_area: form.plot_area === '' ? null : Number(form.plot_area),
-      built_up_area: form.built_up_area === '' ? null : Number(form.built_up_area),
-      no_of_floors: form.no_of_floors || undefined,
-      budget: form.budget === '' ? null : Number(form.budget),
-      studio_fee: form.studio_fee === '' ? null : Number(form.studio_fee),
-      fee_type: form.fee_type || undefined,
-      fee_percent: form.fee_percent === '' ? null : Number(form.fee_percent),
-      start_date: form.start_date || null,
-      end_date: form.end_date || null,
-      description: form.description || undefined,
-    });
-  }
-
-  const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold tracking-tight text-ink">Edit project</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <form onSubmit={submit} className="mt-4 space-y-4">
-          <label className="block">
-            <span className={modalLabelClass}>Name</span>
-            <input
-              required
-              value={form.name}
-              onChange={(e) => set('name', e.target.value)}
-              className={modalFieldClass}
-            />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Type</span>
-              <select
-                value={form.project_type}
-                onChange={(e) => set('project_type', e.target.value)}
-                className={modalFieldClass}
-              >
-                {PROJECT_TYPE_OPTIONS.map((t) => (
-                  <option key={t} value={t}>
-                    {projectTypeLabel(t)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>Status</span>
-              <select value={form.status} onChange={(e) => set('status', e.target.value)} className={modalFieldClass}>
-                {PROJECT_STATUS_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {projectStatusLabel(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Category</span>
-              <input value={form.category} onChange={(e) => set('category', e.target.value)} placeholder="e.g. Villa, Apartment" className={modalFieldClass} />
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>Priority</span>
-              <select value={form.priority} onChange={(e) => set('priority', e.target.value)} className={modalFieldClass}>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
-            </label>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Client</span>
-              <select value={form.client_id} onChange={(e) => set('client_id', e.target.value)} className={modalFieldClass}>
-                <option value="">No client</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>Project lead</span>
-              <select
-                value={form.project_lead_id}
-                onChange={(e) => set('project_lead_id', e.target.value)}
-                disabled={!canAssignLead}
-                className={`${modalFieldClass} disabled:cursor-not-allowed disabled:opacity-60`}
-              >
-                <option value="">No project lead</option>
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Location</span>
-              <input value={form.location} onChange={(e) => set('location', e.target.value)} className={modalFieldClass} />
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>No. of floors</span>
-              <input value={form.no_of_floors} onChange={(e) => set('no_of_floors', e.target.value)} placeholder="e.g. G+2" className={modalFieldClass} />
-            </label>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Budget (₹)</span>
-              <input
-                type="number"
-                value={form.budget}
-                onChange={(e) => set('budget', e.target.value)}
-                className={modalFieldClass}
-              />
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>Studio fee (₹)</span>
-              <input
-                type="number"
-                value={form.studio_fee}
-                onChange={(e) => set('studio_fee', e.target.value)}
-                className={modalFieldClass}
-              />
-            </label>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Plot area</span>
-              <input
-                type="number"
-                value={form.plot_area}
-                onChange={(e) => set('plot_area', e.target.value)}
-                placeholder="sq.ft"
-                className={modalFieldClass}
-              />
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>Built-up area</span>
-              <input
-                type="number"
-                value={form.built_up_area}
-                onChange={(e) => set('built_up_area', e.target.value)}
-                placeholder="sq.ft"
-                className={modalFieldClass}
-              />
-            </label>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Fee type</span>
-              <input value={form.fee_type} onChange={(e) => set('fee_type', e.target.value)} placeholder="e.g. percent" className={modalFieldClass} />
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>Fee %</span>
-              <input
-                type="number"
-                value={form.fee_percent}
-                onChange={(e) => set('fee_percent', e.target.value)}
-                className={modalFieldClass}
-              />
-            </label>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Start date</span>
-              <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} className={modalFieldClass} />
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>End date</span>
-              <input type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} className={modalFieldClass} />
-            </label>
-          </div>
-          <label className="block">
-            <span className={modalLabelClass}>Description</span>
-            <textarea
-              value={form.description}
-              onChange={(e) => set('description', e.target.value)}
-              rows={3}
-              className={`${modalFieldClass} h-auto py-2`}
-            />
-          </label>
-          {error?.response?.data?.detail && (
-            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
-              {error.response.data.detail}
-            </div>
-          )}
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className={secondaryBtnClass}>
-              Cancel
-            </button>
-            <button type="submit" disabled={pending} className={primaryBtnClass}>
-              {pending ? 'Saving…' : 'Save changes'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
 
 function OverviewTab({ data }: { data: ProjectDetail }) {
   const rows: [string, string][] = [
@@ -750,105 +499,7 @@ function PhasesTab({
   );
 }
 
-function PhaseEditModal({
-  phase,
-  pending,
-  onClose,
-  onSubmit,
-}: {
-  phase: { id: number; name: string; status: PhaseStatus; start_date: string; end_date: string; completion_pct: number; studio_fee: string };
-  pending: boolean;
-  onClose: () => void;
-  onSubmit: (payload: { name: string; status: PhaseStatus; start_date: string | null; end_date: string | null; completion_pct: number; studio_fee?: number | null }) => void;
-}) {
-  const [name, setName] = useState(phase.name);
-  const [status, setStatus] = useState<PhaseStatus>(phase.status);
-  const [startDate, setStartDate] = useState(phase.start_date);
-  const [endDate, setEndDate] = useState(phase.end_date);
-  const [completion, setCompletion] = useState(String(phase.completion_pct));
-  const [studioFee, setStudioFee] = useState(phase.studio_fee);
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const pct = Math.min(100, Math.max(0, Number(completion) || 0));
-    onSubmit({
-      name: name.trim() || phase.name,
-      status,
-      start_date: startDate || null,
-      end_date: endDate || null,
-      completion_pct: status === 'completed' ? 100 : pct,
-      studio_fee: studioFee === '' ? null : Number(studioFee),
-    });
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold tracking-tight text-ink">Edit phase</h3>
-          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <form onSubmit={submit} className="mt-4 space-y-4">
-          <label className="block">
-            <span className={modalLabelClass}>Phase name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} className={modalFieldClass} />
-          </label>
-          <label className="block">
-            <span className={modalLabelClass}>Status</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value as PhaseStatus)} className={modalFieldClass}>
-              {PHASE_STATUS_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {phaseStatusMeta(s).label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={modalLabelClass}>Start date</span>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={modalFieldClass} />
-            </label>
-            <label className="block">
-              <span className={modalLabelClass}>End date</span>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={modalFieldClass} />
-            </label>
-          </div>
-          <label className="block">
-            <span className={modalLabelClass}>Completion (%)</span>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              value={completion}
-              onChange={(e) => setCompletion(e.target.value)}
-              className={modalFieldClass}
-            />
-          </label>
-          <label className="block">
-            <span className={modalLabelClass}>Studio Fee (INR)</span>
-            <input
-              type="number"
-              value={studioFee}
-              onChange={(e) => setStudioFee(e.target.value)}
-              placeholder="0"
-              className={modalFieldClass}
-            />
-          </label>
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className={secondaryBtnClass}>
-              Cancel
-            </button>
-            <button type="submit" disabled={pending} className={primaryBtnClass}>
-              {pending ? 'Saving…' : 'Save phase'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
 
 function TeamTab({
   members,
@@ -976,79 +627,4 @@ function TimelineTab({ projectId, start, end }: { projectId: number; start: stri
   return <TimelineView start={start} end={end} timeline={timeline.data} loading={timeline.isPending} />;
 }
 
-function TimelineView({
-  start,
-  end,
-  timeline,
-  loading,
-}: {
-  start: string | null;
-  end: string | null;
-  timeline: { start_date: string | null; end_date: string | null; rows: { id: number; name: string; order_index: number; status: PhaseStatus; start_date: string | null; end_date: string | null; completion_pct: string }[] } | undefined;
-  loading: boolean;
-}) {
-  const rows = timeline?.rows ?? [];
-  const rangeStart = timeline?.start_date ?? start;
-  const rangeEnd = timeline?.end_date ?? end;
 
-  if (loading) {
-    return <Skeleton className="h-40 w-full" />;
-  }
-  if (!rangeStart || !rangeEnd) {
-    return <EmptyState icon={CalendarRange} title="Set project start and end dates to see the timeline." />;
-  }
-
-  const s = new Date(rangeStart);
-  const e = new Date(rangeEnd);
-  const totalDays = Math.max(1, (e.getTime() - s.getTime()) / 86400000);
-  const months: string[] = [];
-  const cursor = new Date(s.getFullYear(), s.getMonth(), 1);
-  while (cursor <= e) {
-    months.push(cursor.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }));
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-
-  const left = (d: string | null) => {
-    if (!d) return 0;
-    const diff = (new Date(d).getTime() - s.getTime()) / 86400000;
-    return Math.max(0, Math.min(100, (diff / totalDays) * 100));
-  };
-  const width = (a: string | null, b: string | null) => {
-    const startPct = left(a);
-    const endPct = b ? left(b) : 100;
-    return Math.max(2, endPct - startPct);
-  };
-
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
-      <div className="min-w-[640px] p-4">
-        <div className="mb-2 grid grid-cols-1" style={{ gridTemplateColumns: `220px 1fr` }}>
-          <div />
-          <div className="flex">
-            {months.map((m, i) => (
-              <div key={i} className="flex-1 border-l border-border px-2 text-xs text-muted">
-                {m}
-              </div>
-            ))}
-          </div>
-        </div>
-        {rows.map((r) => {
-          return (
-            <div key={r.id} className="grid grid-cols-[220px_1fr] items-center gap-0 border-t border-border py-1.5">
-              <div className="pr-3">
-                <p className="truncate text-sm font-medium text-ink">{r.name}</p>
-              </div>
-              <div className="relative h-7">
-                <div className="absolute inset-y-2 left-0 right-0 rounded bg-graphite/5" />
-                <div
-                  className={`absolute inset-y-2 rounded ${PHASE_BAR_COLOR[r.status]}`}
-                  style={{ left: `${left(r.start_date)}%`, width: `${width(r.start_date, r.end_date)}%` }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}

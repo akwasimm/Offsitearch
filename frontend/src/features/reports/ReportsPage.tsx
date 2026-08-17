@@ -18,7 +18,7 @@ import {
   getHrReport,
   getProjectsReport,
 } from '../../api/reports';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { formatINR, projectStatusMeta, projectTypeLabel } from '../../lib/constants';
@@ -209,7 +209,7 @@ function AttendanceReport() {
           ))}
         </div>
       ) : (report.data ?? []).length === 0 ? (
-        <EmptyState title="No attendance records" description="Nothing logged in the selected range." />
+        <EmptyState icon={FileSpreadsheet} title="No attendance records" text="Nothing logged in the selected range." />
       ) : (
         <ReportTable
           columns={['Date', 'Employee', 'Status', 'Check-in', 'Check-out', 'Hours']}
@@ -287,7 +287,7 @@ function ProjectsReport() {
           ))}
         </div>
       ) : (report.data?.rows ?? []).length === 0 ? (
-        <EmptyState title="No projects match the filters" />
+        <EmptyState icon={Building2} title="No projects match the filters" />
       ) : (
         <ReportTable
           columns={['Code', 'Name', 'Client', 'Type', 'Status', 'Progress', 'Budget', 'Fee', 'Expenses', 'Hours']}
@@ -362,7 +362,7 @@ function FinanceReport() {
           ))}
         </div>
       ) : (report.data?.rows ?? []).length === 0 ? (
-        <EmptyState title="No invoices in this period" />
+        <EmptyState icon={FileSpreadsheet} title="No invoices in this period" />
       ) : (
         <ReportTable
           columns={['Invoice', 'Client', 'Date', 'Due', 'Total', 'Paid', 'Outstanding', 'Status']}
@@ -440,7 +440,7 @@ function HrReport() {
           ))}
         </div>
       ) : (report.data?.rows ?? []).length === 0 ? (
-        <EmptyState title="No HR data for this month" />
+        <EmptyState icon={Users} title="No HR data for this month" />
       ) : (
         <ReportTable
           columns={['Employee', 'Designation', 'Role', 'Present', 'Absent', 'Attendance', 'Leave (YTD)']}

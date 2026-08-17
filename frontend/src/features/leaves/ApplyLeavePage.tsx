@@ -86,7 +86,7 @@ export default function ApplyLeavePage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-ink">Leave</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Leave</h1>
           <p className="mt-1 text-sm text-muted">Request time off and track where it lands.</p>
         </div>
         <LeaveTabs role={user?.role} />

@@ -13,7 +13,7 @@ import {
   uploadSiteVisitPhoto,
 } from '../../api/siteVisits';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { siteVisitStatusMeta } from '../../lib/constants';
@@ -101,7 +101,7 @@ export default function SiteVisitsPage() {
       ) : sorted.length === 0 ? (
         <EmptyState
           title="No site visits"
-          description="Logged site visits will appear here."
+          text="Logged site visits will appear here."
           icon={HardHat}
         />
       ) : (

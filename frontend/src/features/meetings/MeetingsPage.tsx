@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { createMeeting, deleteMeeting, getMeetings, rsvpMeeting, updateMeeting } from '../../api/meetings';
 import { getUsers } from '../../api/settings';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { MEETING_TYPE_OPTIONS, meetingStatusMeta, meetingTypeLabel } from '../../lib/constants';
@@ -69,7 +69,7 @@ export default function MeetingsPage() {
       ) : upcoming.length === 0 ? (
         <EmptyState
           title="No upcoming meetings"
-          description="Scheduled meetings will appear here."
+          text="Scheduled meetings will appear here."
           icon={CalendarDays}
         />
       ) : (

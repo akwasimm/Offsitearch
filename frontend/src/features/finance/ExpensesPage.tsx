@@ -9,6 +9,9 @@ import {
   getExpenses,
   uploadExpenseReceipt,
 } from '../../api/finance';
+import { EmptyState } from '../../components/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { useToast } from '../../components/Toast';
 import {
   expenseCategoryLabel,
   expenseStatusMeta,
@@ -22,6 +25,16 @@ import { FinanceTabs } from './components/FinanceTabs';
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
 }
+
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const selectClass =
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 const STATUS_TABS: { key: string; label: string }[] = [
   { key: '', label: 'All' },
@@ -54,38 +67,35 @@ export default function ExpensesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Expenses</h1>
-          <p className="mt-1 text-sm text-text-secondary">
+          <h1 className="text-2xl font-bold text-ink">Expenses</h1>
+          <p className="mt-1 text-sm text-muted">
             Record project costs and route them through approval.
           </p>
         </div>
-        <button
-          onClick={() => setCreating(true)}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
-        >
+        <button onClick={() => setCreating(true)} className={primaryBtnClass}>
           <Plus className="h-4 w-4" /> Add Expense
         </button>
       </div>
       <FinanceTabs role={user?.role} />
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-xl border border-gray-200 bg-card p-5">
-          <p className="text-sm text-text-secondary">Total recorded</p>
-          <p className="mt-1 text-2xl font-bold text-text">{formatINR(totals.total)}</p>
+        <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
+          <p className="text-sm text-muted">Total recorded</p>
+          <p className="mt-1 text-2xl font-bold text-ink">{formatINR(totals.total)}</p>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-card p-5">
-          <p className="text-sm text-text-secondary">Approved</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">{formatINR(totals.approved)}</p>
+        <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
+          <p className="text-sm text-muted">Approved</p>
+          <p className="mt-1 text-2xl font-bold text-success">{formatINR(totals.approved)}</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
+      <div className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-surface p-1">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setStatus(tab.key)}
             className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-              status === tab.key ? 'bg-primary text-white' : 'text-text-secondary hover:text-text'
+              status === tab.key ? 'bg-orange text-white' : 'text-muted hover:text-ink'
             }`}
           >
             {tab.label}
@@ -94,22 +104,22 @@ export default function ExpensesPage() {
       </div>
 
       {expenses.isPending ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+        <div className="space-y-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-xl" />
+          ))}
         </div>
       ) : (expenses.data ?? []).length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-card py-16 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-700">
-            <Receipt className="h-6 w-6" />
-          </div>
-          <h3 className="mt-4 text-base font-bold text-text">No expenses found</h3>
-          <p className="mt-1 text-sm text-text-secondary">Add your first expense record.</p>
-        </div>
+        <EmptyState
+          title="No expenses found"
+          description="Add your first expense record."
+          icon={Receipt}
+        />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-card">
+        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-text-secondary">
+              <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-3 font-semibold">Date</th>
                 <th className="px-4 py-3 font-semibold">Category</th>
                 <th className="px-4 py-3 font-semibold">Description</th>
@@ -123,16 +133,16 @@ export default function ExpensesPage() {
               {(expenses.data ?? []).map((exp) => {
                 const meta = expenseStatusMeta(exp.status);
                 return (
-                  <tr key={exp.id} className="border-b border-gray-100">
-                    <td className="px-4 py-3 text-text-secondary">{exp.expense_date ?? '—'}</td>
+                  <tr key={exp.id} className="border-b border-border last:border-0 hover:bg-surfaceWarm">
+                    <td className="px-4 py-3 text-muted">{exp.expense_date ?? '—'}</td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
+                      <span className="rounded-full bg-surfaceWarm px-2.5 py-1 text-xs font-medium text-graphite">
                         {expenseCategoryLabel(exp.category as ExpenseCategory)}
                       </span>
                     </td>
-                    <td className="max-w-56 truncate px-4 py-3 text-text">{exp.description ?? '—'}</td>
-                    <td className="px-4 py-3 text-text-secondary">{exp.project_code ?? '—'}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-text">{formatINR(exp.amount)}</td>
+                    <td className="max-w-56 truncate px-4 py-3 text-ink">{exp.description ?? '—'}</td>
+                    <td className="px-4 py-3 text-muted">{exp.project_code ?? '—'}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-ink">{formatINR(exp.amount)}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badge}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
@@ -170,7 +180,7 @@ function ExpenseRowActions({ expense }: { expense: Expense }) {
           onClick={() => decide.mutate(true)}
           disabled={decide.isPending}
           title="Approve"
-          className="rounded-lg p-1.5 text-emerald-600 transition hover:bg-emerald-50"
+          className="rounded-lg p-1.5 text-success transition hover:bg-successSoft"
         >
           <Check className="h-4 w-4" />
         </button>
@@ -178,7 +188,7 @@ function ExpenseRowActions({ expense }: { expense: Expense }) {
           onClick={() => decide.mutate(false)}
           disabled={decide.isPending}
           title="Reject"
-          className="rounded-lg p-1.5 text-red-600 transition hover:bg-red-50"
+          className="rounded-lg p-1.5 text-danger transition hover:bg-dangerSoft"
         >
           <X className="h-4 w-4" />
         </button>
@@ -191,7 +201,7 @@ function ExpenseRowActions({ expense }: { expense: Expense }) {
       <button
         onClick={() => download.mutate()}
         title="Receipt"
-        className="rounded-lg p-1.5 text-text-secondary transition hover:bg-gray-100"
+        className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm"
       >
         <Download className="h-4 w-4" />
       </button>
@@ -201,6 +211,7 @@ function ExpenseRowActions({ expense }: { expense: Expense }) {
 
 function CreateExpenseModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [category, setCategory] = useState<ExpenseCategory>('travel');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -231,7 +242,11 @@ function CreateExpenseModal({ onClose }: { onClose: () => void }) {
       }
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['finance-overview'] });
+      toast('Expense saved', 'success');
       onClose();
+    },
+    onError: (err) => {
+      toast(errDetail(err) ?? 'Failed to save expense', 'error');
     },
   });
 
@@ -241,22 +256,22 @@ function CreateExpenseModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">Add Expense</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">Add Expense</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Category
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${selectClass} mt-1`}
               >
                 {EXPENSE_CATEGORY_OPTIONS.map((c) => (
                   <option key={c} value={c}>
@@ -265,7 +280,7 @@ function CreateExpenseModal({ onClose }: { onClose: () => void }) {
                 ))}
               </select>
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Amount (INR)
               <input
                 required
@@ -274,24 +289,24 @@ function CreateExpenseModal({ onClose }: { onClose: () => void }) {
                 step="any"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${inputClass} mt-1`}
               />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Date
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${inputClass} mt-1`}
               />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Project (optional)
               <select
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value === '' ? '' : Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${selectClass} mt-1`}
               >
                 <option value="">No project</option>
                 {(projects.data?.items ?? []).map((p: ProjectListItem) => (
@@ -302,52 +317,48 @@ function CreateExpenseModal({ onClose }: { onClose: () => void }) {
               </select>
             </label>
           </div>
-          <label className="block text-xs text-text-secondary">
+          <label className={modalLabelClass}>
             Description
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className={`${inputClass} mt-1`}
             />
           </label>
-          <label className="block text-xs text-text-secondary">
+          <label className={modalLabelClass}>
             Paid by
             <input
               value={paidBy}
               onChange={(e) => setPaidBy(e.target.value)}
               placeholder="Person / company"
-              className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className={`${inputClass} mt-1`}
             />
           </label>
-          <label className="block text-xs text-text-secondary">
+          <label className={modalLabelClass}>
             Receipt (optional)
             <input
               type="file"
               accept="image/*,.pdf"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="mt-1 w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-text hover:file:bg-gray-200"
+              className={`${inputClass} mt-1 file:mr-3 file:rounded-md file:border-0 file:bg-surfaceWarm file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:bg-border`}
             />
           </label>
 
           {errDetail(create.error) && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-lg bg-dangerSoft px-3 py-2 text-sm text-danger">
               {errDetail(create.error)}
             </div>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={create.isPending || !amount}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className={primaryBtnClass}
             >
               {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Save Expense

@@ -93,6 +93,10 @@ export async function addPhase(
   return data;
 }
 
+export async function deletePhase(projectId: number, phaseId: number): Promise<void> {
+  await api.delete(`/projects/${projectId}/phases/${phaseId}`);
+}
+
 export function listProjectItemLabel(item: ProjectListItem): string {
   return item.project_code;
 }

@@ -8,6 +8,7 @@ interface ToastItem {
   id: number;
   message: string;
   tone: ToastTone;
+  leaving: boolean;
 }
 
 interface ToastContextValue {
@@ -16,25 +17,76 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const TONE_STYLES: Record<ToastTone, { wrap: string; icon: ReactNode }> = {
-  success: { wrap: 'border-emerald-200 bg-emerald-50 text-emerald-800', icon: <CheckCircle2 className="h-4 w-4 text-emerald-600" /> },
-  error: { wrap: 'border-red-200 bg-red-50 text-red-800', icon: <XCircle className="h-4 w-4 text-red-600" /> },
-  info: { wrap: 'border-sky-200 bg-sky-50 text-sky-800', icon: <Info className="h-4 w-4 text-sky-600" /> },
+const TONE_CONFIG: Record<
+  ToastTone,
+  {
+    wrap: string;
+    iconBg: string;
+    icon: ReactNode;
+    accent: string;
+  }
+> = {
+  success: {
+    wrap: 'border-success/30 bg-surface text-ink',
+    iconBg: 'bg-successSoft text-success',
+    icon: <CheckCircle2 className="h-[18px] w-[18px]" />,
+    accent: 'bg-success',
+  },
+  error: {
+    wrap: 'border-danger/30 bg-surface text-ink',
+    iconBg: 'bg-dangerSoft text-danger',
+    icon: <XCircle className="h-[18px] w-[18px]" />,
+    accent: 'bg-danger',
+  },
+  info: {
+    wrap: 'border-info/30 bg-surface text-ink',
+    iconBg: 'bg-infoSoft text-info',
+    icon: <Info className="h-[18px] w-[18px]" />,
+    accent: 'bg-info',
+  },
 };
+
+const TOAST_DURATION = 5000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismiss = useCallback((id: number) => {
-    setItems((prev) => prev.filter((t) => t.id !== id));
+    const timer = timers.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timers.current.delete(id);
+    }
+    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    setTimeout(() => {
+      setItems((prev) => prev.filter((t) => t.id !== id));
+    }, 200);
   }, []);
 
   const toast = useCallback(
     (message: string, tone: ToastTone = 'info') => {
       const id = nextId.current++;
-      setItems((prev) => [...prev.slice(-3), { id, message, tone }]);
-      window.setTimeout(() => dismiss(id), 4500);
+      setItems((prev) => [...prev.slice(-4), { id, message, tone, leaving: false }]);
+      const timer = setTimeout(() => dismiss(id), TOAST_DURATION);
+      timers.current.set(id, timer);
+    },
+    [dismiss],
+  );
+
+  const pauseTimer = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timers.current.delete(id);
+    }
+  }, []);
+
+  const resumeTimer = useCallback(
+    (id: number) => {
+      const timer = setTimeout(() => dismiss(id), 3000);
+      timers.current.set(id, timer);
     },
     [dismiss],
   );
@@ -42,22 +94,48 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-80 flex-col gap-2">
-        {items.map((t) => (
-          <div
-            key={t.id}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm shadow-overlay ${TONE_STYLES[t.tone].wrap}`}
-          >
-            <span className="mt-0.5 shrink-0">{TONE_STYLES[t.tone].icon}</span>
-            <span className="min-w-0 flex-1">{t.message}</span>
-            <button
-              onClick={() => dismiss(t.id)}
-              className="shrink-0 rounded p-0.5 opacity-60 transition hover:opacity-100"
+      <div className="pointer-events-none fixed bottom-5 right-5 z-[60] flex w-[360px] max-w-[calc(100vw-2.5rem)] flex-col gap-2.5">
+        {items.map((t) => {
+          const config = TONE_CONFIG[t.tone];
+          return (
+            <div
+              key={t.id}
+              onMouseEnter={() => {
+                if (!t.leaving) pauseTimer(t.id);
+              }}
+              onMouseLeave={() => {
+                if (!t.leaving) resumeTimer(t.id);
+              }}
+              className={`pointer-events-auto relative overflow-hidden rounded-lg border bg-surface shadow-card ${config.wrap} ${
+                t.leaving ? 'toast-exit' : 'toast-enter'
+              }`}
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ))}
+              <div className="flex items-start gap-3 px-4 py-3">
+                <span
+                  className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${config.iconBg}`}
+                >
+                  {config.icon}
+                </span>
+                <span className="min-w-0 flex-1 pt-0.5 text-sm leading-snug text-ink">{t.message}</span>
+                <button
+                  onClick={() => dismiss(t.id)}
+                  className="mt-0.5 shrink-0 rounded-md p-0.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+                  aria-label="Dismiss"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="h-[3px] w-full bg-border/50">
+                <div
+                  className={`h-full rounded-full ${config.accent} ${
+                    t.leaving ? '' : 'toast-progress'
+                  }`}
+                  style={{ width: t.leaving ? '0%' : undefined }}
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

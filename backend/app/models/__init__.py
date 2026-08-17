@@ -3,7 +3,6 @@ from app.models.attendance import Attendance
 from app.models.audit_log import AuditLog
 from app.models.client import Client, ClientCommunication
 from app.models.department import Department
-from app.models.document import Document, DocumentFolder, DocumentVersion
 from app.models.employee_document import EmployeeDocument
 from app.models.finance import Expense, Invoice, InvoiceItem
 from app.models.holiday import Holiday
@@ -18,7 +17,6 @@ from app.models.salary_component import SalaryComponent
 from app.models.setting import Setting
 from app.models.site_visit import SiteVisit, SiteVisitPhoto
 from app.models.task import Task, TaskChecklist
-from app.models.timesheet import Timesheet, TimesheetEntry
 from app.models.user import User
 from app.models.vendor import Vendor, VendorProject
 
@@ -29,9 +27,6 @@ __all__ = [
     "Client",
     "ClientCommunication",
     "Department",
-    "Document",
-    "DocumentFolder",
-    "DocumentVersion",
     "EmployeeDocument",
     "Expense",
     "Holiday",
@@ -55,8 +50,6 @@ __all__ = [
     "SiteVisitPhoto",
     "Task",
     "TaskChecklist",
-    "Timesheet",
-    "TimesheetEntry",
     "User",
     "Vendor",
     "VendorProject",

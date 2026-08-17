@@ -10,9 +10,9 @@ import type { LeaveType } from '../../lib/types';
 import { LeaveTabs } from './components/LeaveTabs';
 
 const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-5 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
 
@@ -92,7 +92,7 @@ export default function ApplyLeavePage() {
         <LeaveTabs role={user?.role} />
       </header>
 
-      <section className="max-w-2xl rounded-lg border border-border bg-surface p-6 shadow-card">
+      <section className="max-w-2xl rounded-xl border border-border bg-surface p-6 shadow-card">
         <div className="mb-5 border-b border-border pb-4">
           <h2 className="text-base font-semibold tracking-tight text-ink">Apply for Leave</h2>
           <p className="mt-0.5 text-xs text-muted">
@@ -101,8 +101,8 @@ export default function ApplyLeavePage() {
         </div>
 
         {prefill && (
-          <div className="mb-5 flex items-start gap-2 rounded-md border border-primary/15 bg-paper px-4 py-3 text-sm">
-            <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <div className="mb-5 flex items-start gap-2 rounded-md border border-navy/15 bg-paper px-4 py-3 text-sm">
+            <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-navy" />
             <span className="text-ink">
               Re-applying after a rejection — your previous details are pre-filled. Adjust and resubmit.
             </span>
@@ -111,7 +111,7 @@ export default function ApplyLeavePage() {
 
         {currentBalance &&
           (remaining > 0 ? (
-            <div className="mb-5 rounded-md border border-primary/15 bg-paper px-4 py-3 text-sm">
+            <div className="mb-5 rounded-md border border-navy/15 bg-paper px-4 py-3 text-sm">
               <p className="text-ink">
                 {leaveTypeLabel(leaveType)} ·{' '}
                 <span className="font-semibold">{remaining} days available</span>
@@ -189,7 +189,7 @@ export default function ApplyLeavePage() {
               onChange={(e) => setReason(e.target.value)}
               rows={3}
               placeholder="Why do you need this leave?"
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
             />
           </label>
 

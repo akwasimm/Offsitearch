@@ -73,7 +73,7 @@ export function MonthCalendar({
             isToday ? 'bg-warningSoft/40' : '',
             isSelected ? 'bg-navy/5 ring-1 ring-inset ring-navy/40' : '',
             clickable
-              ? 'cursor-pointer hover:bg-surfaceWarm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+              ? 'cursor-pointer hover:bg-surfaceWarm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy'
               : 'cursor-default',
           ]
             .filter(Boolean)

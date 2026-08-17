@@ -16,6 +16,8 @@ import { Link } from 'react-router-dom';
 import { getClients } from '../../api/clients';
 import { getEmployees } from '../../api/employees';
 import { createProject, getPhaseTemplates, getProjects } from '../../api/projects';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
 import {
   canAccess,
   formatINR,
@@ -30,20 +32,16 @@ import { ProjectStatusBadge } from './components/ProjectStatusBadge';
 import { ProjectTabs } from './components/ProjectTabs';
 
 const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
 const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 const pageBtnClass =
-  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:cursor-not-allowed disabled:opacity-40';
 const fieldClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const labelClass = 'mb-1 block text-xs font-medium text-muted';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
 
 function ProjectCard({ project }: { project: ProjectListItem }) {
   const raw = Number(project.progress_pct) || 0;
@@ -52,7 +50,7 @@ function ProjectCard({ project }: { project: ProjectListItem }) {
   return (
     <Link
       to={`/projects/${project.id}`}
-      className="group flex flex-col rounded-lg border border-border bg-surface p-5 shadow-card transition hover:border-orange/40 hover:shadow-overlay focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="group flex flex-col rounded-lg border border-border bg-surface p-5 shadow-card transition hover:border-orange/40 hover:shadow-overlay focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
     >
       <div className="flex items-start justify-between gap-2">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy/5 text-navy">
@@ -289,37 +287,43 @@ export default function ProjectsPage() {
           ))}
         </div>
       ) : projects.isError ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-16 text-center">
-          <AlertCircle className="h-6 w-6 text-danger" />
-          <p className="text-sm font-medium text-ink">Projects couldn't be loaded.</p>
-          <button onClick={() => projects.refetch()} className={secondaryBtnClass}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            Retry
-          </button>
-        </div>
+        <EmptyState
+          icon={AlertCircle}
+          title="Projects couldn't be loaded."
+          action={
+            <button onClick={() => projects.refetch()} className={`${secondaryBtnClass} mt-2`}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </button>
+          }
+        />
       ) : projects.data?.items.length === 0 ? (
         filtersActive ? (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-16 text-center">
-            <Search className="h-8 w-8 text-border" />
-            <p className="text-sm font-medium text-ink">No projects match your current filters.</p>
-            <p className="text-xs text-muted">Try adjusting your search or filters.</p>
-            <button onClick={clearFilters} className={`${secondaryBtnClass} mt-3`}>
-              <X className="h-4 w-4" />
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-16 text-center">
-            <FolderKanban className="h-8 w-8 text-border" />
-            <p className="text-sm font-medium text-ink">No projects yet.</p>
-            <p className="text-xs text-muted">Start one — phases are generated from the type template automatically.</p>
-            {canCreate && (
-              <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-3`}>
-                <Plus className="h-4 w-4" />
-                New Project
+          <EmptyState
+            icon={Search}
+            title="No projects match your current filters."
+            text="Try adjusting your search or filters."
+            action={
+              <button onClick={clearFilters} className={`${secondaryBtnClass} mt-2`}>
+                <X className="h-4 w-4" />
+                Clear filters
               </button>
-            )}
-          </div>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={FolderKanban}
+            title="No projects yet."
+            text="Start one — phases are generated from the type template automatically."
+            action={
+              canCreate ? (
+                <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-2`}>
+                  <Plus className="h-4 w-4" />
+                  New Project
+                </button>
+              ) : undefined
+            }
+          />
         )
       ) : (
         <>

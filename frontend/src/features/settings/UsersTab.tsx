@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { getDepartments } from '../../api/employees';
 import { createUser, getUsers, updateUser } from '../../api/settings';
 import { EmptyState } from '../../components/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
 import type {
@@ -16,6 +17,16 @@ import type {
 import { useAuthStore } from '../../store/authStore';
 
 const ROLE_OPTIONS: UserRole[] = ROLE_ORDER.slice(0, 5);
+
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const selectClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export function UsersTab() {
   const me = useAuthStore((s) => s.user);
@@ -36,42 +47,41 @@ export function UsersTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search users…"
-            className="w-64 rounded-lg border border-gray-200 bg-card py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
+            className={`${inputClass} w-64 pl-9`}
           />
         </div>
         {isSuperAdmin && (
-          <button
-            onClick={() => setModal({})}
-            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
-          >
+          <button onClick={() => setModal({})} className={primaryBtnClass}>
             <Plus className="h-4 w-4" /> Add User
           </button>
         )}
       </div>
 
       {!isSuperAdmin && (
-        <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">
+        <p className="rounded-lg bg-warningSoft px-4 py-2 text-sm text-warning">
           Only super admins can create or modify user accounts.
         </p>
       )}
 
       {users.isPending ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+        <div className="space-y-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-xl" />
+          ))}
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState title="No users found" description="Try a different search." />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-card">
+        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-gray-100 bg-surfaceWarm text-xs uppercase tracking-wide text-text-secondary">
+                <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                   <th className="px-4 py-3 font-semibold">Employee</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                   <th className="px-4 py-3 font-semibold">Designation</th>
@@ -82,28 +92,28 @@ export function UsersTab() {
               </thead>
               <tbody>
                 {filtered.map((u) => (
-                  <tr key={u.id} className="border-b border-gray-50 last:border-0 hover:bg-surfaceWarm">
+                  <tr key={u.id} className="border-b border-border last:border-0 hover:bg-surfaceWarm">
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-orange text-xs font-bold text-white">
                           {initials(u.name)}
                         </div>
                         <div>
-                          <p className="font-medium text-text">{u.name}</p>
-                          <p className="text-xs text-text-secondary">{u.email}</p>
+                          <p className="font-medium text-ink">{u.name}</p>
+                          <p className="text-xs text-muted">{u.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 capitalize text-text">{ROLE_LABELS[u.role]}</td>
-                    <td className="px-4 py-2.5 text-text">{u.designation ?? '—'}</td>
-                    <td className="px-4 py-2.5 text-text">{u.department ?? '—'}</td>
+                    <td className="px-4 py-2.5 capitalize text-ink">{ROLE_LABELS[u.role]}</td>
+                    <td className="px-4 py-2.5 text-ink">{u.designation ?? '—'}</td>
+                    <td className="px-4 py-2.5 text-ink">{u.department ?? '—'}</td>
                     <td className="px-4 py-2.5">
                       {u.is_active ? (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                        <span className="rounded-full bg-successSoft px-2 py-0.5 text-xs font-medium text-success">
                           Active
                         </span>
                       ) : (
-                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                        <span className="rounded-full bg-dangerSoft px-2 py-0.5 text-xs font-medium text-danger">
                           Inactive
                         </span>
                       )}
@@ -113,7 +123,7 @@ export function UsersTab() {
                         <div className="flex justify-end">
                           <button
                             onClick={() => setModal({ editing: u })}
-                            className="rounded-lg p-1.5 text-text-secondary transition hover:bg-gray-100"
+                            className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -223,61 +233,67 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy/10 text-navy">
               <UserRound className="h-5 w-5" />
             </div>
-            <h2 className="text-lg font-bold text-text">{editing ? 'Edit user' : 'Add user'}</h2>
+            <h2 className="text-lg font-bold text-ink">{editing ? 'Edit user' : 'Add user'}</h2>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Full name" required>
-              <input required value={form.name} onChange={(e) => set('name', e.target.value)} className="input" />
-            </Field>
-            <Field label="Email" required>
+            <label className={modalLabelClass}>
+              Full name *
+              <input required value={form.name} onChange={(e) => set('name', e.target.value)} className={`${inputClass} mt-1`} />
+            </label>
+            <label className={modalLabelClass}>
+              Email *
               <input
                 type="email"
                 required
                 value={form.email}
                 onChange={(e) => set('email', e.target.value)}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
-            <Field label="Role">
-              <select value={form.role} onChange={(e) => set('role', e.target.value as UserRole)} className="input">
+            </label>
+            <label className={modalLabelClass}>
+              Role
+              <select value={form.role} onChange={(e) => set('role', e.target.value as UserRole)} className={`${selectClass} mt-1`}>
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>
                     {ROLE_LABELS[r]}
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field label="Employee ID">
+            </label>
+            <label className={modalLabelClass}>
+              Employee ID
               <input
                 value={form.employee_id}
                 onChange={(e) => set('employee_id', e.target.value)}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
-            <Field label="Designation">
+            </label>
+            <label className={modalLabelClass}>
+              Designation
               <input
                 value={form.designation}
                 onChange={(e) => set('designation', e.target.value)}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
-            <Field label="Department">
+            </label>
+            <label className={modalLabelClass}>
+              Department
               <select
                 value={form.department_id}
                 onChange={(e) => set('department_id', e.target.value)}
-                className="input"
+                className={`${selectClass} mt-1`}
               >
                 <option value="">None</option>
                 {(departments.data ?? []).map((d: Department) => (
@@ -286,47 +302,45 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
                   </option>
                 ))}
               </select>
-            </Field>
+            </label>
             {!editing && (
-              <Field label="Phone">
-                <input value={form.phone} onChange={(e) => set('phone', e.target.value)} className="input" />
-              </Field>
+              <label className={modalLabelClass}>
+                Phone
+                <input value={form.phone} onChange={(e) => set('phone', e.target.value)} className={`${inputClass} mt-1`} />
+              </label>
             )}
-            <Field label={editing ? 'New password (optional)' : 'Password'} required={!editing}>
+            <label className={modalLabelClass}>
+              {editing ? 'New password (optional)' : 'Password'} {!editing && '*'}
               <input
                 type="password"
                 required={!editing}
                 minLength={8}
                 value={form.password}
                 onChange={(e) => set('password', e.target.value)}
-                className="input"
+                className={`${inputClass} mt-1`}
                 placeholder={editing ? 'Leave blank to keep current' : 'Min 8 characters'}
               />
-            </Field>
+            </label>
           </div>
           {editing && (
-            <label className="flex items-center gap-2 text-sm text-text">
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={form.is_active}
                 onChange={(e) => set('is_active', e.target.checked)}
-                className="rounded border-gray-300"
+                className="rounded border-border"
               />
               Account active (deactivated users cannot log in)
             </label>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={save.isPending || !form.name || !form.email || (!editing && !form.password)}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className={primaryBtnClass}
             >
               {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {editing ? 'Save changes' : 'Create user'}
@@ -335,15 +349,5 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
         </form>
       </div>
     </div>
-  );
-}
-
-function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
-  return (
-    <label className="block text-xs text-text-secondary">
-      {label}
-      {required ? ' *' : ''}
-      <div className="mt-1">{children}</div>
-    </label>
   );
 }

@@ -1,13 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Download,
-  FilePlus2,
-  Loader2,
-  Plus,
-  Send,
-  Wallet,
-  X,
-} from 'lucide-react';
+import { Download, FilePlus2, Loader2, Plus, Send, Wallet, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getClients } from '../../api/clients';
 import {
@@ -19,6 +11,9 @@ import {
   sendInvoice,
 } from '../../api/finance';
 import { getProjects } from '../../api/projects';
+import { EmptyState } from '../../components/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { useToast } from '../../components/Toast';
 import {
   formatINR,
   invoiceStatusMeta,
@@ -38,6 +33,16 @@ import { FinanceTabs } from './components/FinanceTabs';
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
 }
+
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const selectClass =
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 const STATUS_TABS: { key: string; label: string }[] = [
   { key: '', label: 'All' },
@@ -72,32 +77,27 @@ export default function InvoicesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Invoices</h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Create, send and track client invoices.
-          </p>
+          <h1 className="text-2xl font-bold text-ink">Invoices</h1>
+          <p className="mt-1 text-sm text-muted">Create, send and track client invoices.</p>
         </div>
-        <button
-          onClick={() => setCreating(true)}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
-        >
+        <button onClick={() => setCreating(true)} className={primaryBtnClass}>
           <Plus className="h-4 w-4" /> New Invoice
         </button>
       </div>
       <FinanceTabs role={user?.role} />
 
-      <div className="flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
+      <div className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-surface p-1">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setStatus(tab.key)}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-              status === tab.key ? 'bg-primary text-white' : 'text-text-secondary hover:text-text'
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              status === tab.key ? 'bg-orange text-white' : 'text-muted hover:text-ink'
             }`}
           >
             {tab.label}
             {tab.key !== '' && (
-              <span className="rounded-full bg-white/20 px-1.5 text-xs">
+              <span className="ml-1.5 rounded-full bg-white/20 px-1.5 text-xs">
                 {invoicesByStatus.get(tab.key) ?? 0}
               </span>
             )}
@@ -106,16 +106,27 @@ export default function InvoicesPage() {
       </div>
 
       {invoices.isPending ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+        <div className="space-y-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-xl" />
+          ))}
         </div>
       ) : (invoices.data ?? []).length === 0 ? (
-        <EmptyState onNew={() => setCreating(true)} />
+        <EmptyState
+          title="No invoices yet"
+          description="Create your first invoice to get started."
+          icon={FilePlus2}
+          action={
+            <button onClick={() => setCreating(true)} className={primaryBtnClass}>
+              <Plus className="h-4 w-4" /> New Invoice
+            </button>
+          }
+        />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-card">
+        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-text-secondary">
+              <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-3 font-semibold">Invoice</th>
                 <th className="px-4 py-3 font-semibold">Client</th>
                 <th className="px-4 py-3 font-semibold">Issued</th>
@@ -132,14 +143,14 @@ export default function InvoicesPage() {
                   <tr
                     key={inv.id}
                     onClick={() => setSelectedId(inv.id)}
-                    className="cursor-pointer border-b border-gray-100 transition hover:bg-gray-50"
+                    className="cursor-pointer border-b border-border transition last:border-0 hover:bg-surfaceWarm"
                   >
-                    <td className="px-4 py-3 font-semibold text-text">{inv.invoice_number}</td>
-                    <td className="px-4 py-3 text-text-secondary">{inv.client_name ?? '—'}</td>
-                    <td className="px-4 py-3 text-text-secondary">{inv.invoice_date}</td>
-                    <td className="px-4 py-3 text-text-secondary">{inv.due_date}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-text">{formatINR(inv.total)}</td>
-                    <td className="px-4 py-3 text-right text-text-secondary">{formatINR(inv.paid_amount)}</td>
+                    <td className="px-4 py-3 font-semibold text-ink">{inv.invoice_number}</td>
+                    <td className="px-4 py-3 text-muted">{inv.client_name ?? '—'}</td>
+                    <td className="px-4 py-3 text-muted">{inv.invoice_date}</td>
+                    <td className="px-4 py-3 text-muted">{inv.due_date}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-ink">{formatINR(inv.total)}</td>
+                    <td className="px-4 py-3 text-right text-muted">{formatINR(inv.paid_amount)}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badge}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
@@ -162,24 +173,6 @@ export default function InvoicesPage() {
   );
 }
 
-function EmptyState({ onNew }: { onNew: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-card py-16 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sky-50 text-sky-700">
-        <FilePlus2 className="h-6 w-6" />
-      </div>
-      <h3 className="mt-4 text-base font-bold text-text">No invoices yet</h3>
-      <p className="mt-1 text-sm text-text-secondary">Create your first invoice to get started.</p>
-      <button
-        onClick={onNew}
-        className="mt-4 flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
-      >
-        <Plus className="h-4 w-4" /> New Invoice
-      </button>
-    </div>
-  );
-}
-
 interface LineInput {
   description: string;
   quantity: string;
@@ -188,6 +181,7 @@ interface LineInput {
 
 function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [clientId, setClientId] = useState<number | ''>('');
   const [projectId, setProjectId] = useState<number | ''>('');
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10));
@@ -210,7 +204,11 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       queryClient.invalidateQueries({ queryKey: ['finance-overview'] });
+      toast('Invoice created', 'success');
       onClose();
+    },
+    onError: (err) => {
+      toast(errDetail(err) ?? 'Failed to create invoice', 'error');
     },
   });
 
@@ -239,24 +237,24 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">New Invoice</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">New Invoice</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={submit} className="mt-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs text-text-secondary">
-              Client
+            <label className={modalLabelClass}>
+              Client *
               <select
                 required
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value === '' ? '' : Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
+                className={`${selectClass} mt-1`}
               >
                 <option value="">Select client</option>
                 {(clients.data?.items ?? []).map((c: ClientListItem) => (
@@ -266,12 +264,12 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
                 ))}
               </select>
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Project (optional)
               <select
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value === '' ? '' : Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
+                className={`${selectClass} mt-1`}
               >
                 <option value="">No project</option>
                 {(projects.data?.items ?? []).map((p: ProjectListItem) => (
@@ -281,35 +279,35 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
                 ))}
               </select>
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Invoice date
               <input
                 required
                 type="date"
                 value={invoiceDate}
                 onChange={(e) => setInvoiceDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${inputClass} mt-1`}
               />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Due date
               <input
                 required
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${inputClass} mt-1`}
               />
             </label>
           </div>
 
           <div>
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Line items</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Line items</p>
               <button
                 type="button"
                 onClick={() => setLines((prev) => [...prev, { description: '', quantity: '1', rate: '' }])}
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-xs font-medium text-navy hover:underline"
               >
                 + Add item
               </button>
@@ -321,7 +319,7 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
                     value={line.description}
                     onChange={(e) => updateLine(idx, { description: e.target.value })}
                     placeholder="Description"
-                    className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    className={`${inputClass} flex-1`}
                   />
                   <input
                     type="number"
@@ -330,7 +328,7 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
                     value={line.quantity}
                     onChange={(e) => updateLine(idx, { quantity: e.target.value })}
                     placeholder="Qty"
-                    className="w-20 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    className={`${inputClass} w-20`}
                   />
                   <input
                     type="number"
@@ -339,13 +337,13 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
                     value={line.rate}
                     onChange={(e) => updateLine(idx, { rate: e.target.value })}
                     placeholder="Rate"
-                    className="w-28 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    className={`${inputClass} w-28`}
                   />
                   <button
                     type="button"
                     onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
                     disabled={lines.length === 1}
-                    className="rounded-lg p-2 text-text-secondary transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+                    className="rounded-lg p-2 text-muted transition hover:bg-dangerSoft hover:text-danger disabled:opacity-30"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -354,42 +352,38 @@ function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 rounded-lg bg-gray-50 px-4 py-3 text-sm">
-            <span className="text-text-secondary">Tax %</span>
+          <div className="flex items-center justify-end gap-3 rounded-lg bg-surfaceWarm px-4 py-3 text-sm">
+            <span className="text-muted">Tax %</span>
             <input
               type="number"
               min="0"
               max="100"
               value={taxPercent}
               onChange={(e) => setTaxPercent(e.target.value)}
-              className="w-20 rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+              className={`${inputClass} w-20`}
             />
             <div className="flex-1" />
             <div className="space-y-1 text-right">
-              <p className="text-text-secondary">Subtotal: <b className="text-text">{formatINR(subtotal)}</b></p>
-              <p className="text-text-secondary">Tax: <b className="text-text">{formatINR(tax)}</b></p>
-              <p className="text-base font-bold text-text">Total: {formatINR(total)}</p>
+              <p className="text-muted">Subtotal: <b className="text-ink">{formatINR(subtotal)}</b></p>
+              <p className="text-muted">Tax: <b className="text-ink">{formatINR(tax)}</b></p>
+              <p className="text-base font-bold text-ink">Total: {formatINR(total)}</p>
             </div>
           </div>
 
           {errDetail(create.error) && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-lg bg-dangerSoft px-3 py-2 text-sm text-danger">
               {errDetail(create.error)}
             </div>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={create.isPending || Number(clientId) === 0}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className={primaryBtnClass}
             >
               {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Create Invoice
@@ -429,8 +423,8 @@ function InvoiceDetailModal({ id, onClose }: { id: number; onClose: () => void }
 
   if (invoice.isPending) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-        <Loader2 className="h-6 w-6 animate-spin text-white" />
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+        <Skeleton className="h-80 w-full max-w-2xl rounded-xl" />
       </div>
     );
   }
@@ -440,45 +434,45 @@ function InvoiceDetailModal({ id, onClose }: { id: number; onClose: () => void }
   const outstanding = Number(inv.total) - Number(inv.paid_amount);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="text-lg font-bold text-text">{inv.invoice_number}</h2>
+              <h2 className="text-lg font-bold text-ink">{inv.invoice_number}</h2>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badge}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                 {meta.label}
               </span>
             </div>
-            <p className="mt-0.5 text-sm text-text-secondary">
+            <p className="mt-0.5 text-sm text-muted">
               {inv.client_name ?? 'Client'} {inv.project_code ? `· ${inv.project_code}` : ''}
             </p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-3 rounded-lg bg-gray-50 p-4 text-sm">
+        <div className="mt-4 grid grid-cols-3 gap-3 rounded-lg bg-surfaceWarm p-4 text-sm">
           <div>
-            <p className="text-xs text-text-secondary">Issued</p>
-            <p className="font-semibold text-text">{inv.invoice_date}</p>
+            <p className="text-xs text-muted">Issued</p>
+            <p className="font-semibold text-ink">{inv.invoice_date}</p>
           </div>
           <div>
-            <p className="text-xs text-text-secondary">Due</p>
-            <p className="font-semibold text-text">{inv.due_date}</p>
+            <p className="text-xs text-muted">Due</p>
+            <p className="font-semibold text-ink">{inv.due_date}</p>
           </div>
           <div>
-            <p className="text-xs text-text-secondary">Last payment</p>
-            <p className="font-semibold text-text">{inv.payment_date ? `${inv.payment_date} (${paymentMethodLabel(inv.payment_method)})` : '—'}</p>
+            <p className="text-xs text-muted">Last payment</p>
+            <p className="font-semibold text-ink">{inv.payment_date ? `${inv.payment_date} (${paymentMethodLabel(inv.payment_method)})` : '—'}</p>
           </div>
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-lg border border-gray-200">
+        <div className="mt-4 overflow-hidden rounded-lg border border-border">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-text-secondary">
+              <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-2 font-semibold">Item</th>
                 <th className="px-4 py-2 font-semibold text-right">Qty</th>
                 <th className="px-4 py-2 font-semibold text-right">Rate</th>
@@ -487,32 +481,30 @@ function InvoiceDetailModal({ id, onClose }: { id: number; onClose: () => void }
             </thead>
             <tbody>
               {inv.items.map((item) => (
-                <tr key={item.id} className="border-b border-gray-100">
-                  <td className="px-4 py-2 text-text">{item.description}</td>
-                  <td className="px-4 py-2 text-right text-text-secondary">{item.quantity}</td>
-                  <td className="px-4 py-2 text-right text-text-secondary">{formatINR(item.rate)}</td>
-                  <td className="px-4 py-2 text-right font-medium text-text">{formatINR(item.amount)}</td>
+                <tr key={item.id} className="border-b border-border last:border-0">
+                  <td className="px-4 py-2 text-ink">{item.description}</td>
+                  <td className="px-4 py-2 text-right text-muted">{item.quantity}</td>
+                  <td className="px-4 py-2 text-right text-muted">{formatINR(item.rate)}</td>
+                  <td className="px-4 py-2 text-right font-medium text-ink">{formatINR(item.amount)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="space-y-1 px-4 py-3 text-right text-sm">
-            <p className="text-text-secondary">Subtotal: <b className="text-text">{formatINR(inv.subtotal)}</b></p>
-            <p className="text-text-secondary">
-              Tax ({inv.tax_percent}%): <b className="text-text">{formatINR(inv.tax_amount)}</b>
+            <p className="text-muted">Subtotal: <b className="text-ink">{formatINR(inv.subtotal)}</b></p>
+            <p className="text-muted">
+              Tax ({inv.tax_percent}%): <b className="text-ink">{formatINR(inv.tax_amount)}</b>
             </p>
-            <p className="text-base font-bold text-text">Total: {formatINR(inv.total)}</p>
-            <p className="text-text-secondary">Paid: <b className="text-emerald-700">{formatINR(inv.paid_amount)}</b></p>
-            <p className="text-text-secondary">
-              Outstanding: <b className={outstanding > 0 ? 'text-amber-700' : 'text-emerald-700'}>{formatINR(outstanding)}</b>
+            <p className="text-base font-bold text-ink">Total: {formatINR(inv.total)}</p>
+            <p className="text-muted">Paid: <b className="text-success">{formatINR(inv.paid_amount)}</b></p>
+            <p className="text-muted">
+              Outstanding: <b className={outstanding > 0 ? 'text-warning' : 'text-success'}>{formatINR(outstanding)}</b>
             </p>
           </div>
         </div>
 
         {inv.notes && (
-          <p className="mt-3 rounded-lg bg-gray-50 px-4 py-2 text-sm text-text-secondary">
-            {inv.notes}
-          </p>
+          <p className="mt-3 rounded-lg bg-surfaceWarm px-4 py-2 text-sm text-muted">{inv.notes}</p>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -542,7 +534,7 @@ function InvoiceDetailModal({ id, onClose }: { id: number; onClose: () => void }
         </div>
 
         {errDetail(send.error) && (
-          <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="mt-3 rounded-lg bg-dangerSoft px-3 py-2 text-sm text-danger">
             {errDetail(send.error)}
           </div>
         )}
@@ -580,8 +572,8 @@ function ActionButton({
       disabled={pending}
       className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 ${
         outline
-          ? 'border border-gray-200 text-text-secondary hover:bg-gray-50'
-          : 'bg-primary text-white hover:bg-primary/90'
+          ? 'border border-border bg-surface text-muted hover:bg-surfaceWarm'
+          : 'bg-orange text-white hover:bg-orangeDark'
       }`}
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
@@ -613,16 +605,16 @@ function PaymentForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-sm rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-sm rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-text">Record payment</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h3 className="text-base font-bold text-ink">Record payment</h3>
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
-          <label className="block text-xs text-text-secondary">
+          <label className={modalLabelClass}>
             Amount (outstanding: {formatINR(outstanding)})
             <input
               required
@@ -632,26 +624,26 @@ function PaymentForm({
               max={outstanding}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className={`${inputClass} mt-1`}
             />
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Date
               <input
                 required
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${inputClass} mt-1`}
               />
             </label>
-            <label className="text-xs text-text-secondary">
+            <label className={modalLabelClass}>
               Method
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                className={`${selectClass} mt-1`}
               >
                 {PAYMENT_METHOD_OPTIONS.map((m) => (
                   <option key={m} value={m}>
@@ -662,23 +654,15 @@ function PaymentForm({
             </label>
           </div>
           {errDetail(error) && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-lg bg-dangerSoft px-3 py-2 text-sm text-danger">
               {errDetail(error)}
             </div>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
-            >
+            <button type="submit" disabled={pending} className={primaryBtnClass}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
               Save payment
             </button>
@@ -688,4 +672,3 @@ function PaymentForm({
     </div>
   );
 }
-

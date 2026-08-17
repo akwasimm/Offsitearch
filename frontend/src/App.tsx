@@ -23,8 +23,6 @@ const ProjectBoardPage = lazy(() => import('./features/projects/ProjectBoardPage
 const ClientsPage = lazy(() => import('./features/clients/ClientsPage'));
 const ClientProfilePage = lazy(() => import('./features/clients/ClientProfilePage'));
 const TaskBoardPage = lazy(() => import('./features/tasks/TaskBoardPage'));
-const TimesheetsPage = lazy(() => import('./features/timesheets/TimesheetsPage'));
-const DocumentsPage = lazy(() => import('./features/documents/DocumentsPage'));
 const FinanceDashboardPage = lazy(() => import('./features/finance/FinanceDashboardPage'));
 const InvoicesPage = lazy(() => import('./features/finance/InvoicesPage'));
 const ExpensesPage = lazy(() => import('./features/finance/ExpensesPage'));
@@ -94,8 +92,6 @@ export default function App() {
           </Route>
 
           <Route path="/tasks" element={<TaskBoardPage />} />
-          <Route path="/timesheets" element={<TimesheetsPage />} />
-          <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/notices" element={<NoticeBoardPage />} />
           <Route path="/meetings" element={<MeetingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />

@@ -16,9 +16,11 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
+import { Skeleton } from '../../components/ui/Skeleton';
 import {
   deactivateEmployee,
   downloadEmployeeDocument,
+  getDepartments,
   getEmployee,
   getEmployeeAttendanceSummary,
   getEmployeeDocuments,
@@ -47,18 +49,14 @@ const DOC_TYPES = ['offer_letter', 'resume', 'id_proof', 'education', 'appraisal
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
 const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 const dangerBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:cursor-not-allowed disabled:opacity-60';
 const smallBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const labelClass = 'mb-1 block text-xs font-medium text-muted';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
 
 function initials(name: string): string {
   return name
@@ -110,6 +108,8 @@ export default function EmployeeProfilePage() {
     queryFn: () => getEmployeeDocuments(userId),
     enabled: Number.isFinite(userId),
   });
+
+  const departments = useQuery({ queryKey: ['departments'], queryFn: getDepartments });
 
   const deactivateMutation = useMutation({
     mutationFn: deactivateEmployee,
@@ -181,10 +181,10 @@ export default function EmployeeProfilePage() {
                 <h1 className="text-[28px] font-semibold tracking-tight text-ink">{p.name}</h1>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
+                    p.is_active ? 'bg-successSoft text-success' : 'bg-surfaceWarm text-muted'
                   }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${p.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${p.is_active ? 'bg-success' : 'bg-muted'}`} />
                   {p.is_active ? 'Active' : 'Inactive'}
                 </span>
               </div>
@@ -250,6 +250,8 @@ export default function EmployeeProfilePage() {
         <Overview
           profile={p}
           editing={editing}
+          isAdmin={isAdmin}
+          departments={departments.data ?? []}
           attendance={attendance.data}
           attendancePending={attendance.isPending}
           leaves={leaves.data ?? []}
@@ -287,6 +289,8 @@ function Row({ label, value }: { label: string; value: string | null }) {
 function Overview({
   profile,
   editing,
+  isAdmin,
+  departments,
   attendance,
   attendancePending,
   leaves,
@@ -295,6 +299,8 @@ function Overview({
 }: {
   profile: EmployeeProfile;
   editing: boolean;
+  isAdmin: boolean;
+  departments: { id: number; name: string }[];
   attendance: { totals: Record<string, number>; total_hours: string; days_worked: number } | undefined;
   attendancePending: boolean;
   leaves: LeaveRecord[];
@@ -308,6 +314,8 @@ function Overview({
     emergency_contact_phone: profile.emergency_contact_phone ?? '',
     address: profile.address ?? '',
     skills: (profile.skills ?? []).join(', '),
+    department_id: profile.department_id ?? '' as number | '',
+    designation: profile.designation ?? '',
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -321,6 +329,8 @@ function Overview({
         skills: payload.skills
           ? payload.skills.split(',').map((s) => s.trim()).filter(Boolean)
           : undefined,
+        department_id: isAdmin ? (payload.department_id === '' ? null : payload.department_id) : undefined,
+        designation: isAdmin ? (payload.designation || undefined) : undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['employees', profile.id] });
@@ -341,14 +351,43 @@ function Overview({
             <h2 className="text-sm font-semibold text-ink">Professional</h2>
             <p className="mt-0.5 text-xs text-muted">Role and position at the studio.</p>
           </div>
-          <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
-            <Row label="Department" value={profile.department} />
-            <Row label="Designation" value={profile.designation} />
-            <Row label="Employment type" value={employmentTypeLabel(profile.employment_type)} />
-            <Row label="Date of joining" value={profile.date_of_joining ? formatDate(profile.date_of_joining) : null} />
-            <Row label="Reports to" value={profile.reports_to_name} />
-            <Row label="Email" value={profile.email} />
-          </dl>
+          {editing && isAdmin ? (
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-muted">Department</span>
+                <select
+                  value={form.department_id}
+                  onChange={(e) => setForm({ ...form, department_id: e.target.value === '' ? '' : Number(e.target.value) })}
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
+                >
+                  <option value="">No department</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-muted">Designation</span>
+                <input
+                  value={form.designation}
+                  onChange={(e) => setForm({ ...form, designation: e.target.value })}
+                  placeholder="e.g. Senior Architect"
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
+                />
+              </label>
+            </div>
+          ) : (
+            <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
+              <Row label="Department" value={profile.department} />
+              <Row label="Designation" value={profile.designation} />
+              <Row label="Employment type" value={employmentTypeLabel(profile.employment_type)} />
+              <Row label="Date of joining" value={profile.date_of_joining ? formatDate(profile.date_of_joining) : null} />
+              <Row label="Reports to" value={profile.reports_to_name} />
+              <Row label="Email" value={profile.email} />
+            </dl>
+          )}
         </section>
 
         <section className="rounded-lg border border-border bg-surface shadow-card">
@@ -410,7 +449,7 @@ function Overview({
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   rows={2}
                   placeholder="Address"
-                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
                 />
               </label>
               {error && (
@@ -542,11 +581,11 @@ function Overview({
           <p className="mt-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                profile.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
+                profile.is_active ? 'bg-successSoft text-success' : 'bg-surfaceWarm text-muted'
               }`}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${profile.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
+                className={`h-1.5 w-1.5 rounded-full ${profile.is_active ? 'bg-success' : 'bg-muted'}`}
               />
               {profile.is_active ? 'Active' : 'Inactive'}
             </span>

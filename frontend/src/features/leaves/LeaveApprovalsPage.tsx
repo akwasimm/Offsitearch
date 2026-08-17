@@ -4,22 +4,10 @@ import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { approveLeave, getPendingLeaves, getTeamAvailability, rejectLeave } from '../../api/leave';
 import { leaveTypeLabel } from '../../lib/constants';
-import { formatDate, formatDateRange, formatDayCount } from '../../lib/date';
+import { formatDate, formatDateRange, formatDayCount, toISODate } from '../../lib/date';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { LeaveTabs } from './components/LeaveTabs';
 import { LeaveStatusBadge } from './components/LeaveStatusBadge';
-
-const smallBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
-const approveBtnClass =
-  'inline-flex items-center gap-1 rounded-md bg-success px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-success/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-success/40 disabled:cursor-not-allowed disabled:opacity-60';
-const rejectBtnClass =
-  'inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-dangerSoft hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60';
-const rejectConfirmBtnClass =
-  'inline-flex items-center gap-1 rounded-md bg-danger px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-danger/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-60';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
 
 export default function LeaveApprovalsPage() {
   const user = useAuthStore((s) => s.user);
@@ -28,26 +16,18 @@ export default function LeaveApprovalsPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [rejectError, setRejectError] = useState<string | null>(null);
 
+  const now = new Date();
+  const quarterFrom = toISODate(new Date(now.getFullYear(), now.getMonth(), 1));
+  const quarterTo = toISODate(new Date(now.getFullYear(), now.getMonth() + 2, 0));
+
   const pending = useQuery({
     queryKey: ['leaves', 'pending'],
     queryFn: getPendingLeaves,
   });
 
   const availability = useQuery({
-    queryKey: ['leaves', 'team-availability'],
-    queryFn: () => {
-      const now = new Date();
-      const from = new Date(now.getFullYear(), now.getMonth(), 1);
-      const to = new Date(now.getFullYear(), now.getMonth() + 2, 0);
-      return getTeamAvailability(
-        `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(
-          from.getDate(),
-        ).padStart(2, '0')}`,
-        `${to.getFullYear()}-${String(to.getMonth() + 1).padStart(2, '0')}-${String(
-          to.getDate(),
-        ).padStart(2, '0')}`,
-      );
-    },
+    queryKey: ['leaves', 'team-availability', quarterFrom, quarterTo],
+    queryFn: () => getTeamAvailability(quarterFrom, quarterTo),
   });
 
   const invalidate = () =>
@@ -76,6 +56,8 @@ export default function LeaveApprovalsPage() {
     setRejectReason('');
   }
 
+  const pendingCount = pending.data?.length ?? 0;
+
   return (
     <div className="space-y-6">
       <header className="space-y-4">
@@ -86,10 +68,18 @@ export default function LeaveApprovalsPage() {
         <LeaveTabs role={user?.role} />
       </header>
 
-      <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-        <div className="border-b border-border px-5 py-4">
-          <h2 className="text-sm font-semibold text-ink">Pending approvals</h2>
-          <p className="mt-0.5 text-xs text-muted">Requests waiting for your review, newest first.</p>
+      {/* ── Pending approvals ── */}
+      <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Pending approvals</h2>
+            <p className="mt-0.5 text-xs text-muted">Requests waiting for your review, newest first.</p>
+          </div>
+          {pendingCount > 0 && (
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-warning/15 px-2 text-xs font-bold tabular-nums text-warning">
+              {pendingCount}
+            </span>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px] text-left text-sm">
@@ -122,7 +112,10 @@ export default function LeaveApprovalsPage() {
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertCircle className="h-6 w-6 text-danger" />
                       <p className="text-sm font-medium text-ink">Couldn't load pending approvals.</p>
-                      <button onClick={() => pending.refetch()} className={smallBtnClass}>
+                      <button
+                        onClick={() => pending.refetch()}
+                        className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm"
+                      >
                         <RefreshCw className="h-3.5 w-3.5" />
                         Retry
                       </button>
@@ -132,7 +125,7 @@ export default function LeaveApprovalsPage() {
               ) : pending.data?.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-12 text-center">
-                    <Check className="mx-auto h-8 w-8 text-border" />
+                    <Check className="mx-auto h-8 w-8 text-success/50" />
                     <p className="mt-2 text-sm font-medium text-ink">No pending approvals.</p>
                     <p className="mt-0.5 text-xs text-muted">You're all caught up.</p>
                   </td>
@@ -147,7 +140,7 @@ export default function LeaveApprovalsPage() {
                     <td className="px-4 py-3 text-muted">{leave.department ?? '—'}</td>
                     <td className="px-4 py-3 font-medium text-ink">{leaveTypeLabel(leave.leave_type)}</td>
                     <td className="px-4 py-3 text-muted">{formatDateRange(leave.from_date, leave.to_date)}</td>
-                    <td className="px-4 py-3 text-muted">{formatDayCount(leave.total_days)}</td>
+                    <td className="px-4 py-3 tabular-nums text-muted">{formatDayCount(leave.total_days)}</td>
                     <td className="max-w-xs truncate px-4 py-3 text-muted">{leave.reason ?? '—'}</td>
                     <td className="px-4 py-3 text-muted">{formatDate(leave.created_at)}</td>
                     <td className="px-4 py-3">
@@ -164,7 +157,7 @@ export default function LeaveApprovalsPage() {
                           <button
                             onClick={() => confirmReject(leave.id)}
                             disabled={rejectMutation.isPending}
-                            className={rejectConfirmBtnClass}
+                            className="inline-flex items-center gap-1 rounded-md bg-danger px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-danger/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-60"
                           >
                             <X className="h-3.5 w-3.5" />
                             Reject
@@ -186,7 +179,7 @@ export default function LeaveApprovalsPage() {
                             onClick={() => approveMutation.mutate(leave.id)}
                             disabled={approveMutation.isPending}
                             title="Approve"
-                            className={approveBtnClass}
+                            className="inline-flex items-center gap-1 rounded-md bg-success px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-success/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-success/40 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             <Check className="h-3.5 w-3.5" />
                             Approve
@@ -194,7 +187,7 @@ export default function LeaveApprovalsPage() {
                           <button
                             onClick={() => setRejectingId(leave.id)}
                             title="Reject"
-                            className={rejectBtnClass}
+                            className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-dangerSoft hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
                           >
                             <X className="h-3.5 w-3.5" />
                             Reject
@@ -211,48 +204,65 @@ export default function LeaveApprovalsPage() {
       </section>
 
       {rejectError && (
-        <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-dangerSoft px-4 py-3 text-sm text-danger">
+        <div className="flex items-start gap-2 rounded-lg border border-danger/30 bg-dangerSoft px-4 py-3 text-sm text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{rejectError}</span>
         </div>
       )}
 
-      <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
-        <h2 className="text-sm font-semibold text-ink">Team availability</h2>
-        <p className="mt-0.5 text-xs text-muted">Who is out on leave in the current quarter.</p>
-        <div className="mt-4 space-y-2">
+      {/* ── Team availability ── */}
+      <section className="rounded-xl border border-border bg-surface shadow-card">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="text-sm font-semibold text-ink">Team availability</h2>
+          <p className="mt-0.5 text-xs text-muted">Who is out on leave in the current quarter.</p>
+        </div>
+        <div className="p-5">
           {availability.isPending ? (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
+                <Skeleton key={i} className="h-14 w-full rounded-lg" />
               ))}
             </div>
           ) : availability.isError ? (
-            <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-border px-4 py-8 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center">
               <AlertCircle className="h-6 w-6 text-danger" />
               <p className="text-sm font-medium text-ink">Couldn't load team availability.</p>
-              <button onClick={() => availability.refetch()} className={smallBtnClass}>
+              <button
+                onClick={() => availability.refetch()}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm"
+              >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Retry
               </button>
             </div>
           ) : availability.data?.length === 0 ? (
-            <p className="rounded-md bg-paper px-4 py-3 text-sm text-muted">No leaves in this period.</p>
+            <div className="rounded-lg bg-paper px-4 py-6 text-center">
+              <p className="text-sm text-muted">No leaves in this period.</p>
+            </div>
           ) : (
-            availability.data?.map((row, index) => (
-              <div
-                key={index}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-md bg-paper px-4 py-2.5 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-ink">{row.user_name}</p>
-                  <p className="text-xs text-muted">{row.department ?? '—'}</p>
+            <div className="space-y-2">
+              {availability.data?.map((row, index) => (
+                <div
+                  key={index}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border bg-paper px-4 py-3 transition hover:shadow-sm"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-bold text-navy">
+                      {row.user_name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">{row.user_name}</p>
+                      <p className="text-xs text-muted">{row.department ?? '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <span className="text-muted">{leaveTypeLabel(row.leave_type)}</span>
+                    <span className="text-xs tabular-nums text-muted">{formatDateRange(row.from_date, row.to_date)}</span>
+                    <LeaveStatusBadge status={row.status} />
+                  </div>
                 </div>
-                <span className="text-muted">{leaveTypeLabel(row.leave_type)}</span>
-                <span className="text-muted">{formatDateRange(row.from_date, row.to_date)}</span>
-                <LeaveStatusBadge status={row.status} />
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
       </section>

@@ -94,3 +94,5 @@ class HolidayOut(BaseModel):
     name: str
     date: date
     is_recurring: bool
+
+

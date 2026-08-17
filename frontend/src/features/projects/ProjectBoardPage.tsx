@@ -66,7 +66,7 @@ export default function ProjectBoardPage() {
             className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
               active === p.id
                 ? 'bg-navy text-white'
-                : 'border border-gray-200 bg-surface text-graphite hover:bg-gray-50 hover:text-ink'
+                : 'border border-border bg-surface text-graphite hover:bg-surfaceWarm hover:text-ink'
             }`}
           >
             {p.project_code}
@@ -79,7 +79,7 @@ export default function ProjectBoardPage() {
           <Loader2 className="h-6 w-6 animate-spin text-graphite" />
         </div>
       ) : !board.data ? (
-        <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-graphite">
+        <div className="rounded-xl border border-dashed border-border py-16 text-center text-graphite">
           No projects yet.
         </div>
       ) : (
@@ -101,13 +101,13 @@ export default function ProjectBoardPage() {
             {board.data.columns.map((col) => {
               const meta = phaseStatusMeta(col.status);
               return (
-                <div key={col.status} className="rounded-xl border border-gray-200 bg-gray-50/60">
-                  <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
+                <div key={col.status} className="rounded-xl border border-border bg-surfaceWarm/60">
+                  <div className="flex items-center justify-between border-b border-border px-3 py-2">
                     <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
                       <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
                       {meta.label}
                     </span>
-                    <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-graphite">
+                    <span className="rounded-full bg-muted/20 px-2 py-0.5 text-xs font-medium text-graphite">
                       {col.phases.length}
                     </span>
                   </div>
@@ -118,7 +118,7 @@ export default function ProjectBoardPage() {
                     {col.phases.map((phase) => (
                       <div
                         key={phase.id}
-                        className="w-full rounded-lg border border-gray-200 bg-surface p-3 text-left shadow-sm transition hover:border-navy/40"
+                        className="w-full rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition hover:border-navy/40"
                       >
                         <button
                           disabled={!canManage}
@@ -135,7 +135,7 @@ export default function ProjectBoardPage() {
                           <p className="mt-1 text-xs text-graphite">
                             {phase.start_date ?? '—'} → {phase.end_date ?? '—'}
                           </p>
-                          <div className="mt-2 h-1 overflow-hidden rounded-full bg-gray-100">
+                          <div className="mt-2 h-1 overflow-hidden rounded-full bg-border/50">
                             <div
                               className={`h-full rounded-full ${PHASE_BAR_COLOR[phase.status]}`}
                               style={{ width: `${Math.min(Number(phase.completion_pct), 100)}%` }}
@@ -149,7 +149,7 @@ export default function ProjectBoardPage() {
                               </span>
                             )}
                             {phase.status === 'delayed' && (
-                              <span className="inline-flex items-center gap-0.5 text-red-600">
+                              <span className="inline-flex items-center gap-0.5 text-danger">
                                 <AlertTriangle className="h-3 w-3" /> recover
                               </span>
                             )}
@@ -160,7 +160,7 @@ export default function ProjectBoardPage() {
                             onClick={() =>
                               phaseMutation.mutate({ phaseId: phase.id, payload: { status: 'delayed', completion_pct: 50 } })
                             }
-                            className="mt-2 w-full rounded-md border border-red-100 px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                            className="mt-2 w-full rounded-md border border-danger/30 px-2 py-1 text-xs font-medium text-danger transition hover:bg-dangerSoft"
                           >
                             Mark delayed
                           </button>
@@ -179,8 +179,8 @@ export default function ProjectBoardPage() {
 }
 
 const PHASE_BAR_COLOR: Record<PhaseStatus, string> = {
-  not_started: 'bg-gray-300',
-  in_progress: 'bg-sky-500',
-  completed: 'bg-emerald-500',
-  delayed: 'bg-red-500',
+  not_started: 'bg-muted/40',
+  in_progress: 'bg-navy',
+  completed: 'bg-success',
+  delayed: 'bg-danger',
 };

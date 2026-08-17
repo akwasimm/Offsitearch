@@ -251,3 +251,19 @@ async def update_phase(
         "status": updated.status.value,
         "completion_pct": updated.completion_pct,
     }
+
+
+@router.delete("/{project_id}/phases/{phase_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_phase(
+    project_id: int,
+    phase_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> None:
+    project = await _get_or_404(db, project_id)
+    if not await can_manage_project(project, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    phase = await db.get(ProjectPhase, phase_id)
+    if phase is None or phase.project_id != project_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phase not found")
+    await project_service.delete_phase(db, project, phase)

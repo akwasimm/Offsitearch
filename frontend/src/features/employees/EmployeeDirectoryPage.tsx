@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ChevronLeft, ChevronRight, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
-import { useState } from 'react';
+import { AlertCircle, Building2, ChevronDown, ChevronRight, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   createEmployee,
@@ -9,25 +9,23 @@ import {
   getEmployeeSkills,
   updateEmployee,
 } from '../../api/employees';
-import { ROLE_LABELS, ROLE_ORDER, employmentTypeLabel } from '../../lib/constants';
-import type { UserRole } from '../../lib/types';
+import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
+import type { EmployeeListItem, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 import { EmployeeTabs } from './components/EmployeeTabs';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
 
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
 const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const pageBtnClass =
-  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40';
-const modalBtnClass =
-  'inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
-const modalPrimaryBtnClass =
+  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/30 disabled:cursor-not-allowed disabled:opacity-40';
+const secondaryBtnClass =
+  'inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/30';
+const primaryBtnSmallClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
 
 function initials(name: string): string {
   return name
@@ -39,6 +37,19 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
+const ROLE_BADGE: Record<string, string> = {
+  super_admin: 'bg-danger/10 text-danger',
+  admin: 'bg-orange/10 text-orange',
+  project_lead: 'bg-navy/10 text-navy',
+  employee: 'bg-graphite/10 text-graphite',
+  intern: 'bg-success/10 text-success',
+};
+
+interface DepartmentGroup {
+  name: string;
+  employees: EmployeeListItem[];
+}
+
 export default function EmployeeDirectoryPage() {
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
@@ -48,12 +59,12 @@ export default function EmployeeDirectoryPage() {
   const [skill, setSkill] = useState('');
   const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const isSuperAdmin = currentUser?.role === 'super_admin';
   const isAdmin = currentUser?.role === 'admin' || isSuperAdmin;
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: getDepartments });
-
   const skills = useQuery({ queryKey: ['employees', 'skills'], queryFn: getEmployeeSkills });
 
   const employees = useQuery({
@@ -66,7 +77,7 @@ export default function EmployeeDirectoryPage() {
         active_only: statusFilter === 'active' ? true : false,
         inactive_only: statusFilter === 'inactive' ? true : false,
         page,
-        page_size: 10,
+        page_size: 50,
       }),
   });
 
@@ -83,10 +94,40 @@ export default function EmployeeDirectoryPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
   });
 
+  const groups = useMemo(() => {
+    const empMap = new Map<string, EmployeeListItem[]>();
+    if (employees.data?.items) {
+      for (const emp of employees.data.items) {
+        const dept = emp.department ?? 'Unassigned';
+        if (!empMap.has(dept)) empMap.set(dept, []);
+        empMap.get(dept)!.push(emp);
+      }
+    }
+    const result: DepartmentGroup[] = [];
+    if (departments.data) {
+      for (const dept of departments.data) {
+        result.push({ name: dept.name, employees: empMap.get(dept.name) ?? [] });
+      }
+    }
+    const assignedNames = new Set(departments.data?.map((d) => d.name) ?? []);
+    for (const [name, items] of empMap) {
+      if (!assignedNames.has(name)) {
+        result.push({ name, employees: items });
+      }
+    }
+    result.sort((a, b) => {
+      if (a.name === 'Unassigned') return 1;
+      if (b.name === 'Unassigned') return -1;
+      return a.name.localeCompare(b.name);
+    });
+    return result;
+  }, [employees.data?.items, departments.data]);
+
   const total = employees.data?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / 10));
-  const start = total === 0 ? 0 : (page - 1) * 10 + 1;
-  const end = Math.min(page * 10, total);
+
+  function toggleGroup(name: string) {
+    setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }));
+  }
 
   return (
     <div className="space-y-6">
@@ -170,105 +211,120 @@ export default function EmployeeDirectoryPage() {
         )}
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
-              <tr>
-                <th className="px-4 py-3">Employee</th>
-                <th className="px-4 py-3">Department</th>
-                <th className="px-4 py-3">Designation</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {employees.isPending ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8">
-                    <div className="space-y-3">
-                      {Array.from({ length: 6 }).map((_, i) => (
-                        <Skeleton key={i} className="h-5 w-full" />
-                      ))}
-                    </div>
-                  </td>
-                </tr>
-              ) : employees.isError ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12">
-                    <div className="flex flex-col items-center gap-3 text-center">
-                      <AlertCircle className="h-6 w-6 text-danger" />
-                      <p className="text-sm font-medium text-ink">Couldn't load the employee directory.</p>
-                      <button onClick={() => employees.refetch()} className={pageBtnClass}>
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        Retry
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ) : employees.data?.items.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center">
-                    <p className="text-sm font-medium text-ink">No employees found.</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Try a different search or clear the department filter.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                employees.data?.items.map((emp) => (
-                  <tr key={emp.id} className="transition hover:bg-surfaceWarm">
-                    <td className="px-4 py-3">
-                      <Link to={`/employees/${emp.id}`} className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy/5 text-xs font-semibold text-navy">
-                          {initials(emp.name)}
-                        </span>
-                        <span>
-                          <span className="font-medium text-ink hover:underline">{emp.name}</span>
-                          <span className="block text-xs text-muted">
-                            {emp.employee_id ?? '—'} · {emp.email}
+      {employees.isPending ? (
+        <div className="space-y-6">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-lg border border-border bg-surface p-5 shadow-card">
+              <Skeleton className="mb-4 h-5 w-40" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, j) => (
+                  <Skeleton key={j} className="h-24 w-full rounded-lg" />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : employees.isError ? (
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-12 text-center">
+          <AlertCircle className="h-6 w-6 text-danger" />
+          <p className="text-sm font-medium text-ink">Couldn't load the employee directory.</p>
+          <button onClick={() => employees.refetch()} className={pageBtnClass}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </button>
+        </div>
+      ) : groups.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="No employees found."
+          text="Try a different search or clear the filters."
+        />
+      ) : (
+        <div className="space-y-4">
+          {groups.map((group) => {
+            const isCollapsed = collapsed[group.name];
+            return (
+              <div key={group.name} className="rounded-lg border border-border bg-surface shadow-card">
+                <button
+                  onClick={() => toggleGroup(group.name)}
+                  className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-surfaceWarm"
+                >
+                  {isCollapsed ? (
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted" />
+                  )}
+                  <Building2 className="h-4 w-4 shrink-0 text-navy" />
+                  <span className="text-sm font-semibold text-ink">{group.name}</span>
+                  <span className="rounded-full bg-navy/5 px-2 py-0.5 text-xs font-medium text-navy">
+                    {group.employees.length}
+                  </span>
+                </button>
+                {!isCollapsed && (
+                  <div className="grid grid-cols-1 gap-3 border-t border-border px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {group.employees.map((emp) => (
+                      <Link
+                        key={emp.id}
+                        to={`/employees/${emp.id}`}
+                        className="group rounded-lg border border-border bg-paper/40 p-4 transition hover:border-orange/40 hover:shadow-card"
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy/5 text-xs font-semibold text-navy">
+                            {initials(emp.name)}
                           </span>
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-muted">{emp.department ?? '—'}</td>
-                    <td className="px-4 py-3 text-muted">{emp.designation ?? '—'}</td>
-                    <td className="px-4 py-3 text-ink">{ROLE_LABELS[emp.role]}</td>
-                    <td className="px-4 py-3 text-muted">{employmentTypeLabel(emp.employment_type)}</td>
-                    <td className="px-4 py-3">
-                      <span className="flex items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            emp.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
-                          />
-                          {emp.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-ink group-hover:underline">
+                              {emp.name}
+                            </p>
+                            <p className="truncate text-xs text-muted">
+                              {emp.designation ?? '—'}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-muted">
+                              {emp.employee_id ?? '—'} · {emp.email}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${ROLE_BADGE[emp.role] ?? 'bg-graphite/10 text-graphite'}`}>
+                            {ROLE_LABELS[emp.role as UserRole] ?? emp.role}
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? 'bg-success' : 'bg-muted'}`}
+                            />
+                            <span className="text-xs text-muted">
+                              {emp.is_active ? 'Active' : 'Inactive'}
+                            </span>
+                          </span>
+                        </div>
                         {!emp.is_active && isSuperAdmin && (
                           <button
-                            onClick={() => restoreMutation.mutate(emp.id)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              restoreMutation.mutate(emp.id);
+                            }}
                             disabled={restoreMutation.isPending}
-                            className="inline-flex items-center gap-1 text-sm font-medium text-navy underline-offset-2 hover:underline"
+                            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-navy underline-offset-2 hover:underline"
                           >
-                            <RotateCcw className="h-3.5 w-3.5" />
+                            <RotateCcw className="h-3 w-3" />
                             Restore
                           </button>
                         )}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm text-muted">
+      )}
+
+      {total > 50 && (
+        <footer className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
           <span>
-            Showing {start}–{end} of {total}
+            Page {page} of {Math.max(1, Math.ceil(total / 50))}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -276,20 +332,18 @@ export default function EmployeeDirectoryPage() {
               disabled={page <= 1}
               className={pageBtnClass}
             >
-              <ChevronLeft className="h-4 w-4" />
               Prev
             </button>
             <button
-              onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-              disabled={page >= pageCount}
+              onClick={() => setPage((p) => Math.min(Math.ceil(total / 50), p + 1))}
+              disabled={page >= Math.ceil(total / 50)}
               className={pageBtnClass}
             >
               Next
-              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </footer>
-      </section>
+      )}
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
@@ -336,7 +390,7 @@ function CreateEmployeeModal({
   const [role, setRole] = useState<UserRole>('employee');
 
   const fieldClass =
-    'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+    'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
   const labelClass = 'mb-1 block text-xs font-medium text-muted';
 
   function submit(e: React.FormEvent) {
@@ -439,10 +493,10 @@ function CreateEmployeeModal({
           </div>
         )}
         <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className={modalBtnClass}>
+          <button type="button" onClick={onClose} className={secondaryBtnClass}>
             Cancel
           </button>
-          <button type="submit" disabled={pending} className={modalPrimaryBtnClass}>
+          <button type="submit" disabled={pending} className={primaryBtnSmallClass}>
             {pending ? 'Creating…' : 'Create Employee'}
           </button>
         </div>

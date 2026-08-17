@@ -19,7 +19,6 @@ import type {
   SiteVisitStatus,
   TaskPriority,
   TaskStatus,
-  TimesheetStatus,
   UserRole,
   VendorCategory,
 } from './types';
@@ -84,61 +83,61 @@ export const ATTENDANCE_STATUS_META: Record<AttendanceStatus, AttendanceStatusMe
   present: {
     label: 'Present',
     short: 'Present',
-    dot: 'bg-emerald-500',
-    cell: 'bg-emerald-50',
-    badge: 'bg-emerald-100 text-emerald-700',
-    onDark: 'text-emerald-300',
-    iconColor: 'text-emerald-700',
+    dot: 'bg-success',
+    cell: 'bg-successSoft',
+    badge: 'bg-successSoft text-success',
+    onDark: 'text-success',
+    iconColor: 'text-success',
     icon: CheckCircle2,
   },
   late: {
     label: 'Late',
     short: 'Late',
-    dot: 'bg-orange-500',
-    cell: 'bg-orange-50',
-    badge: 'bg-orange-100 text-orange-700',
-    onDark: 'text-orange-300',
-    iconColor: 'text-orange-700',
+    dot: 'bg-warning',
+    cell: 'bg-warningSoft',
+    badge: 'bg-warningSoft text-warning',
+    onDark: 'text-warning',
+    iconColor: 'text-warning',
     icon: Clock,
   },
   half_day: {
     label: 'Half Day',
     short: 'Half Day',
-    dot: 'bg-purple-500',
-    cell: 'bg-purple-50',
-    badge: 'bg-purple-100 text-purple-700',
-    onDark: 'text-purple-300',
-    iconColor: 'text-purple-700',
+    dot: 'bg-navy',
+    cell: 'bg-navy/10',
+    badge: 'bg-navy/10 text-navy',
+    onDark: 'text-info',
+    iconColor: 'text-navy',
     icon: MinusCircle,
   },
   work_from_home: {
     label: 'Work From Home',
     short: 'WFH',
-    dot: 'bg-blue-500',
-    cell: 'bg-blue-50',
-    badge: 'bg-blue-100 text-blue-700',
-    onDark: 'text-blue-300',
-    iconColor: 'text-blue-700',
+    dot: 'bg-info',
+    cell: 'bg-infoSoft',
+    badge: 'bg-infoSoft text-info',
+    onDark: 'text-info',
+    iconColor: 'text-info',
     icon: Home,
   },
   absent: {
     label: 'Absent',
     short: 'Absent',
-    dot: 'bg-red-500',
-    cell: 'bg-red-50',
-    badge: 'bg-red-100 text-red-700',
-    onDark: 'text-red-300',
-    iconColor: 'text-red-700',
+    dot: 'bg-danger',
+    cell: 'bg-dangerSoft',
+    badge: 'bg-dangerSoft text-danger',
+    onDark: 'text-danger',
+    iconColor: 'text-danger',
     icon: XCircle,
   },
   on_leave: {
     label: 'On Leave',
     short: 'On Leave',
-    dot: 'bg-violet-500',
-    cell: 'bg-violet-50',
-    badge: 'bg-violet-100 text-violet-700',
-    onDark: 'text-violet-300',
-    iconColor: 'text-violet-700',
+    dot: 'bg-navy',
+    cell: 'bg-navy/10',
+    badge: 'bg-navy/10 text-navy',
+    onDark: 'text-info',
+    iconColor: 'text-navy',
     icon: Palmtree,
   },
 };
@@ -183,10 +182,10 @@ export const LEAVE_TYPE_OPTIONS: LeaveType[] = [
 ];
 
 export const LEAVE_STATUS_META: Record<LeaveStatus, StatusMeta> = {
-  pending: { label: 'Pending', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
-  approved: { label: 'Approved', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  rejected: { label: 'Rejected', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
-  cancelled: { label: 'Cancelled', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  pending: { label: 'Pending', dot: 'bg-warning', cell: 'bg-warningSoft', badge: 'bg-warningSoft text-warning' },
+  approved: { label: 'Approved', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  rejected: { label: 'Rejected', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
+  cancelled: { label: 'Cancelled', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
 };
 
 export function leaveTypeLabel(type: LeaveType): string {
@@ -220,14 +219,14 @@ export const PROJECT_TYPE_OPTIONS: ProjectType[] = [
 ];
 
 export const PROJECT_STATUS_META: Record<ProjectStatus, StatusMeta> = {
-  draft: { label: 'Draft', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  concept: { label: 'Concept', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  design: { label: 'Design', dot: 'bg-indigo-500', cell: 'bg-indigo-50', badge: 'bg-indigo-100 text-indigo-700' },
-  under_review: { label: 'Under Review', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
-  in_construction: { label: 'In Construction', dot: 'bg-orange-500', cell: 'bg-orange-50', badge: 'bg-orange-100 text-orange-700' },
-  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  on_hold: { label: 'On Hold', dot: 'bg-orange-400', cell: 'bg-orange-50', badge: 'bg-orange-50 text-orange-600' },
-  cancelled: { label: 'Cancelled', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  draft: { label: 'Draft', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
+  concept: { label: 'Concept', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  design: { label: 'Design', dot: 'bg-navy', cell: 'bg-navy/10', badge: 'bg-navy/10 text-navy' },
+  under_review: { label: 'Under Review', dot: 'bg-warning', cell: 'bg-warningSoft', badge: 'bg-warningSoft text-warning' },
+  in_construction: { label: 'In Construction', dot: 'bg-orange', cell: 'bg-orange/10', badge: 'bg-orange/10 text-orange' },
+  completed: { label: 'Completed', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  on_hold: { label: 'On Hold', dot: 'bg-navy', cell: 'bg-navy/10', badge: 'bg-navy/10 text-navy' },
+  cancelled: { label: 'Cancelled', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export const PROJECT_STATUS_OPTIONS: ProjectStatus[] = [
@@ -242,10 +241,10 @@ export const PROJECT_STATUS_OPTIONS: ProjectStatus[] = [
 ];
 
 export const PHASE_STATUS_META: Record<PhaseStatus, StatusMeta> = {
-  not_started: { label: 'Not Started', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  in_progress: { label: 'In Progress', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  delayed: { label: 'Delayed', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  not_started: { label: 'Not Started', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
+  in_progress: { label: 'In Progress', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  completed: { label: 'Completed', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  delayed: { label: 'Delayed', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
@@ -258,10 +257,10 @@ export const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
 export const CLIENT_TYPE_OPTIONS: ClientType[] = ['individual', 'company', 'developer', 'government'];
 
 export const CLIENT_TYPE_META: Record<ClientType, StatusMeta> = {
-  individual: { label: 'Individual', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  company: { label: 'Company', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  developer: { label: 'Developer', dot: 'bg-indigo-500', cell: 'bg-indigo-50', badge: 'bg-indigo-100 text-indigo-700' },
-  government: { label: 'Government', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
+  individual: { label: 'Individual', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
+  company: { label: 'Company', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  developer: { label: 'Developer', dot: 'bg-navy', cell: 'bg-navy/10', badge: 'bg-navy/10 text-navy' },
+  government: { label: 'Government', dot: 'bg-navy', cell: 'bg-navy/10', badge: 'bg-navy/10 text-navy' },
 };
 
 export function clientTypeMeta(type: ClientType) {
@@ -294,20 +293,20 @@ export function clientTypeLabel(type: ClientType): string {
 }
 
 export const TASK_PRIORITY_META: Record<TaskPriority, { label: string; badge: string; dot: string }> = {
-  low: { label: 'Low', badge: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
-  medium: { label: 'Medium', badge: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
-  high: { label: 'High', badge: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' },
-  urgent: { label: 'Urgent', badge: 'bg-red-100 text-red-700', dot: 'bg-red-500' },
+  low: { label: 'Low', badge: 'bg-graphite/10 text-muted', dot: 'bg-graphite/40' },
+  medium: { label: 'Medium', badge: 'bg-infoSoft text-info', dot: 'bg-info' },
+  high: { label: 'High', badge: 'bg-warningSoft text-warning', dot: 'bg-warning' },
+  urgent: { label: 'Urgent', badge: 'bg-dangerSoft text-danger', dot: 'bg-danger' },
 };
 
 export const TASK_PRIORITY_OPTIONS: TaskPriority[] = ['low', 'medium', 'high', 'urgent'];
 
 export const TASK_STATUS_META: Record<TaskStatus, StatusMeta> = {
-  todo: { label: 'To Do', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  in_progress: { label: 'In Progress', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  review: { label: 'In Review', dot: 'bg-violet-500', cell: 'bg-violet-50', badge: 'bg-violet-100 text-violet-700' },
-  done: { label: 'Done', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  blocked: { label: 'Blocked', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  todo: { label: 'To Do', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
+  in_progress: { label: 'In Progress', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  review: { label: 'In Review', dot: 'bg-warning', cell: 'bg-warningSoft', badge: 'bg-warningSoft text-warning' },
+  done: { label: 'Done', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  blocked: { label: 'Blocked', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export const TASK_STATUS_ORDER: TaskStatus[] = ['todo', 'in_progress', 'review', 'done'];
@@ -322,24 +321,13 @@ export function taskPriorityMeta(priority: TaskPriority) {
   return TASK_PRIORITY_META[priority] ?? TASK_PRIORITY_META.medium;
 }
 
-export const TIMESHEET_STATUS_META: Record<TimesheetStatus, StatusMeta> = {
-  draft: { label: 'Draft', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  submitted: { label: 'Submitted', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  approved: { label: 'Approved', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  rejected: { label: 'Rejected', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
-};
-
-export function timesheetStatusMeta(status: TimesheetStatus) {
-  return TIMESHEET_STATUS_META[status] ?? TIMESHEET_STATUS_META.draft;
-}
-
 export const INVOICE_STATUS_META: Record<InvoiceStatus, StatusMeta> = {
-  draft: { label: 'Draft', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  sent: { label: 'Sent', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  partial: { label: 'Partially Paid', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
-  paid: { label: 'Paid', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  overdue: { label: 'Overdue', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
-  cancelled: { label: 'Cancelled', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
+  draft: { label: 'Draft', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
+  sent: { label: 'Sent', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  partial: { label: 'Partially Paid', dot: 'bg-warning', cell: 'bg-warningSoft', badge: 'bg-warningSoft text-warning' },
+  paid: { label: 'Paid', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  overdue: { label: 'Overdue', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
+  cancelled: { label: 'Cancelled', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
 };
 
 export const INVOICE_STATUS_ORDER: InvoiceStatus[] = [
@@ -377,9 +365,9 @@ export function paymentMethodLabel(method: PaymentMethod | null | undefined): st
 }
 
 export const EXPENSE_STATUS_META: Record<ExpenseStatus, StatusMeta> = {
-  pending: { label: 'Pending', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
-  approved: { label: 'Approved', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  rejected: { label: 'Rejected', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  pending: { label: 'Pending', dot: 'bg-warning', cell: 'bg-warningSoft', badge: 'bg-warningSoft text-warning' },
+  approved: { label: 'Approved', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  rejected: { label: 'Rejected', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export function expenseStatusMeta(status: ExpenseStatus) {
@@ -415,8 +403,8 @@ export function expenseCategoryLabel(category: ExpenseCategory): string {
 }
 
 export const PAYROLL_STATUS_META: Record<string, StatusMeta> = {
-  draft: { label: 'Draft', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  processed: { label: 'Processed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
+  draft: { label: 'Draft', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
+  processed: { label: 'Processed', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
 };
 
 export function payrollStatusMeta(status: string) {
@@ -465,9 +453,9 @@ export function formatINR(value: string | number | null | undefined): string {
 }
 
 export const NOTICE_IMPORTANCE_META: Record<NoticeImportance, StatusMeta> = {
-  low: { label: 'Low', dot: 'bg-gray-400', cell: 'bg-gray-50', badge: 'bg-gray-100 text-gray-600' },
-  medium: { label: 'Medium', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  high: { label: 'High', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  low: { label: 'Low', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
+  medium: { label: 'Medium', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  high: { label: 'High', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export function noticeImportanceMeta(importance: NoticeImportance) {
@@ -488,9 +476,9 @@ export function meetingTypeLabel(type: MeetingType): string {
 }
 
 export const MEETING_STATUS_META: Record<MeetingStatus, StatusMeta> = {
-  scheduled: { label: 'Scheduled', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  cancelled: { label: 'Cancelled', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  scheduled: { label: 'Scheduled', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  completed: { label: 'Completed', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  cancelled: { label: 'Cancelled', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export function meetingStatusMeta(status: MeetingStatus) {
@@ -498,9 +486,9 @@ export function meetingStatusMeta(status: MeetingStatus) {
 }
 
 export const RSVP_STATUS_META: Record<RsvpStatus, StatusMeta> = {
-  pending: { label: 'Pending', dot: 'bg-amber-500', cell: 'bg-amber-50', badge: 'bg-amber-100 text-amber-700' },
-  accepted: { label: 'Accepted', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  declined: { label: 'Declined', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  pending: { label: 'Pending', dot: 'bg-warning', cell: 'bg-warningSoft', badge: 'bg-warningSoft text-warning' },
+  accepted: { label: 'Accepted', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  declined: { label: 'Declined', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export function rsvpStatusMeta(status: RsvpStatus | null | undefined) {
@@ -508,9 +496,9 @@ export function rsvpStatusMeta(status: RsvpStatus | null | undefined) {
 }
 
 export const SITE_VISIT_STATUS_META: Record<SiteVisitStatus, StatusMeta> = {
-  scheduled: { label: 'Scheduled', dot: 'bg-sky-500', cell: 'bg-sky-50', badge: 'bg-sky-100 text-sky-700' },
-  completed: { label: 'Completed', dot: 'bg-emerald-500', cell: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-700' },
-  cancelled: { label: 'Cancelled', dot: 'bg-red-500', cell: 'bg-red-50', badge: 'bg-red-100 text-red-700' },
+  scheduled: { label: 'Scheduled', dot: 'bg-info', cell: 'bg-infoSoft', badge: 'bg-infoSoft text-info' },
+  completed: { label: 'Completed', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
+  cancelled: { label: 'Cancelled', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
 export function siteVisitStatusMeta(status: SiteVisitStatus) {

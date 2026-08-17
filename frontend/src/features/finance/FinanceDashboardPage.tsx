@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { Banknote, FileText, IndianRupee, Loader2, Receipt, TrendingUp } from 'lucide-react';
+import { Banknote, FileText, IndianRupee, Receipt, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getFinanceOverview } from '../../api/finance';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { formatINR } from '../../lib/constants';
 import type { FinanceOverview } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
@@ -35,14 +36,14 @@ function KpiCard({
   tone: string;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-card p-5">
+    <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-text-secondary">{label}</p>
+        <p className="text-sm text-muted">{label}</p>
         <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${tone}`}>
           <Icon className="h-4 w-4" />
         </div>
       </div>
-      <p className="mt-2 text-2xl font-bold text-text">{value}</p>
+      <p className="mt-2 text-2xl font-bold text-ink">{value}</p>
     </div>
   );
 }
@@ -76,8 +77,14 @@ export default function FinanceDashboardPage() {
 
   if (overviews.isPending) {
     return (
-      <div className="flex justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48 rounded" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
   }
@@ -88,18 +95,18 @@ export default function FinanceDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Finance Dashboard</h1>
-          <p className="mt-1 text-sm text-text-secondary">
+          <h1 className="text-2xl font-bold text-ink">Finance Dashboard</h1>
+          <p className="mt-1 text-sm text-muted">
             Revenue, collections and expenses for {PERIOD_LABELS[period]}.
           </p>
         </div>
-        <div className="flex gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
+        <div className="flex gap-1.5 rounded-lg border border-border bg-surface p-1">
           {PERIODS.map((p) => (
             <button
               key={p.key}
               onClick={() => setPeriod(p.key)}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                period === p.key ? 'bg-primary text-white' : 'text-text-secondary hover:text-text'
+                period === p.key ? 'bg-orange text-white' : 'text-muted hover:text-ink'
               }`}
             >
               {p.label}
@@ -110,25 +117,25 @@ export default function FinanceDashboardPage() {
       <FinanceTabs role={user?.role} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard label="Invoiced" value={formatINR(current?.invoiced)} icon={FileText} tone="bg-sky-50 text-sky-700" />
-        <KpiCard label="Received" value={formatINR(current?.received)} icon={Banknote} tone="bg-emerald-50 text-emerald-700" />
-        <KpiCard label="Outstanding" value={formatINR(current?.outstanding)} icon={TrendingUp} tone="bg-amber-50 text-amber-700" />
-        <KpiCard label="Expenses" value={formatINR(current?.expenses)} icon={Receipt} tone="bg-red-50 text-red-700" />
+        <KpiCard label="Invoiced" value={formatINR(current?.invoiced)} icon={FileText} tone="bg-infoSoft text-info" />
+        <KpiCard label="Received" value={formatINR(current?.received)} icon={Banknote} tone="bg-successSoft text-success" />
+        <KpiCard label="Outstanding" value={formatINR(current?.outstanding)} icon={TrendingUp} tone="bg-warningSoft text-warning" />
+        <KpiCard label="Expenses" value={formatINR(current?.expenses)} icon={Receipt} tone="bg-dangerSoft text-danger" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-gray-200 bg-card p-5 lg:col-span-2">
+        <div className="rounded-xl border border-border bg-surface p-5 shadow-card lg:col-span-2">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-text">Collections vs Expenses</h2>
-              <p className="text-xs text-text-secondary">Across periods</p>
+              <h2 className="text-base font-bold text-ink">Collections vs Expenses</h2>
+              <p className="text-xs text-muted">Across periods</p>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <span className="inline-flex items-center gap-1.5 text-text-secondary">
-                <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Received
+              <span className="inline-flex items-center gap-1.5 text-muted">
+                <span className="h-2.5 w-2.5 rounded-full bg-orange" /> Received
               </span>
-              <span className="inline-flex items-center gap-1.5 text-text-secondary">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-400" /> Expenses
+              <span className="inline-flex items-center gap-1.5 text-muted">
+                <span className="h-2.5 w-2.5 rounded-full bg-danger/50" /> Expenses
               </span>
             </div>
           </div>
@@ -137,43 +144,43 @@ export default function FinanceDashboardPage() {
               <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
                 <div className="flex h-40 w-full items-end justify-center gap-1.5">
                   <div
-                    className="w-1/2 max-w-10 rounded-t-md bg-primary transition-all"
+                    className="w-1/2 max-w-10 rounded-t-md bg-orange transition-all"
                     style={{ height: `${Math.max(4, (d.received / maxBar) * 100)}%` }}
                     title={`Received: ${formatINR(d.received)}`}
                   />
                   <div
-                    className="w-1/2 max-w-10 rounded-t-md bg-red-300 transition-all"
+                    className="w-1/2 max-w-10 rounded-t-md bg-danger/40 transition-all"
                     style={{ height: `${Math.max(4, (d.expenses / maxBar) * 100)}%` }}
                     title={`Expenses: ${formatINR(d.expenses)}`}
                   />
                 </div>
-                <span className="text-xs font-medium text-text-secondary">{d.label}</span>
+                <span className="text-xs font-medium text-muted">{d.label}</span>
               </div>
             ))}
           </div>
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-xl border border-gray-200 bg-card p-5">
+          <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-text">Profit</h2>
-              <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${Number(current?.profit) >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+              <h2 className="text-base font-bold text-ink">Profit</h2>
+              <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${Number(current?.profit) >= 0 ? 'bg-successSoft text-success' : 'bg-dangerSoft text-danger'}`}>
                 <IndianRupee className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-2 text-2xl font-bold text-text">{formatINR(current?.profit)}</p>
-            <p className="mt-1 text-xs text-text-secondary">
+            <p className="mt-2 text-2xl font-bold text-ink">{formatINR(current?.profit)}</p>
+            <p className="mt-1 text-xs text-muted">
               {Number(current?.profit) >= 0 ? 'After approved expenses' : 'Expenses exceed collections'}
             </p>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-card p-5">
-            <h2 className="text-base font-bold text-text">Invoice health</h2>
+          <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
+            <h2 className="text-base font-bold text-ink">Invoice health</h2>
             <div className="mt-4 space-y-3">
-              <Row label="Invoices" value={current?.invoice_count ?? 0} tone="text-sky-700" />
-              <Row label="Paid in full" value={current?.paid_count ?? 0} tone="text-emerald-700" />
-              <Row label="Overdue" value={current?.overdue_count ?? 0} tone="text-red-700" />
-              <Row label="Approved expenses" value={current?.expense_count ?? 0} tone="text-amber-700" />
+              <Row label="Invoices" value={current?.invoice_count ?? 0} tone="text-info" />
+              <Row label="Paid in full" value={current?.paid_count ?? 0} tone="text-success" />
+              <Row label="Overdue" value={current?.overdue_count ?? 0} tone="text-danger" />
+              <Row label="Approved expenses" value={current?.expense_count ?? 0} tone="text-warning" />
             </div>
           </div>
         </div>
@@ -185,7 +192,7 @@ export default function FinanceDashboardPage() {
 function Row({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
     <div className="flex items-center justify-between text-sm">
-      <span className="text-text-secondary">{label}</span>
+      <span className="text-muted">{label}</span>
       <span className={`font-bold ${tone}`}>{value}</span>
     </div>
   );

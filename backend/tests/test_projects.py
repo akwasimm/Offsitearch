@@ -177,6 +177,38 @@ async def test_phase_update_recomputes_progress(project_lead: User) -> None:
         assert detail.json()["progress_pct"] == "16.67"
 
 
+async def test_delete_phase_reorders_and_recomputes(project_lead: User) -> None:
+    async with _client() as client:
+        token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = {"Authorization": f"Bearer {token}"}
+        project = await _make_project(token)
+        phases = project["phases"]
+        first, second, third = phases[0], phases[1], phases[2]
+
+        await client.patch(
+            f"/api/v1/projects/{project['id']}/phases/{third['id']}",
+            json={"status": "completed", "completion_pct": 100},
+            headers=headers,
+        )
+
+        deleted = await client.delete(
+            f"/api/v1/projects/{project['id']}/phases/{second['id']}", headers=headers
+        )
+        assert deleted.status_code == 204
+
+        detail = await client.get(f"/api/v1/projects/{project['id']}", headers=headers)
+        body = detail.json()
+        assert len(body["phases"]) == 5
+        assert body["phases"][1]["id"] == third["id"]
+        assert [p["order_index"] for p in body["phases"]] == [0, 1, 2, 3, 4]
+        assert body["progress_pct"] == "20.00"
+
+        not_found = await client.delete(
+            f"/api/v1/projects/{project['id']}/phases/{second['id']}", headers=headers
+        )
+        assert not_found.status_code == 404
+
+
 async def test_board_and_timeline(project_lead: User) -> None:
     async with _client() as client:
         token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)

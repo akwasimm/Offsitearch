@@ -4,9 +4,20 @@ import { useState } from 'react';
 import { createHoliday, deleteHoliday, getHolidays, updateHoliday } from '../../api/settings';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { formatDate } from '../../lib/date';
 import type { HolidayFull, HolidayInput } from '../../lib/types';
+
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const selectClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export function HolidaysTab() {
   const { toast } = useToast();
@@ -28,28 +39,27 @@ export function HolidaysTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-text-secondary">
+        <p className="text-sm text-muted">
           Office holidays. Recurring holidays repeat every year.
         </p>
-        <button
-          onClick={() => setModal({})}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
-        >
+        <button onClick={() => setModal({})} className={primaryBtnClass}>
           <Plus className="h-4 w-4" /> Add Holiday
         </button>
       </div>
 
       {holidays.isPending ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />
+        <div className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-xl" />
+          ))}
         </div>
       ) : (holidays.data ?? []).length === 0 ? (
         <EmptyState title="No holidays" description="Add your first office holiday." />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-card">
+        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-surfaceWarm text-xs uppercase tracking-wide text-text-secondary">
+              <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-3 font-semibold">Name</th>
                 <th className="px-4 py-3 font-semibold">Date</th>
                 <th className="px-4 py-3 font-semibold">Recurring</th>
@@ -59,30 +69,30 @@ export function HolidaysTab() {
             </thead>
             <tbody>
               {(holidays.data ?? []).map((h) => (
-                <tr key={h.id} className="border-b border-gray-50 last:border-0 hover:bg-surfaceWarm">
-                  <td className="px-4 py-2.5 font-medium text-text">{h.name}</td>
-                  <td className="px-4 py-2.5 text-text">{formatDate(h.date)}</td>
+                <tr key={h.id} className="border-b border-border last:border-0 hover:bg-surfaceWarm">
+                  <td className="px-4 py-2.5 font-medium text-ink">{h.name}</td>
+                  <td className="px-4 py-2.5 text-ink">{formatDate(h.date)}</td>
                   <td className="px-4 py-2.5">
                     {h.is_recurring ? (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                      <span className="rounded-full bg-successSoft px-2 py-0.5 text-xs font-medium text-success">
                         Every year
                       </span>
                     ) : (
-                      <span className="text-text-secondary">Once</span>
+                      <span className="text-muted">Once</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 capitalize text-text">{h.applicable_to}</td>
+                  <td className="px-4 py-2.5 capitalize text-ink">{h.applicable_to}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex justify-end gap-1">
                       <button
                         onClick={() => setModal({ editing: h })}
-                        className="rounded-lg p-1.5 text-text-secondary transition hover:bg-gray-100"
+                        className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setDeleting(h)}
-                        className="rounded-lg p-1.5 text-text-secondary transition hover:bg-red-50 hover:text-red-600"
+                        className="rounded-lg p-1.5 text-muted transition hover:bg-dangerSoft hover:text-danger"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -141,64 +151,63 @@ function HolidayModal({ holiday, onClose }: { holiday?: HolidayFull; onClose: ()
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">{holiday ? 'Edit holiday' : 'Add holiday'}</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">{holiday ? 'Edit holiday' : 'Add holiday'}</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
-          <Field label="Name" required>
+          <label className={modalLabelClass}>
+            Name *
             <input
               required
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              className="input"
+              className={`${inputClass} mt-1`}
             />
-          </Field>
-          <Field label="Date" required>
+          </label>
+          <label className={modalLabelClass}>
+            Date *
             <input
               type="date"
               required
               value={form.date}
               onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
-              className="input"
+              className={`${inputClass} mt-1`}
             />
-          </Field>
-          <Field label="Applies to">
+          </label>
+          <label className={modalLabelClass}>
+            Applies to
             <select
               value={form.applicable_to}
               onChange={(e) => setForm((p) => ({ ...p, applicable_to: e.target.value }))}
-              className="input"
+              className={`${selectClass} mt-1`}
             >
               <option value="all">All employees</option>
               <option value="field">Field staff</option>
               <option value="office">Office staff</option>
             </select>
-          </Field>
-          <label className="flex items-center gap-2 text-sm text-text">
+          </label>
+          <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
               checked={form.is_recurring}
               onChange={(e) => setForm((p) => ({ ...p, is_recurring: e.target.checked }))}
-              className="rounded border-gray-300"
+              className="rounded border-border"
             />
             Recurs every year
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={save.isPending || !form.name || !form.date}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className={primaryBtnClass}
             >
               {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {holiday ? 'Save changes' : 'Add holiday'}
@@ -207,16 +216,6 @@ function HolidayModal({ holiday, onClose }: { holiday?: HolidayFull; onClose: ()
         </form>
       </div>
     </div>
-  );
-}
-
-function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
-  return (
-    <label className="block text-xs text-text-secondary">
-      {label}
-      {required ? ' *' : ''}
-      <div className="mt-1">{children}</div>
-    </label>
   );
 }
 

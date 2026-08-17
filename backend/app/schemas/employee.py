@@ -28,6 +28,7 @@ class EmployeeUpdate(BaseModel):
     email: EmailStr | None = None
     employee_id: str | None = Field(default=None, max_length=20)
     phone: str | None = Field(default=None, max_length=20)
+    role: UserRole | None = None
     department_id: int | None = None
     designation: str | None = Field(default=None, max_length=120)
     reporting_to_id: int | None = None

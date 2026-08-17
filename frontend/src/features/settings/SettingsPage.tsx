@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Save, Settings as SettingsIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getSettings, upsertSettings } from '../../api/settings';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import type { Setting } from '../../lib/types';
 import { HolidaysTab } from './HolidaysTab';
@@ -17,25 +18,31 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'users', label: 'Users' },
 ];
 
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
+
 export default function SettingsPage() {
   const [tab, setTab] = useState<TabKey>('company');
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-text">Settings & Admin</h1>
-        <p className="mt-1 text-sm text-text-secondary">
+        <h1 className="text-2xl font-bold text-ink">Settings & Admin</h1>
+        <p className="mt-1 text-sm text-muted">
           Company profile, attendance & leave policy, holidays and user accounts.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
+      <div className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-surface p-1">
         {TABS.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-md px-4 py-2 text-sm font-medium transition ${
-              tab === t.key ? 'bg-primary text-white' : 'text-text-secondary hover:text-text'
+              tab === t.key ? 'bg-orange text-white' : 'text-muted hover:text-ink'
             }`}
           >
             {t.label}
@@ -68,23 +75,19 @@ function SettingsForm({
   onSave: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-card p-5">
+    <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy/10 text-navy">
           {icon}
         </div>
         <div>
-          <h2 className="text-base font-bold text-text">{title}</h2>
-          <p className="text-sm text-text-secondary">{subtitle}</p>
+          <h2 className="text-base font-bold text-ink">{title}</h2>
+          <p className="text-sm text-muted">{subtitle}</p>
         </div>
       </div>
       <div className="mt-5 space-y-4">{children}</div>
-      <div className="mt-5 flex justify-end border-t border-gray-100 pt-4">
-        <button
-          onClick={onSave}
-          disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
-        >
+      <div className="mt-5 flex justify-end border-t border-border pt-4">
+        <button onClick={onSave} disabled={saving} className={primaryBtnClass}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save changes
         </button>
@@ -95,15 +98,11 @@ function SettingsForm({
 
 function Field({ label, children }: { label: string; children?: React.ReactNode }) {
   return (
-    <label className="block text-xs text-text-secondary">
+    <label className={modalLabelClass}>
       {label}
       <div className="mt-1">{children}</div>
     </label>
   );
-}
-
-function inputClass() {
-  return 'input';
 }
 
 function useSettingsGroup(group: string) {
@@ -156,7 +155,7 @@ function CompanyTab() {
             <input
               value={form[f.key] ?? ''}
               onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
-              className={inputClass()}
+              className={inputClass}
             />
           </Field>
         ))}
@@ -227,7 +226,7 @@ function AttendanceTab() {
             type="time"
             value={form.start}
             onChange={(e) => setForm((p) => ({ ...p, start: e.target.value }))}
-            className={inputClass()}
+            className={inputClass}
           />
         </Field>
         <Field label="Work end">
@@ -235,7 +234,7 @@ function AttendanceTab() {
             type="time"
             value={form.end}
             onChange={(e) => setForm((p) => ({ ...p, end: e.target.value }))}
-            className={inputClass()}
+            className={inputClass}
           />
         </Field>
         <Field label="Break (minutes)">
@@ -243,7 +242,7 @@ function AttendanceTab() {
             type="number"
             value={form.break_minutes}
             onChange={(e) => setForm((p) => ({ ...p, break_minutes: e.target.value }))}
-            className={inputClass()}
+            className={inputClass}
           />
         </Field>
         <Field label="Minimum hours / day">
@@ -252,7 +251,7 @@ function AttendanceTab() {
             step="0.5"
             value={form.min_hours}
             onChange={(e) => setForm((p) => ({ ...p, min_hours: e.target.value }))}
-            className={inputClass()}
+            className={inputClass}
           />
         </Field>
         <Field label="Grace minutes">
@@ -260,7 +259,7 @@ function AttendanceTab() {
             type="number"
             value={String(late.grace_minutes ?? '')}
             onChange={(e) => setLate((p) => ({ ...p, grace_minutes: Number(e.target.value) }))}
-            className={inputClass()}
+            className={inputClass}
           />
         </Field>
         <Field label="Late threshold">
@@ -268,16 +267,16 @@ function AttendanceTab() {
             type="time"
             value={String(late.late_threshold ?? '09:15')}
             onChange={(e) => setLate((p) => ({ ...p, late_threshold: e.target.value }))}
-            className={inputClass()}
+            className={inputClass}
           />
         </Field>
       </div>
-      <label className="flex items-center gap-2 text-sm text-text">
+      <label className="flex items-center gap-2 text-sm text-ink">
         <input
           type="checkbox"
           checked={Boolean(late.three_late_equals_one_leave)}
           onChange={(e) => setLate((p) => ({ ...p, three_late_equals_one_leave: e.target.checked }))}
-          className="rounded border-gray-300"
+          className="rounded border-border"
         />
         Three late marks equal one leave
       </label>
@@ -349,7 +348,7 @@ function LeaveTab() {
               type="number"
               value={form[f.key] ?? ''}
               onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))}
-              className={inputClass()}
+              className={inputClass}
             />
           </Field>
         ))}
@@ -358,7 +357,7 @@ function LeaveTab() {
             type="number"
             value={carryForward}
             onChange={(e) => setCarryForward(e.target.value)}
-            className={inputClass()}
+            className={inputClass}
           />
         </Field>
       </div>
@@ -403,10 +402,10 @@ function useSettingsLoaded(
 
 function FormSkeleton() {
   return (
-    <div className="space-y-4 rounded-xl border border-gray-200 bg-card p-5">
-      <div className="h-10 w-1/3 animate-pulse rounded bg-graphite/10" />
-      <div className="h-24 animate-pulse rounded bg-graphite/10" />
-      <div className="h-24 animate-pulse rounded bg-graphite/10" />
+    <div className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-card">
+      <Skeleton className="h-6 w-1/3 rounded" />
+      <Skeleton className="h-24 w-full rounded" />
+      <Skeleton className="h-24 w-full rounded" />
     </div>
   );
 }

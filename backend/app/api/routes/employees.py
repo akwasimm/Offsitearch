@@ -69,7 +69,7 @@ async def list_skills(
 
 @router.get("/org-chart", response_model=list[OrgChartNode])
 async def org_chart(
-    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[dict]:
     return await employee_service.org_chart(db)
@@ -122,6 +122,11 @@ async def update_employee(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only a super admin can activate or deactivate an employee",
+        )
+    if "role" in payload.model_dump(exclude_unset=True) and current_user.role not in AdminRoles:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a super admin or admin can change an employee's role",
         )
     try:
         updated = await employee_service.update_employee(

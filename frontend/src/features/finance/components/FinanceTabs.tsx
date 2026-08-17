@@ -20,7 +20,7 @@ const TABS: Tab[] = [
 export function FinanceTabs({ role }: { role: UserRole | undefined }) {
   const visible = TABS.filter((tab) => canAccess(role, tab.minRole));
   return (
-    <nav aria-label="Finance sections" className="flex flex-wrap items-center gap-1 border-b border-gray-200">
+    <nav aria-label="Finance sections" className="flex flex-wrap items-center gap-1 border-b border-border">
       {visible.map((tab) => {
         const Icon = tab.icon;
         return (
@@ -30,8 +30,8 @@ export function FinanceTabs({ role }: { role: UserRole | undefined }) {
             className={({ isActive }) =>
               `inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition ${
                 isActive
-                  ? 'border-primary text-text'
-                  : 'border-transparent text-text-secondary hover:border-gray-200 hover:text-text'
+                  ? 'border-orange text-ink'
+                  : 'border-transparent text-muted hover:border-border hover:text-ink'
               }`
             }
           >

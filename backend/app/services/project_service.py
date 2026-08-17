@@ -511,6 +511,16 @@ async def update_phase(
     return phase
 
 
+async def delete_phase(db: AsyncSession, project: Project, phase: ProjectPhase) -> None:
+    await db.delete(phase)
+    phases = await _phases_for(db, project.id)
+    for index, item in enumerate(phases):
+        if item.order_index != index:
+            item.order_index = index
+    project.progress_pct = _compute_progress(phases)
+    await db.commit()
+
+
 def list_templates() -> list[dict]:
     return [
         {

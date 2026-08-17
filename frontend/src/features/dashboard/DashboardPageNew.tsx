@@ -23,14 +23,14 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { checkIn, checkOut, getMyAttendance, getTodayAttendance } from '../../api/attendance';
+import { checkIn, checkOut, getMyAttendance, getDateAttendance } from '../../api/attendance';
 import { fetchDashboardSummary } from '../../api/auth';
 import { getFinanceOverview } from '../../api/finance';
 import { getPendingLeaves, getTeamAvailability } from '../../api/leave';
 import { getNotices } from '../../api/notices';
 import { getProjects } from '../../api/projects';
 import { getTasks } from '../../api/tasks';
-import { addDays, getMyTimesheet, weekStartFor } from '../../api/timesheets';
+import { addDays, weekStartFor } from '../../lib/date';
 import { OffsiteMark } from '../../components/BrandLogo';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { MetricCard } from '../../components/ui/MetricCard';
@@ -354,7 +354,7 @@ export default function DashboardPageNew() {
 
   const attendanceToday = useQuery({
     queryKey: ['attendance', 'today'],
-    queryFn: () => getTodayAttendance(),
+    queryFn: () => getDateAttendance(todayISO),
     enabled: isAdmin || isLead,
   });
 
@@ -377,13 +377,6 @@ export default function DashboardPageNew() {
   const outThisWeek = useQuery({
     queryKey: ['leaves', 'out-this-week', weekStartISO],
     queryFn: () => getTeamAvailability(weekStartISO, weekEndISO),
-    enabled: isLead,
-    staleTime: 60_000,
-  });
-
-  const myWeek = useQuery({
-    queryKey: ['timesheets', 'mine', 'dashboard', weekStartISO],
-    queryFn: () => getMyTimesheet(weekStartISO),
     enabled: isLead,
     staleTime: 60_000,
   });
@@ -422,7 +415,6 @@ export default function DashboardPageNew() {
     myDay.dataUpdatedAt,
     pendingLeaves.dataUpdatedAt,
     outThisWeek.dataUpdatedAt,
-    myWeek.dataUpdatedAt,
     finance.dataUpdatedAt,
     notices.dataUpdatedAt,
   );
@@ -433,7 +425,6 @@ export default function DashboardPageNew() {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       queryClient.invalidateQueries({ queryKey: ['attendance'] }),
       queryClient.invalidateQueries({ queryKey: ['leaves'] }),
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] }),
       queryClient.invalidateQueries({ queryKey: ['notices'] }),
       queryClient.invalidateQueries({ queryKey: ['finance'] }),
       queryClient.invalidateQueries({ queryKey: ['projects'] }),
@@ -454,7 +445,7 @@ export default function DashboardPageNew() {
   const checkedIn = Boolean(todayRecord?.check_in_time);
   const checkedOut = Boolean(todayRecord?.check_out_time);
   const dayState = !checkedIn ? 'not-in' : checkedOut ? 'complete' : 'working';
-  const dayStatusDot = dayState === 'not-in' ? 'bg-amber-500' : dayState === 'working' ? 'bg-emerald-500' : 'bg-success';
+  const dayStatusDot = dayState === 'not-in' ? 'bg-warning' : dayState === 'working' ? 'bg-success' : 'bg-success';
   const dayStatusLabel = dayState === 'not-in' ? 'Not checked in' : dayState === 'working' ? 'Working' : 'Day complete';
   const dayTotalHours =
     formatDuration(todayRecord?.total_hours ?? null) ||
@@ -588,8 +579,6 @@ export default function DashboardPageNew() {
     (!(isAdmin || isLead) || attendanceToday.isFetched);
 
   const revenueValue = finance.data ? formatINR(Number(finance.data.received)) : undefined;
-  const weekHours =
-    myWeek.data && Number(myWeek.data.total_hours) > 0 ? formatDuration(myWeek.data.total_hours) : '—';
   const monthHoursLabel = myDay.data?.records.length ? formatDuration(monthHoursTotal) : '—';
 
   const metricCards = isAdmin
@@ -659,18 +648,6 @@ export default function DashboardPageNew() {
             to: '/tasks',
           },
           {
-            label: 'Hours This Week',
-            value: weekHours,
-            context:
-              myWeek.isFetched && !(Number(myWeek.data?.total_hours) > 0)
-                ? 'No timesheet yet — log your week'
-                : 'logged on your timesheet',
-            icon: Clock,
-            pending: myWeek.isPending,
-            failed: myWeek.isError,
-            to: '/timesheets',
-          },
-          {
             label: 'Leave Approvals',
             value: pendingLeavesCount,
             context: 'awaiting your approval',
@@ -737,12 +714,12 @@ export default function DashboardPageNew() {
 
   const heroChips = isAdmin || isLead
     ? [
-        { icon: CheckCircle2, color: 'text-emerald-400', text: `${summary.data?.present_today ?? '—'} present today` },
+        { icon: CheckCircle2, color: 'text-success', text: `${summary.data?.present_today ?? '—'} present today` },
         { icon: FolderKanban, color: 'text-orange', text: `${projects.isPending ? '…' : openProjectCount} active projects` },
       ]
     : [
         { icon: ListTodo, color: 'text-orange', text: `${openTasks.length} open tasks` },
-        { icon: Clock, color: 'text-emerald-400', text: `${dueTodayTasks} due today` },
+        { icon: Clock, color: 'text-success', text: `${dueTodayTasks} due today` },
       ];
 
   const needsAttentionSection = (
@@ -1177,7 +1154,7 @@ export default function DashboardPageNew() {
                       </p>
                     )}
                     {dayState === 'working' && (
-                      <p className="text-xs font-medium text-emerald-700">
+                      <p className="text-xs font-medium text-success">
                         Working {workingDuration(todayRecord?.check_in_time, now)}
                       </p>
                     )}
@@ -1188,7 +1165,7 @@ export default function DashboardPageNew() {
                       </p>
                     )}
                     {dayState === 'complete' && (
-                      <p className="text-xs font-medium text-emerald-700">Worked {dayTotalHours}</p>
+                      <p className="text-xs font-medium text-success">Worked {dayTotalHours}</p>
                     )}
                   </div>
                 )}

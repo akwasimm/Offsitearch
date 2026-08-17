@@ -8,8 +8,6 @@ import {
   Building2,
   Bell,
   ChevronDown,
-  Clock,
-  FileText,
   FolderKanban,
   HardHat,
   LayoutDashboard,
@@ -55,8 +53,6 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/projects', label: 'Projects', icon: FolderKanban, minRole: 'intern' },
       { to: '/tasks', label: 'Tasks', icon: CheckSquare, minRole: 'intern' },
-      { to: '/timesheets', label: 'Timesheets', icon: Clock, minRole: 'intern' },
-      { to: '/documents', label: 'Documents', icon: FileText, minRole: 'intern' },
       { to: '/clients', label: 'Clients', icon: UserRound, minRole: 'project_lead' },
     ],
   },

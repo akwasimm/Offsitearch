@@ -118,13 +118,6 @@ class TaskStatus(str, Enum):
     BLOCKED = "blocked"
 
 
-class TimesheetStatus(str, Enum):
-    DRAFT = "draft"
-    SUBMITTED = "submitted"
-    APPROVED = "approved"
-    REJECTED = "rejected"
-
-
 class InvoiceStatus(str, Enum):
     DRAFT = "draft"
     SENT = "sent"

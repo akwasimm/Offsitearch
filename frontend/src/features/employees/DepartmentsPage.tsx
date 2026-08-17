@@ -1,21 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { AlertCircle, Building2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
-import { createDepartment, getDepartments, getEmployees, updateDepartment } from '../../api/employees';
+import {
+  createDepartment,
+  deleteDepartment,
+  getDepartments,
+  getEmployees,
+  updateDepartment,
+} from '../../api/employees';
 import { EmployeeTabs } from './components/EmployeeTabs';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
 
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
 const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+  'inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/30';
+const dangerBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-danger/30 bg-surface px-4 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/30 disabled:cursor-not-allowed disabled:opacity-60';
 const fieldClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const labelClass = 'mb-1 block text-xs font-medium text-muted';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
 
 export default function DepartmentsPage() {
   const currentUser = useAuthStore((s) => s.user);
@@ -28,6 +34,7 @@ export default function DepartmentsPage() {
     description: string;
     is_active: boolean;
   } | null>(null);
+  const [deleting, setDeleting] = useState<{ id: number; name: string; memberCount: number } | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +55,7 @@ export default function DepartmentsPage() {
       setShowCreate(false);
       setName('');
       setDescription('');
+      setError(null);
       queryClient.invalidateQueries({ queryKey: ['departments'] });
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
@@ -65,10 +73,23 @@ export default function DepartmentsPage() {
     }) => updateDepartment(payload.id, payload),
     onSuccess: () => {
       setEditing(null);
+      setError(null);
       queryClient.invalidateQueries({ queryKey: ['departments'] });
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
       setError(err.response?.data?.detail ?? 'Failed to update department. Please try again.');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteDepartment(id),
+    onSuccess: () => {
+      setDeleting(null);
+      queryClient.invalidateQueries({ queryKey: ['departments'] });
+    },
+    onError: (err: { response?: { data?: { detail?: string } } }) => {
+      setError(err.response?.data?.detail ?? 'Failed to delete department.');
+      setDeleting(null);
     },
   });
 
@@ -90,6 +111,15 @@ export default function DepartmentsPage() {
         <EmployeeTabs role={currentUser?.role} />
       </header>
 
+      {error && (
+        <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+          {error}
+          <button onClick={() => setError(null)} className="ml-2 underline hover:no-underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {departments.isPending ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -106,11 +136,11 @@ export default function DepartmentsPage() {
           </button>
         </div>
       ) : departments.data?.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-12 text-center">
-          <Building2 className="h-8 w-8 text-border" />
-          <p className="text-sm font-medium text-ink">No departments yet.</p>
-          <p className="text-xs text-muted">Create your first department to start organising the studio.</p>
-        </div>
+        <EmptyState
+          icon={Building2}
+          title="No departments yet."
+          text="Create your first department to start organising the studio."
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {departments.data?.map((dept) => (
@@ -120,34 +150,36 @@ export default function DepartmentsPage() {
                   <Building2 className="h-5 w-5" />
                 </span>
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      dept.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
-                    }`}
-                  >
+                  <span className="inline-flex items-center rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy">
                     {dept.member_count} {dept.member_count === 1 ? 'member' : 'members'}
                   </span>
-                  {!dept.is_active && (
-                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
-                      Inactive
-                    </span>
-                  )}
                   {isSuperAdmin && (
-                    <button
-                      onClick={() =>
-                        setEditing({
-                          id: dept.id,
-                          name: dept.name,
-                          head_id: dept.head_id ?? null,
-                          description: dept.description ?? '',
-                          is_active: dept.is_active,
-                        })
-                      }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition hover:bg-surfaceWarm hover:text-ink"
-                      aria-label={`Edit ${dept.name}`}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
+                    <>
+                      <button
+                        onClick={() =>
+                          setEditing({
+                            id: dept.id,
+                            name: dept.name,
+                            head_id: dept.head_id ?? null,
+                            description: dept.description ?? '',
+                            is_active: dept.is_active,
+                          })
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition hover:bg-surfaceWarm hover:text-ink"
+                        aria-label={`Edit ${dept.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() =>
+                          setDeleting({ id: dept.id, name: dept.name, memberCount: dept.member_count })
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition hover:bg-dangerSoft hover:text-danger"
+                        aria-label={`Delete ${dept.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -194,7 +226,7 @@ export default function DepartmentsPage() {
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
                   placeholder="Description (optional)"
-                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
                 />
               </label>
               {error && (
@@ -203,7 +235,7 @@ export default function DepartmentsPage() {
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setShowCreate(false)} className={secondaryBtnClass}>
+                <button type="button" onClick={() => { setShowCreate(false); setError(null); }} className={secondaryBtnClass}>
                   Cancel
                 </button>
                 <button type="submit" disabled={createMutation.isPending} className={primaryBtnClass}>
@@ -230,6 +262,43 @@ export default function DepartmentsPage() {
             updateMutation.mutate({ id: editing.id, ...payload });
           }}
         />
+      )}
+
+      {deleting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+          <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">Delete Department</h2>
+            <p className="mt-1 text-sm text-muted">
+              {deleting.memberCount > 0 ? (
+                <>
+                  Cannot delete <strong>{deleting.name}</strong> — {deleting.memberCount} employee
+                  {deleting.memberCount !== 1 ? 's are' : ' is'} still assigned. Reassign them first.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to delete <strong>{deleting.name}</strong>? This cannot be undone.
+                </>
+              )}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => { setDeleting(null); setError(null); }}
+                className={secondaryBtnClass}
+              >
+                {deleting.memberCount > 0 ? 'Close' : 'Cancel'}
+              </button>
+              {deleting.memberCount === 0 && (
+                <button
+                  onClick={() => deleteMutation.mutate(deleting.id)}
+                  disabled={deleteMutation.isPending}
+                  className={dangerBtnClass}
+                >
+                  {deleteMutation.isPending ? 'Deleting…' : 'Delete Department'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -294,7 +363,7 @@ function EditDepartmentModal({
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               placeholder="Description (optional)"
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
             />
           </label>
           <label className="block">

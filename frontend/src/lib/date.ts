@@ -76,6 +76,19 @@ export function formatTime(iso: string | null): string {
   });
 }
 
+export function weekStartFor(date: Date): string {
+  const d = new Date(date);
+  const day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day);
+  return toISODate(d);
+}
+
+export function addDays(date: Date, days: number): Date {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
 export function monthLabel(year: number, month: number): string {
   return new Date(year, month, 1).toLocaleDateString('en-IN', {
     month: 'long',

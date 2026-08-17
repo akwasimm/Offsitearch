@@ -31,6 +31,7 @@ export interface UpdateEmployeeInput {
   email?: string;
   employee_id?: string;
   phone?: string;
+  role?: UserRole;
   department_id?: number | null;
   designation?: string;
   reporting_to_id?: number | null;

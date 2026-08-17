@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Download, Pencil, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { downloadReportCsv, getDateAttendance, listUsers, updateAttendance } from '../../api/attendance';
 import { ATTENDANCE_METHOD_LABELS, ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
@@ -8,15 +9,12 @@ import { formatDate, formatDuration, formatTime, toISODate } from '../../lib/dat
 import type { AttendanceUserRow } from '../../lib/types';
 import { AttendanceTabs } from './components/AttendanceTabs';
 import { StatusBadge } from './components/StatusBadge';
+import { Skeleton } from '../../components/ui/Skeleton';
 
 const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 
 function toDateTimeLocal(iso: string | null): string {
   if (!iso) return '';
@@ -74,11 +72,19 @@ function EditAttendanceModal({
 
   const labelClass = 'mb-1 block text-xs font-medium text-muted';
   const fieldClass =
-    'w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+    'w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+      <div
+        className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && saveMutation.isPending) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+      >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-ink">Edit attendance</h2>
@@ -88,8 +94,9 @@ function EditAttendanceModal({
           </div>
           <button
             onClick={onClose}
+            disabled={saveMutation.isPending}
             aria-label="Close"
-            className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+            className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -169,7 +176,8 @@ export default function TodayAttendancePage() {
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const queryClient = useQueryClient();
-  const [date, setDate] = useState(() => toISODate(new Date()));
+  const [searchParams] = useSearchParams();
+  const [date, setDate] = useState(() => searchParams.get('date') || toISODate(new Date()));
   const [departmentId, setDepartmentId] = useState<number | ''>('');
   const [status, setStatus] = useState<string>('');
   const [editing, setEditing] = useState<AttendanceUserRow | null>(null);
@@ -355,7 +363,7 @@ export default function TodayAttendancePage() {
                         onClick={() => setEditing(row)}
                         aria-label={`Edit attendance for ${row.user_name}`}
                         title="Edit record"
-                        className="rounded-md p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        className="rounded-md p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-orange focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>

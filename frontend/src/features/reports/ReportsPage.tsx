@@ -19,7 +19,7 @@ import {
   getProjectsReport,
 } from '../../api/reports';
 import { EmptyState } from '../../components/EmptyState';
-import { Loading } from '../../components/Loading';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { formatINR, projectStatusMeta, projectTypeLabel } from '../../lib/constants';
 import { formatDate, formatDuration, monthLabel } from '../../lib/date';
@@ -38,25 +38,32 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'hr', label: 'HR' },
 ];
 
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const selectClass =
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
+
 export default function ReportsPage() {
   const [tab, setTab] = useState<TabKey>('attendance');
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-text">Reports & Analytics</h1>
-        <p className="mt-1 text-sm text-text-secondary">
+        <h1 className="text-2xl font-bold text-ink">Reports & Analytics</h1>
+        <p className="mt-1 text-sm text-muted">
           Attendance, project, financial and HR reports with CSV / Excel export.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-card p-1">
+      <div className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-surface p-1">
         {TABS.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-md px-4 py-2 text-sm font-medium transition ${
-              tab === t.key ? 'bg-primary text-white' : 'text-text-secondary hover:text-text'
+              tab === t.key ? 'bg-orange text-white' : 'text-muted hover:text-ink'
             }`}
           >
             {t.label}
@@ -83,10 +90,10 @@ function ReportHeader({
 }) {
   const [exporting, setExporting] = useState<'csv' | 'xlsx' | null>(null);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-card p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-card">
       <div>
-        <h2 className="text-base font-bold text-text">{title}</h2>
-        <p className="text-sm text-text-secondary">{subtitle}</p>
+        <h2 className="text-base font-bold text-ink">{title}</h2>
+        <p className="text-sm text-muted">{subtitle}</p>
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -96,7 +103,7 @@ function ReportHeader({
             setExporting(null);
           }}
           disabled={exporting !== null}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50 disabled:opacity-50"
+          className={secondaryBtnClass}
         >
           {exporting === 'csv' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           CSV
@@ -108,7 +115,7 @@ function ReportHeader({
             setExporting(null);
           }}
           disabled={exporting !== null}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50 disabled:opacity-50"
+          className={secondaryBtnClass}
         >
           {exporting === 'xlsx' ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -124,9 +131,9 @@ function ReportHeader({
 
 function SummaryCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-card p-4">
-      <p className="text-xs font-medium text-text-secondary">{label}</p>
-      <p className="mt-1 text-xl font-bold text-text">{value}</p>
+    <div className="rounded-xl border border-border bg-surface p-4 shadow-card">
+      <p className="text-xs font-medium text-muted">{label}</p>
+      <p className="mt-1 text-xl font-bold text-ink">{value}</p>
     </div>
   );
 }
@@ -165,22 +172,22 @@ function AttendanceReport() {
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-end gap-3">
-        <label className="block text-xs text-text-secondary">
+        <label className="block text-xs font-medium text-muted">
           From
           <input
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="input mt-1 w-40"
+            className={`${inputClass} mt-1 w-40`}
           />
         </label>
-        <label className="block text-xs text-text-secondary">
+        <label className="block text-xs font-medium text-muted">
           To
           <input
             type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="input mt-1 w-40"
+            className={`${inputClass} mt-1 w-40`}
           />
         </label>
         <div className="ml-auto flex gap-2">
@@ -189,14 +196,18 @@ function AttendanceReport() {
               setFrom(monthStartISO());
               setTo(todayISO());
             }}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-text-secondary transition hover:bg-gray-50"
+            className={secondaryBtnClass}
           >
             This month
           </button>
         </div>
       </div>
       {report.isPending ? (
-        <Loading />
+        <div className="space-y-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-10 w-full rounded-xl" />
+          ))}
+        </div>
       ) : (report.data ?? []).length === 0 ? (
         <EmptyState title="No attendance records" description="Nothing logged in the selected range." />
       ) : (
@@ -250,7 +261,7 @@ function ProjectsReport() {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="input w-48"
+          className={`${selectClass} w-48`}
         >
           <option value="">All statuses</option>
           {[...new Set((projects.data?.items ?? []).map((p: ProjectListItem) => p.status))].map((s) => (
@@ -270,7 +281,11 @@ function ProjectsReport() {
         </div>
       )}
       {report.isPending ? (
-        <Loading />
+        <div className="space-y-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-10 w-full rounded-xl" />
+          ))}
+        </div>
       ) : (report.data?.rows ?? []).length === 0 ? (
         <EmptyState title="No projects match the filters" />
       ) : (
@@ -325,7 +340,7 @@ function FinanceReport() {
             key={p}
             onClick={() => setPeriod(p)}
             className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize transition ${
-              period === p ? 'bg-primary text-white' : 'border border-gray-200 text-text-secondary hover:text-text'
+              period === p ? 'bg-orange text-white' : 'border border-border text-muted hover:text-ink'
             }`}
           >
             {p === 'all' ? 'All time' : p}
@@ -341,7 +356,11 @@ function FinanceReport() {
         </div>
       )}
       {report.isPending ? (
-        <Loading />
+        <div className="space-y-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-10 w-full rounded-xl" />
+          ))}
+        </div>
       ) : (report.data?.rows ?? []).length === 0 ? (
         <EmptyState title="No invoices in this period" />
       ) : (
@@ -391,14 +410,14 @@ function HrReport() {
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className="input w-40">
+        <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className={`${selectClass} w-40`}>
           {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
             <option key={m} value={m}>
               {new Date(year, m - 1, 1).toLocaleDateString('en-IN', { month: 'long' })}
             </option>
           ))}
         </select>
-        <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="input w-28">
+        <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={`${selectClass} w-28`}>
           {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => (
             <option key={y} value={y}>
               {y}
@@ -415,7 +434,11 @@ function HrReport() {
         </div>
       )}
       {report.isPending ? (
-        <Loading />
+        <div className="space-y-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-10 w-full rounded-xl" />
+          ))}
+        </div>
       ) : (report.data?.rows ?? []).length === 0 ? (
         <EmptyState title="No HR data for this month" />
       ) : (
@@ -438,11 +461,11 @@ function HrReport() {
 
 function ReportTable({ columns, rows }: { columns: string[]; rows: (string | number | null)[][] }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-gray-100 bg-surfaceWarm text-xs uppercase tracking-wide text-text-secondary">
+            <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
               {columns.map((c) => (
                 <th key={c} className="px-4 py-3 font-semibold">
                   {c}
@@ -452,9 +475,9 @@ function ReportTable({ columns, rows }: { columns: string[]; rows: (string | num
           </thead>
           <tbody>
             {rows.map((row, i) => (
-              <tr key={i} className="border-b border-gray-50 last:border-0 hover:bg-surfaceWarm">
+              <tr key={i} className="border-b border-border last:border-0 hover:bg-surfaceWarm">
                 {row.map((cell, j) => (
-                  <td key={j} className="px-4 py-2.5 text-text">
+                  <td key={j} className="px-4 py-2.5 text-ink">
                     {cell ?? '—'}
                   </td>
                 ))}

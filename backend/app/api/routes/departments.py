@@ -71,10 +71,20 @@ async def delete_department(
     current_user: Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    from app.models import Department
+    from sqlalchemy import func, select
+
+    from app.models import Department, User
 
     dept = await db.get(Department, department_id)
     if dept is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
-    dept.is_active = False
+    member_count = (
+        await db.execute(select(func.count(User.id)).where(User.department_id == department_id))
+    ).scalar()
+    if member_count and member_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Cannot delete department — {member_count} employee{'s' if member_count != 1 else ''} still assigned. Reassign them first.",
+        )
+    await db.delete(dept)
     await db.commit()

@@ -7,7 +7,6 @@ from app.api.routes import (
     clients,
     dashboard,
     departments,
-    documents,
     employees,
     expenses,
     finance,
@@ -24,7 +23,6 @@ from app.api.routes import (
     site_visits,
     system,
     tasks,
-    timesheets,
     users,
     vendors,
 )
@@ -41,8 +39,6 @@ api_router.include_router(departments.router)
 api_router.include_router(projects.router)
 api_router.include_router(clients.router)
 api_router.include_router(tasks.router)
-api_router.include_router(timesheets.router)
-api_router.include_router(documents.router)
 api_router.include_router(finance.router)
 api_router.include_router(invoices.router)
 api_router.include_router(expenses.router)

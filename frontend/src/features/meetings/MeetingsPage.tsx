@@ -15,13 +15,25 @@ import { createMeeting, deleteMeeting, getMeetings, rsvpMeeting, updateMeeting }
 import { getUsers } from '../../api/settings';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
-import { Loading } from '../../components/Loading';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { MEETING_TYPE_OPTIONS, meetingStatusMeta, meetingTypeLabel } from '../../lib/constants';
 import type { Meeting, MeetingInput, MeetingType, RsvpStatus, UserBrief } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 
 const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
+
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const selectClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
+const dangerBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-danger/30 bg-surface px-3 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-50';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function MeetingsPage() {
   const user = useAuthStore((s) => s.user);
@@ -38,21 +50,22 @@ export default function MeetingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Meetings</h1>
-          <p className="mt-1 text-sm text-text-secondary">Schedule studio syncs, client reviews and site visits.</p>
+          <h1 className="text-2xl font-bold text-ink">Meetings</h1>
+          <p className="mt-1 text-sm text-muted">Schedule studio syncs, client reviews and site visits.</p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => setCreating(true)}
-            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
-          >
+          <button onClick={() => setCreating(true)} className={primaryBtnClass}>
             <Plus className="h-4 w-4" /> Schedule Meeting
           </button>
         )}
       </div>
 
       {meetings.isPending ? (
-        <Loading />
+        <div className="grid gap-4 lg:grid-cols-2">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-52 w-full rounded-xl" />
+          ))}
+        </div>
       ) : upcoming.length === 0 ? (
         <EmptyState
           title="No upcoming meetings"
@@ -113,10 +126,10 @@ function MeetingCard({ meeting }: { meeting: Meeting }) {
   const status = meetingStatusMeta(meeting.status);
 
   return (
-    <div className="flex flex-col rounded-xl border border-gray-200 bg-card p-5">
+    <div className="flex flex-col rounded-xl border border-border bg-surface p-5 shadow-card">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex flex-col items-center rounded-lg bg-sky-50 px-3 py-2 text-sky-700">
+          <div className="flex flex-col items-center rounded-lg bg-navy/10 px-3 py-2 text-navy">
             <span className="text-lg font-bold leading-none">
               {when.toLocaleDateString('en-IN', { day: '2-digit' })}
             </span>
@@ -125,9 +138,9 @@ function MeetingCard({ meeting }: { meeting: Meeting }) {
             </span>
           </div>
           <div>
-            <h3 className="font-bold text-text">{meeting.title}</h3>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
+            <h3 className="font-bold text-ink">{meeting.title}</h3>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span className="rounded-full bg-surfaceWarm px-2 py-0.5 font-medium text-graphite">
                 {meetingTypeLabel(meeting.meeting_type)}
               </span>
               <span className={`rounded-full px-2 py-0.5 font-medium ${status.badge}`}>{status.label}</span>
@@ -136,7 +149,7 @@ function MeetingCard({ meeting }: { meeting: Meeting }) {
         </div>
       </div>
 
-      <div className="mt-4 space-y-1.5 text-sm text-text-secondary">
+      <div className="mt-4 space-y-1.5 text-sm text-muted">
         <p className="flex items-center gap-2">
           <Clock className="h-3.5 w-3.5" />
           {when.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · {meeting.duration_minutes} min
@@ -160,42 +173,44 @@ function MeetingCard({ meeting }: { meeting: Meeting }) {
       </div>
 
       {meeting.description && (
-        <p className="mt-3 rounded-lg bg-surfaceWarm px-3 py-2 text-sm text-text-secondary">
+        <p className="mt-3 rounded-lg bg-surfaceWarm px-3 py-2 text-sm text-muted">
           {meeting.description}
         </p>
       )}
 
       {meeting.my_rsvp && meeting.my_rsvp !== 'pending' && (
-        <div className="mt-3 text-xs font-medium text-text-secondary">
-          You RSVP’d: <span className="capitalize">{meeting.my_rsvp}</span>
+        <div className="mt-3 text-xs font-medium text-muted">
+          You RSVP'd: <span className="capitalize">{meeting.my_rsvp}</span>
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
         {meeting.my_rsvp === 'pending' ? (
           <>
             <button
               onClick={() => respond.mutate('accepted')}
               disabled={respond.isPending}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-success px-3 text-xs font-medium text-white transition hover:bg-success/90 disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" /> Accept
             </button>
             <button
               onClick={() => respond.mutate('declined')}
               disabled={respond.isPending}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:bg-gray-50 disabled:opacity-50"
+              className={secondaryBtnClass}
+              style={{ height: '32px', fontSize: '12px' }}
             >
               <X className="h-3.5 w-3.5" /> Decline
             </button>
           </>
         ) : (
-          <span className="text-xs text-text-secondary">RSVP sent</span>
+          <span className="text-xs text-muted">RSVP sent</span>
         )}
         {canManage && meeting.status === 'scheduled' && (
           <button
             onClick={() => markComplete.mutate()}
-            className="ml-auto rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:bg-gray-50"
+            className={secondaryBtnClass}
+            style={{ height: '32px', fontSize: '12px', marginLeft: 'auto' }}
           >
             Mark complete
           </button>
@@ -203,7 +218,8 @@ function MeetingCard({ meeting }: { meeting: Meeting }) {
         {canManage && (
           <button
             onClick={() => setConfirmDelete(true)}
-            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+            className={dangerBtnClass}
+            style={{ height: '32px', fontSize: '12px' }}
           >
             Cancel
           </button>
@@ -280,37 +296,40 @@ function MeetingFormModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">Schedule meeting</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">Schedule meeting</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
-          <Field label="Title" required>
+          <label className={modalLabelClass}>
+            Title *
             <input
               required
               value={form.title}
               onChange={(e) => set('title', e.target.value)}
-              className="input"
+              className={`${inputClass} mt-1`}
             />
-          </Field>
-          <Field label="Description">
+          </label>
+          <label className={modalLabelClass}>
+            Description
             <textarea
               rows={2}
               value={form.description ?? ''}
               onChange={(e) => set('description', e.target.value)}
-              className="input"
+              className={`${inputClass} mt-1`}
             />
-          </Field>
+          </label>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Type">
+            <label className={modalLabelClass}>
+              Type
               <select
                 value={form.meeting_type}
                 onChange={(e) => set('meeting_type', e.target.value as MeetingType)}
-                className="input"
+                className={`${selectClass} mt-1`}
               >
                 {MEETING_TYPE_OPTIONS.map((t) => (
                   <option key={t} value={t}>
@@ -318,8 +337,9 @@ function MeetingFormModal({ onClose }: { onClose: () => void }) {
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field label="Duration (minutes)">
+            </label>
+            <label className={modalLabelClass}>
+              Duration (minutes)
               <input
                 type="number"
                 min={15}
@@ -327,67 +347,67 @@ function MeetingFormModal({ onClose }: { onClose: () => void }) {
                 step={15}
                 value={form.duration_minutes}
                 onChange={(e) => set('duration_minutes', Number(e.target.value))}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
-            <Field label="Start time" required>
+            </label>
+            <label className={modalLabelClass}>
+              Start time *
               <input
                 type="datetime-local"
                 required
                 value={form.scheduled_at}
                 onChange={(e) => set('scheduled_at', new Date(e.target.value).toISOString())}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
-            <Field label="Location">
+            </label>
+            <label className={modalLabelClass}>
+              Location
               <input
                 value={form.location ?? ''}
                 onChange={(e) => set('location', e.target.value)}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
+            </label>
           </div>
-          <Field label="Video / meeting link">
+          <label className={modalLabelClass}>
+            Video / meeting link
             <input
               value={form.meeting_link ?? ''}
               onChange={(e) => set('meeting_link', e.target.value)}
-              className="input"
+              className={`${inputClass} mt-1`}
               placeholder="https://…"
             />
-          </Field>
+          </label>
 
-          <Field label="Attendees">
-            <div className="max-h-28 space-y-1.5 overflow-y-auto rounded-lg border border-gray-200 p-2">
+          <label className={modalLabelClass}>
+            Attendees
+            <div className="mt-1 max-h-28 space-y-1.5 overflow-y-auto rounded-md border border-border p-2">
               {(users.data ?? []).map((u: UserBrief) => (
-                <label key={u.id} className="flex items-center gap-2 text-sm text-text">
+                <label key={u.id} className="flex items-center gap-2 text-sm text-ink">
                   <input
                     type="checkbox"
                     checked={(form.attendee_ids ?? []).includes(u.id)}
                     onChange={() => toggleAttendee(u.id)}
-                    className="rounded border-gray-300"
+                    className="rounded border-border"
                   />
                   {u.name}
-                  <span className="text-xs text-text-secondary">{u.designation}</span>
+                  <span className="text-xs text-muted">{u.designation}</span>
                 </label>
               ))}
               {(users.data ?? []).length === 0 && !users.isPending && (
-                <p className="text-sm text-text-secondary">No employees available.</p>
+                <p className="text-sm text-muted">No employees available.</p>
               )}
             </div>
-          </Field>
+          </label>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={save.isPending || !form.title || !form.scheduled_at}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className={primaryBtnClass}
             >
               {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Schedule
@@ -396,15 +416,5 @@ function MeetingFormModal({ onClose }: { onClose: () => void }) {
         </form>
       </div>
     </div>
-  );
-}
-
-function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
-  return (
-    <label className="block text-xs text-text-secondary">
-      {label}
-      {required ? ' *' : ''}
-      <div className="mt-1">{children}</div>
-    </label>
   );
 }

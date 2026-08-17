@@ -4,12 +4,22 @@ import { useState } from 'react';
 import { createNotice, deleteNotice, getNotices, updateNotice } from '../../api/notices';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
-import { Loading } from '../../components/Loading';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { noticeImportanceMeta } from '../../lib/constants';
 import { formatDate } from '../../lib/date';
 import type { Notice, NoticeImportance, NoticeInput } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+
+const inputClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const selectClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function NoticeBoardPage() {
   const { toast } = useToast();
@@ -52,21 +62,22 @@ export default function NoticeBoardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text">Notice Board</h1>
-          <p className="mt-1 text-sm text-text-secondary">Announcements and updates from the studio.</p>
+          <h1 className="text-2xl font-bold text-ink">Notice Board</h1>
+          <p className="mt-1 text-sm text-muted">Announcements and updates from the studio.</p>
         </div>
         {isAdmin && (
-          <button
-            onClick={() => setModal({})}
-            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
-          >
+          <button onClick={() => setModal({})} className={primaryBtnClass}>
             <Plus className="h-4 w-4" /> Post Notice
           </button>
         )}
       </div>
 
       {notices.isPending ? (
-        <Loading />
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-xl" />
+          ))}
+        </div>
       ) : sorted.length === 0 ? (
         <EmptyState
           title="No notices yet"
@@ -80,8 +91,10 @@ export default function NoticeBoardPage() {
             return (
               <div
                 key={n.id}
-                className={`rounded-xl border border-gray-200 bg-card p-5 ${
-                  n.is_pinned ? 'border-orange/40 ring-1 ring-orange/20' : ''
+                className={`rounded-xl border bg-surface p-5 shadow-card ${
+                  n.is_pinned
+                    ? 'border-orange/40 ring-1 ring-orange/20'
+                    : 'border-border'
                 }`}
               >
                 <div className="flex items-start justify-between gap-4">
@@ -91,18 +104,18 @@ export default function NoticeBoardPage() {
                     )}
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-bold text-text">{n.title}</h2>
+                        <h2 className="text-base font-bold text-ink">{n.title}</h2>
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${meta.badge}`}>
                           {meta.label}
                         </span>
                         {!n.is_active && isAdmin && (
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                          <span className="rounded-full bg-surfaceWarm px-2 py-0.5 text-xs font-medium text-muted">
                             Inactive
                           </span>
                         )}
                       </div>
-                      {n.body && <p className="mt-2 text-sm text-text-secondary">{n.body}</p>}
-                      <p className="mt-3 text-xs text-text-secondary">
+                      {n.body && <p className="mt-2 text-sm text-muted">{n.body}</p>}
+                      <p className="mt-3 text-xs text-muted">
                         Posted {formatDate(n.created_at)}
                         {n.expiry_date ? ` · Expires ${formatDate(n.expiry_date)}` : ''}
                       </p>
@@ -112,13 +125,13 @@ export default function NoticeBoardPage() {
                     <div className="flex shrink-0 gap-1">
                       <button
                         onClick={() => setModal({ editing: n })}
-                        className="rounded-lg p-1.5 text-text-secondary transition hover:bg-gray-100"
+                        className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setDeleting(n)}
-                        className="rounded-lg p-1.5 text-text-secondary transition hover:bg-red-50 hover:text-red-600"
+                        className="rounded-lg p-1.5 text-muted transition hover:bg-dangerSoft hover:text-danger"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -128,7 +141,7 @@ export default function NoticeBoardPage() {
                 {isAdmin && (
                   <button
                     onClick={() => toggleActive.mutate(n)}
-                    className="mt-3 text-xs font-medium text-text-secondary underline-offset-2 hover:text-primary hover:underline"
+                    className="mt-3 text-xs font-medium text-muted underline-offset-2 hover:text-navy hover:underline"
                   >
                     {n.is_active ? 'Deactivate' : 'Activate'}
                   </button>
@@ -189,81 +202,82 @@ function NoticeModal({ notice, onClose }: { notice?: Notice; onClose: () => void
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text">{notice ? 'Edit notice' : 'Post notice'}</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-text-secondary hover:bg-gray-100">
+          <h2 className="text-lg font-bold text-ink">{notice ? 'Edit notice' : 'Post notice'}</h2>
+          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
-          <Field label="Title" required>
+          <label className={modalLabelClass}>
+            Title *
             <input
               required
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-              className="input"
+              className={`${inputClass} mt-1`}
             />
-          </Field>
-          <Field label="Body">
+          </label>
+          <label className={modalLabelClass}>
+            Body
             <textarea
               rows={4}
               value={form.body ?? ''}
               onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
-              className="input"
+              className={`${inputClass} mt-1`}
             />
-          </Field>
+          </label>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Importance">
+            <label className={modalLabelClass}>
+              Importance
               <select
                 value={form.importance}
                 onChange={(e) => setForm((p) => ({ ...p, importance: e.target.value as NoticeImportance }))}
-                className="input"
+                className={`${selectClass} mt-1`}
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
               </select>
-            </Field>
-            <Field label="Publish date">
+            </label>
+            <label className={modalLabelClass}>
+              Publish date
               <input
                 type="date"
                 value={form.publish_date ?? ''}
                 onChange={(e) => setForm((p) => ({ ...p, publish_date: e.target.value }))}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
-            <Field label="Expiry date">
+            </label>
+            <label className={modalLabelClass}>
+              Expiry date
               <input
                 type="date"
                 value={form.expiry_date ?? ''}
                 onChange={(e) => setForm((p) => ({ ...p, expiry_date: e.target.value }))}
-                className="input"
+                className={`${inputClass} mt-1`}
               />
-            </Field>
+            </label>
           </div>
-          <label className="flex items-center gap-2 text-sm text-text">
+          <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
               checked={form.is_pinned}
               onChange={(e) => setForm((p) => ({ ...p, is_pinned: e.target.checked }))}
-              className="rounded border-gray-300"
+              className="rounded border-border"
             />
             Pin to top
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-text-secondary transition hover:bg-gray-50"
-            >
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={save.isPending || !form.title}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className={primaryBtnClass}
             >
               {notice ? 'Save changes' : 'Post notice'}
             </button>
@@ -271,15 +285,5 @@ function NoticeModal({ notice, onClose }: { notice?: Notice; onClose: () => void
         </form>
       </div>
     </div>
-  );
-}
-
-function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
-  return (
-    <label className="block text-xs text-text-secondary">
-      {label}
-      {required ? ' *' : ''}
-      <div className="mt-1">{children}</div>
-    </label>
   );
 }

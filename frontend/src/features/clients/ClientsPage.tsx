@@ -3,31 +3,28 @@ import { AlertCircle, Building2, ChevronLeft, ChevronRight, Mail, Phone, Plus, R
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createClient, getClients } from '../../api/clients';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { clientTypeLabel, clientTypeMeta, CLIENT_TYPE_OPTIONS } from '../../lib/constants';
 import type { ClientCreateInput, ClientType } from '../../lib/types';
 
 const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
 const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 const pageBtnClass =
-  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:cursor-not-allowed disabled:opacity-40';
 const fieldClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const labelClass = 'mb-1 block text-xs font-medium text-muted';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
 
 function ClientCard({ client }: { client: import('../../lib/types').ClientListItem }) {
   const meta = clientTypeMeta(client.client_type);
   return (
     <Link
       to={`/clients/${client.id}`}
-      className="group flex flex-col rounded-lg border border-border bg-surface p-5 shadow-card transition hover:border-primary/40 hover:shadow-overlay focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="group flex flex-col rounded-lg border border-border bg-surface p-5 shadow-card transition hover:border-navy/40 hover:shadow-overlay focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
     >
       <div className="flex items-start justify-between gap-2">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy/5 text-navy">

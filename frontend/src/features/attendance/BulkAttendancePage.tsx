@@ -6,18 +6,26 @@ import { bulkMark, listUsers } from '../../api/attendance';
 import { ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
 import { toISODate } from '../../lib/date';
 import type { AttendanceStatus } from '../../lib/types';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { AttendanceTabs } from './components/AttendanceTabs';
 
 const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const selectClass = inputClass;
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus:ring-2 focus:ring-orange/40 disabled:cursor-not-allowed disabled:opacity-60';
 const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
+interface TimeEntry {
+  check_in: string;
+  check_out: string;
+}
+
+function toISOFromLocal(dtLocal: string): string | null {
+  if (!dtLocal) return null;
+  const d = new Date(dtLocal);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 export default function BulkAttendancePage() {
@@ -26,6 +34,7 @@ export default function BulkAttendancePage() {
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [departmentId, setDepartmentId] = useState<number | ''>('');
   const [statuses, setStatuses] = useState<Record<number, string>>({});
+  const [times, setTimes] = useState<Record<number, TimeEntry>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -54,13 +63,26 @@ export default function BulkAttendancePage() {
     (u) => departmentId === '' || u.department_id === departmentId,
   );
 
-  const dirty = departmentUsers.some((u) => (statuses[u.id] ?? 'present') !== 'present');
+  const dirty = departmentUsers.some(
+    (u) =>
+      (statuses[u.id] ?? 'present') !== 'present' ||
+      times[u.id]?.check_in ||
+      times[u.id]?.check_out,
+  );
 
   const mutation = useMutation({
     mutationFn: () =>
       bulkMark(
         date,
-        departmentUsers.map((u) => ({ user_id: u.id, status: statuses[u.id] ?? 'present' })),
+        departmentUsers.map((u) => {
+          const t = times[u.id];
+          return {
+            user_id: u.id,
+            status: statuses[u.id] ?? 'present',
+            check_in_time: t?.check_in ? toISOFromLocal(t.check_in) : undefined,
+            check_out_time: t?.check_out ? toISOFromLocal(t.check_out) : undefined,
+          };
+        }),
       ),
     onSuccess: () => {
       setConfirmOpen(false);
@@ -82,13 +104,22 @@ export default function BulkAttendancePage() {
   function handleDateChange(value: string) {
     setDate(value);
     setStatuses({});
+    setTimes({});
     setConfirmOpen(false);
   }
 
   function handleDepartmentChange(value: string) {
     setDepartmentId(value === '' ? '' : Number(value));
     setStatuses({});
+    setTimes({});
     setConfirmOpen(false);
+  }
+
+  function setTimeField(userId: number, field: 'check_in' | 'check_out', value: string) {
+    setTimes((prev) => ({
+      ...prev,
+      [userId]: { ...prev[userId], [field]: value },
+    }));
   }
 
   return (
@@ -197,12 +228,14 @@ export default function BulkAttendancePage() {
               <th className="px-4 py-3">Employee</th>
               <th className="px-4 py-3">Department</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Check-in</th>
+              <th className="px-4 py-3">Check-out</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {users.isPending ? (
               <tr>
-                <td colSpan={3} className="px-4 py-8">
+                <td colSpan={5} className="px-4 py-8">
                   <div className="space-y-3">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Skeleton key={i} className="h-5 w-full" />
@@ -212,7 +245,7 @@ export default function BulkAttendancePage() {
               </tr>
             ) : users.isError ? (
               <tr>
-                <td colSpan={3} className="px-4 py-12">
+                <td colSpan={5} className="px-4 py-12">
                   <div className="flex flex-col items-center gap-3 text-center">
                     <AlertCircle className="h-6 w-6 text-danger" />
                     <div>
@@ -230,7 +263,7 @@ export default function BulkAttendancePage() {
               </tr>
             ) : departmentUsers.length === 0 ? (
               <tr>
-                <td colSpan={3} className="px-4 py-12 text-center">
+                <td colSpan={5} className="px-4 py-12 text-center">
                   <p className="text-sm font-medium text-ink">No employees found.</p>
                   <p className="mt-0.5 text-xs text-muted">Select a department to load its employees.</p>
                 </td>
@@ -238,6 +271,7 @@ export default function BulkAttendancePage() {
             ) : departmentUsers.map((u) => {
                 const status = (statuses[u.id] ?? 'present') as AttendanceStatus;
                 const tint = status !== 'present' ? ATTENDANCE_STATUS_META[status].cell : '';
+                const t = times[u.id];
                 return (
                   <tr key={u.id} className={`transition hover:bg-surfaceWarm ${tint}`}>
                     <td className="px-4 py-3">
@@ -257,6 +291,22 @@ export default function BulkAttendancePage() {
                           </option>
                         ))}
                       </select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="datetime-local"
+                        value={t?.check_in ?? ''}
+                        onChange={(e) => setTimeField(u.id, 'check_in', e.target.value)}
+                        className="h-9 w-full min-w-[170px] rounded-md border border-border bg-surface px-2 text-sm tabular-nums text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="datetime-local"
+                        value={t?.check_out ?? ''}
+                        onChange={(e) => setTimeField(u.id, 'check_out', e.target.value)}
+                        className="h-9 w-full min-w-[170px] rounded-md border border-border bg-surface px-2 text-sm tabular-nums text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
+                      />
                     </td>
                   </tr>
                 );

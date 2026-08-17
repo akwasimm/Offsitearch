@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  Loader2,
   Pencil,
   Plus,
   Tag,
@@ -14,6 +13,7 @@ import {
 import { useState } from 'react';
 import { getProject, getProjects } from '../../api/projects';
 import { getEmployees } from '../../api/employees';
+import { Skeleton } from '../../components/ui/Skeleton';
 import {
   addChecklistItem,
   createTask,
@@ -34,6 +34,16 @@ import { toISODate } from '../../lib/date';
 import type { Task, TaskPriority, TaskStatus } from '../../lib/types';
 
 const FLOW: TaskStatus[] = ['todo', 'in_progress', 'review', 'done'];
+
+const inputClass =
+  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const primaryBtnClass =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
+const modalFieldClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function TaskBoardPage() {
   const queryClient = useQueryClient();
@@ -75,8 +85,8 @@ export default function TaskBoardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Task Board</h1>
-          <p className="mt-1 text-sm text-graphite">
+          <h1 className="text-[28px] font-semibold tracking-tight text-ink">Task Board</h1>
+          <p className="mt-1 text-sm text-muted">
             Kanban board — click a card to advance it. Create tasks, manage checklists.
           </p>
         </div>
@@ -84,7 +94,7 @@ export default function TaskBoardPage() {
           <select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value === '' ? '' : Number(e.target.value))}
-            className="rounded-lg border border-gray-200 bg-surface px-3 py-2 text-sm text-ink focus:border-navy focus:outline-none"
+            className={`${inputClass} max-w-64`}
           >
             <option value="">All projects</option>
             {projects.data?.items.map((p) => (
@@ -94,10 +104,7 @@ export default function TaskBoardPage() {
             ))}
           </select>
           {canManage && (
-            <button
-              onClick={() => setShowCreate(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark"
-            >
+            <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
               <Plus className="h-4 w-4" />
               New Task
             </button>
@@ -106,27 +113,29 @@ export default function TaskBoardPage() {
       </div>
 
       {board.isPending ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-graphite" />
+        <div className="grid gap-4 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-64 w-full" />
+          ))}
         </div>
       ) : (
         <div className="grid gap-4 xl:grid-cols-5">
           {board.data?.columns.map((col) => {
             const meta = taskStatusMeta(col.status);
             return (
-              <div key={col.status} className="rounded-xl border border-gray-200 bg-gray-50/60">
-                <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
+              <div key={col.status} className="rounded-lg border border-border bg-surfaceWarm">
+                <div className="flex items-center justify-between border-b border-border px-3 py-2">
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
                     <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
                     {meta.label}
                   </span>
-                  <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-graphite">
+                  <span className="rounded-full bg-graphite/10 px-2 py-0.5 text-xs font-medium text-muted">
                     {col.tasks.length}
                   </span>
                 </div>
                 <div className="space-y-2 p-3">
                   {col.tasks.length === 0 && (
-                    <p className="py-4 text-center text-xs text-graphite">Empty</p>
+                    <p className="py-4 text-center text-xs text-muted">Empty</p>
                   )}
                   {col.tasks.map((task) => {
                     const pmeta = taskPriorityMeta(task.priority);
@@ -138,8 +147,8 @@ export default function TaskBoardPage() {
                       <button
                         key={task.id}
                         onClick={() => setSelected(task)}
-                        className={`w-full rounded-lg border border-gray-200 bg-surface p-3 text-left shadow-sm transition hover:border-navy/40 ${
-                          task.priority === 'urgent' ? 'border-l-4 border-l-red-500' : ''
+                        className={`w-full rounded-lg border border-border bg-surface p-3 text-left shadow-card transition hover:border-orange/40 hover:shadow-overlay focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 ${
+                          task.priority === 'urgent' ? 'border-l-4 border-l-danger' : ''
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -154,13 +163,13 @@ export default function TaskBoardPage() {
                           </div>
                         </div>
                         {task.project_name && (
-                          <p className="mt-1 text-xs text-graphite">{task.project_name}</p>
+                          <p className="mt-1 text-xs text-muted">{task.project_name}</p>
                         )}
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-graphite">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted">
                           {task.due_date && (
                             <span
                               className={`inline-flex items-center gap-1 ${
-                                isOverdue ? 'font-medium text-red-600' : ''
+                                isOverdue ? 'font-medium text-danger' : ''
                               }`}
                             >
                               <CalendarDays className="h-3 w-3" />
@@ -268,8 +277,6 @@ function CreateTaskModal({
   });
 
   const phaseOptions = projectId === '' ? [] : phases.data ?? [];
-  const fieldClass =
-    'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none';
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -291,37 +298,37 @@ function CreateTaskModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">New Task</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
+          <h2 className="text-lg font-semibold tracking-tight text-ink">New Task</h2>
+          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <form onSubmit={submit} className="mt-4 space-y-3">
+        <form onSubmit={submit} className="mt-4 space-y-4">
           <input
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Task title"
-            className={fieldClass}
+            className={modalFieldClass}
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Description (optional)"
             rows={3}
-            className={fieldClass}
+            className={`${modalFieldClass} h-auto py-2`}
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <select
               value={projectId}
               onChange={(e) => {
                 setProjectId(e.target.value === '' ? '' : Number(e.target.value));
                 setPhaseId('');
               }}
-              className={fieldClass}
+              className={modalFieldClass}
             >
               <option value="">No project</option>
               {projects.map((p) => (
@@ -333,7 +340,7 @@ function CreateTaskModal({
             <select
               value={assignee}
               onChange={(e) => setAssignee(e.target.value === '' ? '' : Number(e.target.value))}
-              className={fieldClass}
+              className={modalFieldClass}
             >
               <option value="">Unassigned</option>
               {employees.map((e) => (
@@ -343,13 +350,13 @@ function CreateTaskModal({
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs text-graphite">
-              Priority
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={modalLabelClass}>Priority</span>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className={`${fieldClass} mt-1`}
+                className={modalFieldClass}
               >
                 {TASK_PRIORITY_OPTIONS.map((p) => (
                   <option key={p} value={p}>
@@ -358,13 +365,13 @@ function CreateTaskModal({
                 ))}
               </select>
             </label>
-            <label className="text-xs text-graphite">
-              Phase
+            <label className="block">
+              <span className={modalLabelClass}>Phase</span>
               <select
                 value={phaseId}
                 onChange={(e) => setPhaseId(e.target.value === '' ? '' : Number(e.target.value))}
                 disabled={projectId === ''}
-                className={`${fieldClass} mt-1 disabled:opacity-50`}
+                className={`${modalFieldClass} disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <option value="">No phase</option>
                 {phaseOptions.map((ph) => (
@@ -375,24 +382,24 @@ function CreateTaskModal({
               </select>
             </label>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <label className="text-xs text-graphite">
-              Start date
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={`${fieldClass} mt-1`} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <label className="block">
+              <span className={modalLabelClass}>Start date</span>
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={modalFieldClass} />
             </label>
-            <label className="text-xs text-graphite">
-              Due date
-              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={`${fieldClass} mt-1`} />
+            <label className="block">
+              <span className={modalLabelClass}>Due date</span>
+              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={modalFieldClass} />
             </label>
-            <label className="text-xs text-graphite">
-              Est. hours
+            <label className="block">
+              <span className={modalLabelClass}>Est. hours</span>
               <input
                 type="number"
                 min="0"
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
                 placeholder="0"
-                className={`${fieldClass} mt-1`}
+                className={modalFieldClass}
               />
             </label>
           </div>
@@ -400,26 +407,18 @@ function CreateTaskModal({
             value={tags}
             onChange={(e) => setTags(e.target.value)}
             placeholder="Tags, comma separated (e.g. drawings, client review)"
-            className={fieldClass}
+            className={modalFieldClass}
           />
           {error?.response?.data?.detail && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
               {error.response.data.detail}
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
-            >
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
-            >
+            <button type="submit" disabled={pending} className={primaryBtnClass}>
               {pending ? 'Creating…' : 'Create Task'}
             </button>
           </div>
@@ -500,9 +499,9 @@ function TaskDetailModal({
         : undefined;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-surface shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-overlay">
+        <div className="flex items-start justify-between gap-3 border-b border-border px-6 py-4">
           <div>
             <div className="flex items-center gap-2">
               <span
@@ -514,9 +513,9 @@ function TaskDetailModal({
                 {taskStatusMeta(data?.status ?? 'todo').label}
               </span>
             </div>
-            <h2 className="mt-2 text-lg font-bold text-ink">{data?.title ?? '…'}</h2>
+            <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink">{data?.title ?? '…'}</h2>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
+          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -535,24 +534,24 @@ function TaskDetailModal({
           ) : (
             <>
               {data?.description && (
-                <p className="whitespace-pre-wrap text-sm text-graphite">{data.description}</p>
+                <p className="whitespace-pre-wrap text-sm text-muted">{data.description}</p>
               )}
 
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-graphite">Project</p>
+                <div className="rounded-md bg-graphite/5 px-3 py-2">
+                  <p className="text-xs text-muted">Project</p>
                   <p className="font-medium text-ink">{data?.project_name ?? '—'}</p>
                 </div>
-                <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-graphite">Assignee</p>
+                <div className="rounded-md bg-graphite/5 px-3 py-2">
+                  <p className="text-xs text-muted">Assignee</p>
                   <p className="font-medium text-ink">{data?.assignee_name ?? 'Unassigned'}</p>
                 </div>
-                <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-graphite">Due date</p>
+                <div className="rounded-md bg-graphite/5 px-3 py-2">
+                  <p className="text-xs text-muted">Due date</p>
                   <p className="font-medium text-ink">{data?.due_date ?? '—'}</p>
                 </div>
-                <div className="rounded-lg bg-gray-50 px-3 py-2">
-                  <p className="text-xs text-graphite">Est. / actual</p>
+                <div className="rounded-md bg-graphite/5 px-3 py-2">
+                  <p className="text-xs text-muted">Est. / actual</p>
                   <p className="font-medium text-ink">
                     {data?.estimated_hours ?? '0'}h / {data?.actual_hours ?? '0'}h
                   </p>
@@ -561,9 +560,9 @@ function TaskDetailModal({
 
               {data?.tags && data.tags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Tag className="h-3.5 w-3.5 text-graphite" />
+                  <Tag className="h-3.5 w-3.5 text-muted" />
                   {data.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-graphite">
+                    <span key={tag} className="rounded-full bg-graphite/10 px-2 py-0.5 text-xs font-medium text-muted">
                       {tag}
                     </span>
                   ))}
@@ -576,27 +575,27 @@ function TaskDetailModal({
             <h3 className="text-sm font-semibold text-ink">Checklist</h3>
             <div className="mt-2 space-y-1.5">
               {data?.checklist.map((item) => (
-                <div key={item.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+                <div key={item.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2">
                   <button
                     disabled={!canEdit}
                     onClick={() => toggleItemMutation.mutate(item.id)}
-                    className="text-graphite transition hover:text-orange disabled:cursor-default"
+                    className="text-muted transition hover:text-orange disabled:cursor-default"
                   >
                     {item.is_done ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      <CheckCircle2 className="h-4 w-4 text-success" />
                     ) : (
                       <Circle className="h-4 w-4" />
                     )}
                   </button>
                   <span
-                    className={`text-sm ${item.is_done ? 'text-graphite line-through' : 'text-ink'}`}
+                    className={`text-sm ${item.is_done ? 'text-muted line-through' : 'text-ink'}`}
                   >
                     {item.text}
                   </span>
                 </div>
               ))}
               {data?.checklist.length === 0 && (
-                <p className="text-sm text-graphite">No checklist items yet.</p>
+                <p className="text-sm text-muted">No checklist items yet.</p>
               )}
             </div>
             {canEdit && (
@@ -611,12 +610,12 @@ function TaskDetailModal({
                   value={newItem}
                   onChange={(e) => setNewItem(e.target.value)}
                   placeholder="Add a checklist item…"
-                  className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-navy focus:outline-none"
+                  className="h-9 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
                 />
                 <button
                   type="submit"
                   disabled={!newItem.trim()}
-                  className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-gray-200 disabled:opacity-50"
+                  className="rounded-md bg-graphite/10 px-3 text-sm font-medium text-ink transition hover:bg-graphite/20 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Add
                 </button>
@@ -625,7 +624,7 @@ function TaskDetailModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-gray-200 px-6 py-3">
+        <div className="flex items-center justify-between gap-2 border-t border-border px-6 py-3">
           <div className="flex items-center gap-2">
             {canEdit && !edit && (
               <>
@@ -633,7 +632,7 @@ function TaskDetailModal({
                   <button
                     onClick={() => advanceMutation.mutate(nextStatus)}
                     disabled={advanceMutation.isPending}
-                    className="rounded-lg bg-orange px-3 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
+                    className="rounded-md bg-orange px-3 py-2 text-sm font-medium text-white transition hover:bg-orangeDark disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Move to {taskStatusMeta(nextStatus).label} →
                   </button>
@@ -641,9 +640,9 @@ function TaskDetailModal({
                 <button
                   onClick={() => setEdit(true)}
                   disabled={!data}
-                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50 disabled:opacity-50"
+                  className={secondaryBtnClass}
                 >
-                  <Pencil className="mr-1.5 inline h-3.5 w-3.5" />
+                  <Pencil className="h-3.5 w-3.5" />
                   Edit
                 </button>
               </>
@@ -652,16 +651,13 @@ function TaskDetailModal({
               <button
                 onClick={() => deleteMutation.mutate()}
                 title="Delete task"
-                className="rounded-lg border border-red-200 p-2 text-red-500 transition hover:bg-red-50"
+                className="rounded-md border border-danger/30 bg-surface p-2 text-danger transition hover:bg-dangerSoft"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
-          >
+          <button onClick={onClose} className={secondaryBtnClass}>
             Close
           </button>
         </div>
@@ -699,8 +695,6 @@ function EditTaskForm({
     tags: (task.tags ?? []).join(', '),
   });
 
-  const fieldClass = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none';
-
   function submit(e: React.FormEvent) {
     e.preventDefault();
     onSubmit({
@@ -722,29 +716,29 @@ function EditTaskForm({
   const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-4">
       <input
         required
         value={form.title}
         onChange={(e) => set('title', e.target.value)}
         placeholder="Task title"
-        className={fieldClass}
+        className={modalFieldClass}
       />
       <textarea
         value={form.description}
         onChange={(e) => set('description', e.target.value)}
         placeholder="Description"
         rows={3}
-        className={fieldClass}
+        className={`${modalFieldClass} h-auto py-2`}
       />
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs text-graphite">
-          Assignee
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className={modalLabelClass}>Assignee</span>
           <select
             value={form.assigned_to}
             onChange={(e) => set('assigned_to', e.target.value)}
             disabled={!canReassign}
-            className={`${fieldClass} mt-1 disabled:cursor-not-allowed disabled:opacity-60`}
+            className={`${modalFieldClass} disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <option value="">Unassigned</option>
             {employees.map((e) => (
@@ -754,12 +748,12 @@ function EditTaskForm({
             ))}
           </select>
         </label>
-        <label className="text-xs text-graphite">
-          Priority
+        <label className="block">
+          <span className={modalLabelClass}>Priority</span>
           <select
             value={form.priority}
             onChange={(e) => set('priority', e.target.value)}
-            className={`${fieldClass} mt-1`}
+            className={modalFieldClass}
           >
             {TASK_PRIORITY_OPTIONS.map((p) => (
               <option key={p} value={p}>
@@ -769,35 +763,35 @@ function EditTaskForm({
           </select>
         </label>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs text-graphite">
-          Start date
-          <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} className={`${fieldClass} mt-1`} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className={modalLabelClass}>Start date</span>
+          <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} className={modalFieldClass} />
         </label>
-        <label className="text-xs text-graphite">
-          Due date
-          <input type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} className={`${fieldClass} mt-1`} />
+        <label className="block">
+          <span className={modalLabelClass}>Due date</span>
+          <input type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} className={modalFieldClass} />
         </label>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs text-graphite">
-          Est. hours
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className={modalLabelClass}>Est. hours</span>
           <input
             type="number"
             min="0"
             value={form.estimated_hours}
             onChange={(e) => set('estimated_hours', e.target.value)}
-            className={`${fieldClass} mt-1`}
+            className={modalFieldClass}
           />
         </label>
-        <label className="text-xs text-graphite">
-          Actual hours
+        <label className="block">
+          <span className={modalLabelClass}>Actual hours</span>
           <input
             type="number"
             min="0"
             value={form.actual_hours}
             onChange={(e) => set('actual_hours', e.target.value)}
-            className={`${fieldClass} mt-1`}
+            className={modalFieldClass}
           />
         </label>
       </div>
@@ -805,24 +799,18 @@ function EditTaskForm({
         value={form.tags}
         onChange={(e) => set('tags', e.target.value)}
         placeholder="Tags, comma separated"
-        className={fieldClass}
+        className={modalFieldClass}
       />
       {error?.response?.data?.detail && (
-        <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error.response.data.detail}</div>
+        <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+          {error.response.data.detail}
+        </div>
       )}
       <div className="flex justify-end gap-2 pt-1">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
-        >
+        <button type="button" onClick={onCancel} className={secondaryBtnClass}>
           Cancel
         </button>
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
-        >
+        <button type="submit" disabled={pending} className={primaryBtnClass}>
           {pending ? 'Saving…' : 'Save changes'}
         </button>
       </div>

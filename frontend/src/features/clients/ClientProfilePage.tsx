@@ -1,20 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Building2,
-  Landmark,
-  Loader2,
-  Mail,
-  MapPin,
-  MessageSquarePlus,
-  Pencil,
-  Phone,
-  Trash2,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { Building2, Landmark, Mail, MapPin, MessageSquarePlus, Pencil, Phone, Trash2, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addCommunication, deleteClient, getClientProfile, updateClient } from '../../api/clients';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { EmptyState } from '../../components/ui/EmptyState';
 import {
   CLIENT_TYPE_OPTIONS,
   clientTypeLabel,
@@ -28,6 +18,14 @@ import type { ClientCreateInput, CommunicationInput, CommunicationType, ClientTy
 import { useAuthStore } from '../../store/authStore';
 import { ProjectStatusBadge } from '../projects/components/ProjectStatusBadge';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
+
+const secondaryBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
+const dangerBtnClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-danger/30 bg-surface px-3 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/30';
+const modalFieldClass =
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function ClientProfilePage() {
   const { id } = useParams<{ id: string }>();
@@ -70,19 +68,22 @@ export default function ClientProfilePage() {
 
   if (profile.isPending) {
     return (
-      <div className="flex justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-graphite" />
+      <div className="space-y-6">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-16 w-full" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full" />
+          ))}
+        </div>
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
   const data = profile.data;
   if (!data) {
-    return (
-      <div className="rounded-xl border border-dashed border-gray-200 py-16 text-center text-graphite">
-        Client not found.
-      </div>
-    );
+    return <EmptyState icon={Building2} title="Client not found" />;
   }
 
   const { client, projects, communications, financial_summary: fin } = data;
@@ -101,33 +102,27 @@ export default function ClientProfilePage() {
             )}
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-ink">{client.name}</h1>
-            <p className="mt-0.5 text-sm text-graphite">
+            <h1 className="text-[28px] font-semibold tracking-tight text-ink">{client.name}</h1>
+            <p className="mt-0.5 text-sm text-muted">
               {clientTypeLabel(client.client_type)}
               {client.company_name ? ` · ${client.company_name}` : ''}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setShowEdit(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-gray-50"
-          >
+          <button onClick={() => setShowEdit(true)} className={secondaryBtnClass}>
             <Pencil className="h-4 w-4" />
             Edit
           </button>
           {isSuperAdmin && (
-            <button
-              onClick={() => setShowDeactivate(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
-            >
+            <button onClick={() => setShowDeactivate(true)} className={dangerBtnClass}>
               <Trash2 className="h-4 w-4" />
               Deactivate
             </button>
           )}
           <button
             onClick={() => setShowCommForm(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50"
           >
             <MessageSquarePlus className="h-4 w-4" />
             Log Communication
@@ -136,16 +131,16 @@ export default function ClientProfilePage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-gray-200 bg-surface p-4">
-          <p className="text-xs uppercase tracking-wide text-graphite">Total projects</p>
+        <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">Total projects</p>
           <p className="mt-1 text-2xl font-bold text-ink">{fin.total_projects}</p>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-surface p-4">
-          <p className="text-xs uppercase tracking-wide text-graphite">Total budget</p>
+        <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">Total budget</p>
           <p className="mt-1 text-2xl font-bold text-ink">{formatINR(fin.total_budget)}</p>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-surface p-4">
-          <p className="text-xs uppercase tracking-wide text-graphite">Studio fee</p>
+        <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">Studio fee</p>
           <p className="mt-1 text-2xl font-bold text-ink">{formatINR(fin.total_studio_fee)}</p>
         </div>
       </div>
@@ -153,37 +148,37 @@ export default function ClientProfilePage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-graphite">Projects</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Projects</h2>
             {projects.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-200 py-10 text-center text-sm text-graphite">
+              <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted">
                 No projects for this client yet.
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-gray-200 bg-surface">
+              <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-graphite">
+                  <thead className="border-b border-border bg-graphite/5 text-xs font-medium uppercase tracking-wide text-muted">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">Project</th>
-                      <th className="px-4 py-3 font-semibold">Type</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold">Progress</th>
-                      <th className="px-4 py-3 font-semibold">Studio fee</th>
+                      <th className="px-4 py-3">Project</th>
+                      <th className="px-4 py-3">Type</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Progress</th>
+                      <th className="px-4 py-3">Studio fee</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-border">
                     {projects.map((p) => (
-                      <tr key={p.id} className="transition hover:bg-gray-50">
+                      <tr key={p.id} className="transition hover:bg-surfaceWarm">
                         <td className="px-4 py-3">
                           <Link to={`/projects/${p.id}`} className="font-medium text-ink hover:underline">
                             {p.name}
                           </Link>
-                          <p className="text-xs text-graphite">{p.project_code}</p>
+                          <p className="text-xs text-muted">{p.project_code}</p>
                         </td>
-                        <td className="px-4 py-3 text-graphite">{projectTypeLabel(p.project_type)}</td>
+                        <td className="px-4 py-3 text-muted">{projectTypeLabel(p.project_type)}</td>
                         <td className="px-4 py-3">
                           <ProjectStatusBadge status={p.status} />
                         </td>
-                        <td className="px-4 py-3 text-graphite">{p.progress_pct}%</td>
+                        <td className="px-4 py-3 text-muted">{p.progress_pct}%</td>
                         <td className="px-4 py-3 font-medium text-ink">{formatINR(p.studio_fee)}</td>
                       </tr>
                     ))}
@@ -194,27 +189,27 @@ export default function ClientProfilePage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-graphite">
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">
               Contact log ({communications.length})
             </h2>
             <div className="space-y-3">
               {communications.length === 0 && (
-                <div className="rounded-xl border border-dashed border-gray-200 py-10 text-center text-sm text-graphite">
+                <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted">
                   No communications logged yet.
                 </div>
               )}
               {communications.map((c) => (
-                <div key={c.id} className="rounded-xl border border-gray-200 bg-surface p-4">
+                <div key={c.id} className="rounded-lg border border-border bg-surface p-4 shadow-card">
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-navy/10 px-2.5 py-0.5 text-xs font-medium text-navy">
                       {COMMUNICATION_TYPE_LABELS[c.type]}
                     </span>
-                    <span className="text-xs text-graphite">
+                    <span className="text-xs text-muted">
                       {c.user_name} · {new Date(c.occurred_at).toLocaleString('en-IN')}
                     </span>
                   </div>
                   {c.subject && <p className="mt-2 text-sm font-medium text-ink">{c.subject}</p>}
-                  {c.notes && <p className="mt-1 text-sm text-graphite">{c.notes}</p>}
+                  {c.notes && <p className="mt-1 text-sm text-muted">{c.notes}</p>}
                 </div>
               ))}
             </div>
@@ -222,8 +217,8 @@ export default function ClientProfilePage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-xl border border-gray-200 bg-surface p-5">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-graphite">Details</h3>
+          <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Details</h3>
             <dl className="space-y-2.5 text-sm">
               <DetailRow icon={<Phone className="h-4 w-4" />} label="Phone" value={client.phone ?? '—'} />
               <DetailRow icon={<Mail className="h-4 w-4" />} label="Email" value={client.email ?? '—'} />
@@ -234,8 +229,8 @@ export default function ClientProfilePage() {
             </dl>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-surface p-5">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-graphite">Finance</h3>
+          <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Finance</h3>
             <dl className="space-y-2.5 text-sm">
               <FinanceRow label="Invoiced" value={formatINR(fin.invoiced)} />
               <FinanceRow label="Received" value={formatINR(fin.received)} />
@@ -265,29 +260,26 @@ export default function ClientProfilePage() {
       )}
 
       {showDeactivate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-surface p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+          <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-ink">Deactivate client</h2>
-              <button onClick={() => setShowDeactivate(false)} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
+              <h2 className="text-lg font-semibold tracking-tight text-ink">Deactivate client</h2>
+              <button onClick={() => setShowDeactivate(false)} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-2 text-sm text-graphite">
+            <p className="mt-2 text-sm text-muted">
               Deactivate <span className="font-medium text-ink">{client.name}</span>? The client is hidden from the
               directory but its records are kept.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={() => setShowDeactivate(false)}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
-              >
+              <button onClick={() => setShowDeactivate(false)} className={secondaryBtnClass}>
                 Cancel
               </button>
               <button
                 onClick={() => deactivateMutation.mutate()}
                 disabled={deactivateMutation.isPending}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-danger px-4 text-sm font-medium text-white transition hover:bg-danger/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/30 disabled:opacity-50"
               >
                 {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
               </button>
@@ -344,9 +336,6 @@ function EditClientModal({
     notes: client.notes ?? '',
   });
 
-  const fieldClass =
-    'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none';
-
   function submit(e: React.FormEvent) {
     e.preventDefault();
     onSubmit({
@@ -370,106 +359,105 @@ function EditClientModal({
   const set = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-surface p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">Edit client</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-graphite hover:bg-gray-100">
+          <h2 className="text-lg font-semibold tracking-tight text-ink">Edit client</h2>
+          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <form onSubmit={submit} className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-graphite">
-              Name
-              <input
-                required
-                value={form.name}
-                onChange={(e) => set('name', e.target.value)}
-                className={`${fieldClass} mt-1`}
-              />
+        <form onSubmit={submit} className="mt-4 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={modalLabelClass}>Name</span>
+              <input required value={form.name} onChange={(e) => set('name', e.target.value)} className={modalFieldClass} />
             </label>
-            <label className="text-xs text-graphite">
-              Type
+            <label className="block">
+              <span className={modalLabelClass}>Type</span>
               <select
                 value={form.client_type}
                 onChange={(e) => setForm({ ...form, client_type: e.target.value as ClientType })}
-                className={`${fieldClass} mt-1`}
+                className={modalFieldClass}
               >
                 {CLIENT_TYPE_OPTIONS.map((t) => (
-                  <option key={t} value={t}>
-                    {clientTypeLabel(t)}
-                  </option>
+                  <option key={t} value={t}>{clientTypeLabel(t)}</option>
                 ))}
               </select>
             </label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-graphite">
-              Company
-              <input value={form.company_name} onChange={(e) => set('company_name', e.target.value)} className={`${fieldClass} mt-1`} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={modalLabelClass}>Company</span>
+              <input value={form.company_name} onChange={(e) => set('company_name', e.target.value)} className={modalFieldClass} />
             </label>
-            <label className="text-xs text-graphite">
-              Contact person
-              <input value={form.contact_person} onChange={(e) => set('contact_person', e.target.value)} className={`${fieldClass} mt-1`} />
-            </label>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-graphite">
-              Phone
-              <input value={form.phone} onChange={(e) => set('phone', e.target.value)} className={`${fieldClass} mt-1`} />
-            </label>
-            <label className="text-xs text-graphite">
-              Alt phone
-              <input value={form.phone_secondary} onChange={(e) => set('phone_secondary', e.target.value)} className={`${fieldClass} mt-1`} />
+            <label className="block">
+              <span className={modalLabelClass}>Contact person</span>
+              <input value={form.contact_person} onChange={(e) => set('contact_person', e.target.value)} className={modalFieldClass} />
             </label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-graphite">
-              Email
-              <input value={form.email} onChange={(e) => set('email', e.target.value)} className={`${fieldClass} mt-1`} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={modalLabelClass}>Phone</span>
+              <input value={form.phone} onChange={(e) => set('phone', e.target.value)} className={modalFieldClass} />
             </label>
-            <label className="text-xs text-graphite">
-              GST
-              <input value={form.gst_number} onChange={(e) => set('gst_number', e.target.value)} className={`${fieldClass} mt-1`} />
-            </label>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-graphite">
-              PAN
-              <input value={form.pan_number} onChange={(e) => set('pan_number', e.target.value)} className={`${fieldClass} mt-1`} />
-            </label>
-            <label className="text-xs text-graphite">
-              Source
-              <input value={form.source} onChange={(e) => set('source', e.target.value)} className={`${fieldClass} mt-1`} />
+            <label className="block">
+              <span className={modalLabelClass}>Alt phone</span>
+              <input value={form.phone_secondary} onChange={(e) => set('phone_secondary', e.target.value)} className={modalFieldClass} />
             </label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-graphite">
-              Budget range
-              <input value={form.budget_range} onChange={(e) => set('budget_range', e.target.value)} className={`${fieldClass} mt-1`} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={modalLabelClass}>Email</span>
+              <input value={form.email} onChange={(e) => set('email', e.target.value)} className={modalFieldClass} />
             </label>
-            <label className="text-xs text-graphite">
-              Interest
-              <input value={form.interest} onChange={(e) => set('interest', e.target.value)} className={`${fieldClass} mt-1`} />
+            <label className="block">
+              <span className={modalLabelClass}>GST</span>
+              <input value={form.gst_number} onChange={(e) => set('gst_number', e.target.value)} className={modalFieldClass} />
             </label>
           </div>
-          <label className="block text-xs text-graphite">
-            Address
-            <textarea value={form.address} onChange={(e) => set('address', e.target.value)} rows={2} className={`${fieldClass} mt-1`} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={modalLabelClass}>PAN</span>
+              <input value={form.pan_number} onChange={(e) => set('pan_number', e.target.value)} className={modalFieldClass} />
+            </label>
+            <label className="block">
+              <span className={modalLabelClass}>Source</span>
+              <input value={form.source} onChange={(e) => set('source', e.target.value)} className={modalFieldClass} />
+            </label>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={modalLabelClass}>Budget range</span>
+              <input value={form.budget_range} onChange={(e) => set('budget_range', e.target.value)} className={modalFieldClass} />
+            </label>
+            <label className="block">
+              <span className={modalLabelClass}>Interest</span>
+              <input value={form.interest} onChange={(e) => set('interest', e.target.value)} className={modalFieldClass} />
+            </label>
+          </div>
+          <label className="block">
+            <span className={modalLabelClass}>Address</span>
+            <textarea value={form.address} onChange={(e) => set('address', e.target.value)} rows={2} className={`${modalFieldClass} h-auto py-2`} />
           </label>
-          <label className="block text-xs text-graphite">
-            Notes
-            <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2} className={`${fieldClass} mt-1`} />
+          <label className="block">
+            <span className={modalLabelClass}>Notes</span>
+            <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2} className={`${modalFieldClass} h-auto py-2`} />
           </label>
           {error?.response?.data?.detail && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error.response.data.detail}</div>
+            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
+              {error.response.data.detail}
+            </div>
           )}
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50">
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
-            <button type="submit" disabled={pending} className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50">
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50"
+            >
               {pending ? 'Saving…' : 'Save changes'}
             </button>
           </div>
@@ -482,7 +470,7 @@ function EditClientModal({
 function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <dt className="flex items-center gap-1.5 text-graphite">
+      <dt className="flex items-center gap-1.5 text-muted">
         {icon}
         {label}
       </dt>
@@ -493,8 +481,8 @@ function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: strin
 
 function FinanceRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-gray-100 pb-2 last:border-0 last:pb-0">
-      <dt className="text-graphite">{label}</dt>
+    <div className="flex items-center justify-between border-b border-border pb-2 last:border-0 last:pb-0">
+      <dt className="text-muted">{label}</dt>
       <dd className="font-medium text-ink">{value}</dd>
     </div>
   );
@@ -527,14 +515,14 @@ function CommunicationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-xl">
-        <h2 className="text-lg font-bold text-ink">Log Communication</h2>
-        <form onSubmit={submit} className="mt-4 space-y-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">Log Communication</h2>
+        <form onSubmit={submit} className="mt-4 space-y-4">
           <select
             value={type}
             onChange={(e) => setType(e.target.value as CommunicationType)}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
+            className={modalFieldClass}
           >
             {COMMUNICATION_TYPE_OPTIONS.map((t) => (
               <option key={t} value={t}>
@@ -546,41 +534,37 @@ function CommunicationModal({
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Subject (optional)"
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
+            className={modalFieldClass}
           />
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Notes"
             rows={3}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
+            className={`${modalFieldClass} h-auto py-2`}
           />
-          <label className="text-xs text-graphite">
-            Date
+          <label className="block">
+            <span className={modalLabelClass}>Date</span>
             <input
               type="date"
               value={occurredAt}
               onChange={(e) => setOccurredAt(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-navy focus:outline-none"
+              className={modalFieldClass}
             />
           </label>
           {error?.response?.data?.detail && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
               {error.response.data.detail}
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-graphite transition hover:bg-gray-50"
-            >
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white transition hover:bg-orangeDark disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50"
             >
               {pending ? 'Saving…' : 'Save'}
             </button>

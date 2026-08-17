@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarPlus, CheckCircle2, ChevronDown, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  CalendarPlus,
+  CheckCircle2,
+  ChevronDown,
+  RefreshCw,
+  RotateCcw,
+  XCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
@@ -7,20 +15,12 @@ import { cancelLeave, getLeaveBalances, getMyLeaves } from '../../api/leave';
 import { leaveTypeLabel } from '../../lib/constants';
 import { formatDate, formatDateRange, formatDayCount, toISODate } from '../../lib/date';
 import type { LeaveBalance, LeaveRecord, LeaveType } from '../../lib/types';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { LeaveTabs } from './components/LeaveTabs';
 import { LeaveStatusBadge } from './components/LeaveStatusBadge';
 
 const PRIMARY_TYPES: LeaveType[] = ['casual', 'sick', 'earned', 'compensatory'];
 const OTHER_TYPES: LeaveType[] = ['maternity', 'paternity', 'work_from_home', 'unpaid'];
-
-const smallBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
-const cancelBtnClass =
-  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-muted transition hover:bg-dangerSoft hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60';
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-graphite/10 ${className}`} />;
-}
 
 function BalanceCard({ row, type }: { row: LeaveBalance | undefined; type: LeaveType }) {
   const label = leaveTypeLabel(type);
@@ -28,34 +28,47 @@ function BalanceCard({ row, type }: { row: LeaveBalance | undefined; type: Leave
   const used = Number(row?.used ?? 0);
   const allocated = Number(row?.allocated ?? 0);
   const pct = allocated > 0 ? Math.round((used / allocated) * 100) : 0;
-  const dayWord = (n: number) => (n === 1 ? 'day' : 'days');
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</p>
-      {row ? (
-        <>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">
-            {available} <span className="text-sm font-normal text-muted">{dayWord(available)} available</span>
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            {used} used · {allocated} allotted
-          </p>
-          {allocated > 0 && (
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border/70">
-              <div
-                className={`h-full rounded-full ${available > 0 ? 'bg-orange' : 'bg-graphite/40'}`}
-                style={{ width: `${Math.min(pct, 100)}%` }}
-              />
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">—</p>
-          <p className="mt-1 text-xs text-muted">Not configured yet</p>
-        </>
+    <div className="relative overflow-hidden rounded-xl border border-border bg-surface p-5 shadow-card transition hover:shadow-md">
+      {allocated > 0 && available === 0 && (
+        <div className="absolute inset-0 bg-graphite/[0.02]" />
       )}
+      <div className="relative">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</p>
+        {row ? (
+          <>
+            <div className="mt-3 flex items-baseline gap-1.5">
+              <span className="text-3xl font-bold tracking-tight text-ink">{available}</span>
+              <span className="text-xs font-medium text-muted">{available === 1 ? 'day' : 'days'}</span>
+            </div>
+            <p className="mt-0.5 text-xs text-muted">available</p>
+            <div className="mt-3 flex items-center gap-3 text-xs text-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                {used} used
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-border" />
+                {allocated} allotted
+              </span>
+            </div>
+            {allocated > 0 && (
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border/60">
+                <div
+                  className={`h-full rounded-full transition-all ${available > 0 ? 'bg-orange' : 'bg-graphite/30'}`}
+                  style={{ width: `${Math.min(pct, 100)}%` }}
+                />
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="mt-3 text-2xl font-bold tracking-tight text-graphite/40">—</p>
+            <p className="mt-1 text-xs text-muted">Not configured</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -112,7 +125,7 @@ export default function MyLeavesPage() {
 
       {notice && (
         <div
-          className="flex items-start gap-2 rounded-md border border-success/25 bg-successSoft px-4 py-3 text-sm text-success"
+          className="flex items-start gap-2 rounded-lg border border-success/25 bg-successSoft px-4 py-3 text-sm text-success"
           role="status"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
@@ -126,25 +139,36 @@ export default function MyLeavesPage() {
         </div>
       )}
 
+      {/* ── Primary balance cards ── */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-ink">Your balance</h2>
             <p className="mt-0.5 text-xs text-muted">Days available for the {year} calendar year.</p>
           </div>
+          <Link
+            to="/leaves/apply"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-orange px-3.5 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus:ring-2 focus:ring-orange/50"
+          >
+            <CalendarPlus className="h-4 w-4" />
+            Apply
+          </Link>
         </div>
 
         {balances.isPending ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-32 w-full" />
+              <Skeleton key={i} className="h-36 w-full rounded-xl" />
             ))}
           </div>
         ) : balances.isError ? (
-          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-10 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-4 py-10 text-center">
             <AlertCircle className="h-6 w-6 text-danger" />
             <p className="text-sm font-medium text-ink">Couldn't load leave balances.</p>
-            <button onClick={() => balances.refetch()} className={smallBtnClass}>
+            <button
+              onClick={() => balances.refetch()}
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm"
+            >
               <RefreshCw className="h-3.5 w-3.5" />
               Retry
             </button>
@@ -158,7 +182,8 @@ export default function MyLeavesPage() {
         )}
       </section>
 
-      <details className="group rounded-lg border border-border bg-surface shadow-card">
+      {/* ── Other leave types ── */}
+      <details className="group rounded-xl border border-border bg-surface shadow-card">
         <summary className="flex cursor-pointer items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-ink select-none">
           <span>Other leave types</span>
           <ChevronDown className="h-4 w-4 text-muted transition group-open:rotate-180" />
@@ -170,7 +195,8 @@ export default function MyLeavesPage() {
         </div>
       </details>
 
-      <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      {/* ── Leave history ── */}
+      <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
         <div className="border-b border-border px-5 py-4">
           <h2 className="text-sm font-semibold text-ink">Leave history</h2>
           <p className="mt-0.5 text-xs text-muted">Every request you've submitted, with its current status.</p>
@@ -205,7 +231,10 @@ export default function MyLeavesPage() {
                     <div className="flex flex-col items-center gap-3 text-center">
                       <AlertCircle className="h-6 w-6 text-danger" />
                       <p className="text-sm font-medium text-ink">Couldn't load leave history.</p>
-                      <button onClick={() => history.refetch()} className={smallBtnClass}>
+                      <button
+                        onClick={() => history.refetch()}
+                        className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm"
+                      >
                         <RefreshCw className="h-3.5 w-3.5" />
                         Retry
                       </button>
@@ -218,7 +247,10 @@ export default function MyLeavesPage() {
                     <CalendarPlus className="mx-auto h-8 w-8 text-border" />
                     <p className="mt-2 text-sm font-medium text-ink">No leave requests yet.</p>
                     <p className="mt-0.5 text-xs text-muted">Your submitted leave requests will appear here.</p>
-                    <Link to="/leaves/apply" className={`${smallBtnClass} mt-4`}>
+                    <Link
+                      to="/leaves/apply"
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-orange px-3.5 mt-4 text-sm font-medium text-white transition hover:bg-orangeDark"
+                    >
                       <CalendarPlus className="h-4 w-4" />
                       Apply for Leave
                     </Link>
@@ -229,7 +261,7 @@ export default function MyLeavesPage() {
                   <tr key={leave.id} className="transition hover:bg-surfaceWarm">
                     <td className="px-4 py-3 font-medium text-ink">{leaveTypeLabel(leave.leave_type)}</td>
                     <td className="px-4 py-3 text-muted">{formatDateRange(leave.from_date, leave.to_date)}</td>
-                    <td className="px-4 py-3 text-muted">{formatDayCount(leave.total_days)}</td>
+                    <td className="px-4 py-3 tabular-nums text-muted">{formatDayCount(leave.total_days)}</td>
                     <td className="max-w-xs truncate px-4 py-3 text-muted">{leave.reason ?? '—'}</td>
                     <td className="px-4 py-3 text-muted">{formatDate(leave.created_at)}</td>
                     <td className="px-4 py-3">
@@ -249,7 +281,7 @@ export default function MyLeavesPage() {
                           onClick={() => handleCancel(leave.id)}
                           disabled={cancellingId === leave.id}
                           title="Cancel request"
-                          className={cancelBtnClass}
+                          className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-muted transition hover:bg-dangerSoft hover:text-danger disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {cancellingId === leave.id ? 'Cancelling…' : 'Cancel'}
@@ -274,7 +306,7 @@ export default function MyLeavesPage() {
                             })
                           }
                           title="Re-apply with the same details"
-                          className={cancelBtnClass}
+                          className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-muted transition hover:bg-surfaceWarm"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           Apply again

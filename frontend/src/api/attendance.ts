@@ -17,6 +17,8 @@ export interface CheckInInput {
 export interface BulkEntry {
   user_id: number;
   status: string;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
   notes?: string;
 }
 
@@ -36,16 +38,6 @@ export async function getMyAttendance(
 ): Promise<MonthlySummary> {
   const { data } = await api.get<MonthlySummary>('/attendance/me', {
     params: { month, year },
-  });
-  return data;
-}
-
-export async function getTodayAttendance(
-  departmentId?: number | null,
-  status?: string | null,
-): Promise<AttendanceUserRow[]> {
-  const { data } = await api.get<AttendanceUserRow[]>('/attendance/today', {
-    params: { department_id: departmentId ?? undefined, status: status ?? undefined },
   });
   return data;
 }
@@ -82,17 +74,6 @@ export async function updateAttendance(
   },
 ): Promise<AttendanceRecord> {
   const { data } = await api.patch<AttendanceRecord>(`/attendance/${id}`, patch);
-  return data;
-}
-
-export async function getEmployeeSummary(
-  userId: number,
-  month?: number,
-  year?: number,
-): Promise<MonthlySummary> {
-  const { data } = await api.get<MonthlySummary>(`/attendance/employee/${userId}`, {
-    params: { month, year },
-  });
   return data;
 }
 

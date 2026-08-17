@@ -1,11 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import ClientType, CommunicationType
+from app.utils.enums import ClientType, CommunicationType, DealStage
 
 
 class Client(TimestampMixin, Base):
@@ -29,6 +29,11 @@ class Client(TimestampMixin, Base):
     budget_range: Mapped[str | None] = mapped_column(String(40))
     interest: Mapped[str | None] = mapped_column(String(120))
     notes: Mapped[str | None] = mapped_column(Text)
+    deal_stage: Mapped[DealStage] = mapped_column(
+        SAEnum(DealStage, native_enum=False, length=30), default=DealStage.LEAD
+    )
+    next_follow_up_date: Mapped[date | None] = mapped_column(Date)
+    next_follow_up_action: Mapped[str | None] = mapped_column(String(120))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     referred_client = relationship("Client", remote_side=[id], foreign_keys=[referred_by])

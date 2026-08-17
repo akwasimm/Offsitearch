@@ -109,7 +109,7 @@ export default function ProjectDetailPage() {
   });
 
   const addPhaseMutation = useMutation({
-    mutationFn: (name: string) => addPhase(projectId, { name }),
+    mutationFn: (payload: { name: string; studio_fee?: number | null }) => addPhase(projectId, payload),
     onSuccess: invalidate,
   });
 
@@ -261,7 +261,7 @@ export default function ProjectDetailPage() {
               phases={data.phases}
               canManage={canManage}
               onUpdatePhase={(phaseId, payload) => phaseMutation.mutate({ phaseId, payload })}
-              onAddPhase={(name) => addPhaseMutation.mutate(name)}
+              onAddPhase={(name, studioFee) => addPhaseMutation.mutate({ name, studio_fee: studioFee })}
               onDeletePhase={(phaseId) => {
                 if (window.confirm('Delete this phase? This cannot be undone.')) {
                   deletePhaseMutation.mutate(phaseId);
@@ -600,16 +600,17 @@ function PhasesTab({
   updatePending,
   deletePending,
 }: {
-  phases: { id: number; name: string; order_index: number; start_date: string | null; end_date: string | null; status: PhaseStatus; completion_pct: string }[];
+  phases: { id: number; name: string; order_index: number; start_date: string | null; end_date: string | null; status: PhaseStatus; completion_pct: string; studio_fee: string | null }[];
   canManage: boolean;
-  onUpdatePhase: (phaseId: number, payload: { name?: string; status?: PhaseStatus; completion_pct?: number | string; start_date?: string | null; end_date?: string | null }) => void;
-  onAddPhase: (name: string) => void;
+  onUpdatePhase: (phaseId: number, payload: { name?: string; status?: PhaseStatus; completion_pct?: number | string; start_date?: string | null; end_date?: string | null; studio_fee?: number | null }) => void;
+  onAddPhase: (name: string, studioFee?: number | null) => void;
   onDeletePhase: (phaseId: number) => void;
   addPending: boolean;
   updatePending: boolean;
   deletePending: boolean;
 }) {
   const [newPhaseName, setNewPhaseName] = useState('');
+  const [newPhaseFee, setNewPhaseFee] = useState('');
   const [editing, setEditing] = useState<{
     id: number;
     name: string;
@@ -617,6 +618,7 @@ function PhasesTab({
     start_date: string;
     end_date: string;
     completion_pct: number;
+    studio_fee: string;
   } | null>(null);
 
   return (
@@ -636,6 +638,7 @@ function PhasesTab({
                   <p className="font-medium text-ink">{p.name}</p>
                   <p className="text-xs text-muted">
                     {p.start_date ?? '—'} → {p.end_date ?? '—'}
+                    {p.studio_fee && <> · Studio fee {formatINR(p.studio_fee)}</>}
                   </p>
                 </div>
               </div>
@@ -667,6 +670,7 @@ function PhasesTab({
                           start_date: p.start_date ?? '',
                           end_date: p.end_date ?? '',
                           completion_pct: Number(p.completion_pct) || 0,
+                          studio_fee: p.studio_fee ?? '',
                         })
                       }
                       title="Edit phase"
@@ -700,8 +704,9 @@ function PhasesTab({
           onSubmit={(e) => {
             e.preventDefault();
             if (newPhaseName.trim()) {
-              onAddPhase(newPhaseName.trim());
+              onAddPhase(newPhaseName.trim(), newPhaseFee === '' ? null : Number(newPhaseFee));
               setNewPhaseName('');
+              setNewPhaseFee('');
             }
           }}
           className="flex gap-2 pt-1"
@@ -711,6 +716,13 @@ function PhasesTab({
             onChange={(e) => setNewPhaseName(e.target.value)}
             placeholder="New phase name…"
             className="h-10 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
+          />
+          <input
+            type="number"
+            value={newPhaseFee}
+            onChange={(e) => setNewPhaseFee(e.target.value)}
+            placeholder="Fee ₹"
+            className="h-10 w-28 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
           />
           <button
             type="submit"
@@ -744,16 +756,17 @@ function PhaseEditModal({
   onClose,
   onSubmit,
 }: {
-  phase: { id: number; name: string; status: PhaseStatus; start_date: string; end_date: string; completion_pct: number };
+  phase: { id: number; name: string; status: PhaseStatus; start_date: string; end_date: string; completion_pct: number; studio_fee: string };
   pending: boolean;
   onClose: () => void;
-  onSubmit: (payload: { name: string; status: PhaseStatus; start_date: string | null; end_date: string | null; completion_pct: number }) => void;
+  onSubmit: (payload: { name: string; status: PhaseStatus; start_date: string | null; end_date: string | null; completion_pct: number; studio_fee?: number | null }) => void;
 }) {
   const [name, setName] = useState(phase.name);
   const [status, setStatus] = useState<PhaseStatus>(phase.status);
   const [startDate, setStartDate] = useState(phase.start_date);
   const [endDate, setEndDate] = useState(phase.end_date);
   const [completion, setCompletion] = useState(String(phase.completion_pct));
+  const [studioFee, setStudioFee] = useState(phase.studio_fee);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -764,6 +777,7 @@ function PhaseEditModal({
       start_date: startDate || null,
       end_date: endDate || null,
       completion_pct: status === 'completed' ? 100 : pct,
+      studio_fee: studioFee === '' ? null : Number(studioFee),
     });
   }
 
@@ -809,6 +823,16 @@ function PhaseEditModal({
               max={100}
               value={completion}
               onChange={(e) => setCompletion(e.target.value)}
+              className={modalFieldClass}
+            />
+          </label>
+          <label className="block">
+            <span className={modalLabelClass}>Studio Fee (INR)</span>
+            <input
+              type="number"
+              value={studioFee}
+              onChange={(e) => setStudioFee(e.target.value)}
+              placeholder="0"
               className={modalFieldClass}
             />
           </label>

@@ -79,7 +79,7 @@ export async function deleteProject(id: number): Promise<void> {
 export async function updatePhase(
   projectId: number,
   phaseId: number,
-  payload: { name?: string; status?: string; completion_pct?: number | string; start_date?: string | null; end_date?: string | null },
+  payload: { name?: string; status?: string; completion_pct?: number | string; start_date?: string | null; end_date?: string | null; studio_fee?: number | null },
 ): Promise<ProjectPhase> {
   const { data } = await api.patch<ProjectPhase>(`/projects/${projectId}/phases/${phaseId}`, payload);
   return data;
@@ -87,7 +87,7 @@ export async function updatePhase(
 
 export async function addPhase(
   projectId: number,
-  payload: { name: string; start_date?: string | null; end_date?: string | null; status?: string; completion_pct?: number },
+  payload: { name: string; start_date?: string | null; end_date?: string | null; status?: string; completion_pct?: number; studio_fee?: number | null },
 ): Promise<ProjectPhase> {
   const { data } = await api.post<ProjectPhase>(`/projects/${projectId}/phases`, payload);
   return data;

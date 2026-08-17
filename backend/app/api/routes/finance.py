@@ -3,9 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_roles
+from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
 from app.models import User
+from app.schemas.finance import ExpenseCreate, ExpenseOut
 from app.services import finance_service
 from app.utils.enums import UserRole
 
@@ -22,3 +23,29 @@ async def finance_overview(
     compare: bool = Query(default=False),
 ) -> dict:
     return await finance_service.finance_overview(db, period, compare=compare)
+
+
+@router.get("/my-expenses", response_model=list[ExpenseOut])
+async def list_my_expenses(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    category: str | None = Query(default=None),
+    project_id: int | None = Query(default=None),
+    status_: str | None = Query(default=None, alias="status"),
+    month: int | None = Query(default=None, ge=1, le=12),
+    year: int | None = Query(default=None),
+) -> list[dict]:
+    expenses = await finance_service.list_expenses(
+        db, category, project_id, status_, month, year
+    )
+    return [e for e in expenses if e["paid_by"] == current_user.name]
+
+
+@router.post("/my-expenses", response_model=ExpenseOut, status_code=201)
+async def create_my_expense(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    payload: ExpenseCreate,
+) -> dict:
+    payload.paid_by = current_user.name
+    return await finance_service.create_expense(db, payload)

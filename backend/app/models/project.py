@@ -83,5 +83,6 @@ class ProjectPhase(TimestampMixin, Base):
         SAEnum(PhaseStatus, native_enum=False, length=20), default=PhaseStatus.NOT_STARTED
     )
     completion_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0)
+    studio_fee: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
 
     project = relationship("Project", back_populates="phases")

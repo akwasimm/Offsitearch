@@ -12,14 +12,12 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../../store/authStore';
 import { getDepartments } from '../../api/employees';
 import { getHolidays, getReportRows } from '../../api/attendance';
 import { ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
 import { buildMonthGrid, monthLabel, toISODate, WEEKDAYS } from '../../lib/date';
 import type { AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AttendanceTabs } from './components/AttendanceTabs';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -27,7 +25,6 @@ const inputClass =
 const MAX_STATUS_ROWS = 3;
 
 export default function AttendanceCalendarPage() {
-  const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
   const now = new Date();
   const [viewMonth, setViewMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
@@ -95,7 +92,6 @@ export default function AttendanceCalendarPage() {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink">Attendance</h1>
           <p className="mt-1 text-sm text-muted">Day-wise headcount across the studio.</p>
         </div>
-        <AttendanceTabs role={user?.role} />
       </header>
 
       {/* ── Controls row ── */}
@@ -315,7 +311,7 @@ export default function AttendanceCalendarPage() {
                       <button
                         key={index}
                         type="button"
-                        onClick={() => navigate(`/attendance/today?date=${iso}`)}
+                        onClick={() => navigate(`/attendance?tab=today&date=${iso}`)}
                         className={cellClass}
                         aria-label={`${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}${isToday ? ', today' : ''}${dayTotal > 0 ? `, ${dayTotal} records` : ''}`}
                       >

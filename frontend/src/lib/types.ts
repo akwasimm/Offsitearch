@@ -280,6 +280,7 @@ export interface ProjectPhase {
   end_date: string | null;
   status: PhaseStatus;
   completion_pct: string;
+  studio_fee: string | null;
 }
 
 export interface ProjectTeamMember {
@@ -416,6 +417,9 @@ export interface ClientListItem {
   email: string | null;
   source: string | null;
   budget_range: string | null;
+  deal_stage: string;
+  next_follow_up_date: string | null;
+  next_follow_up_action: string | null;
   is_active: boolean;
   project_count: number;
 }
@@ -445,6 +449,9 @@ export interface ClientDetail {
   budget_range: string | null;
   interest: string | null;
   notes: string | null;
+  deal_stage: string;
+  next_follow_up_date: string | null;
+  next_follow_up_action: string | null;
   is_active: boolean;
   created_at: string;
 }
@@ -505,6 +512,9 @@ export interface ClientCreateInput {
   budget_range?: string;
   interest?: string;
   notes?: string;
+  deal_stage?: string;
+  next_follow_up_date?: string | null;
+  next_follow_up_action?: string | null;
 }
 
 export interface CommunicationInput {
@@ -671,6 +681,8 @@ export interface Expense {
   status: ExpenseStatus;
   approved_by: number | null;
   approved_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface PayrollEntry {

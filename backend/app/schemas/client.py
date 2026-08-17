@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from app.utils.enums import ClientType, CommunicationType
+from app.utils.enums import ClientType, CommunicationType, DealStage
 
 
 class ClientCreate(BaseModel):
@@ -22,6 +22,9 @@ class ClientCreate(BaseModel):
     budget_range: str | None = Field(default=None, max_length=40)
     interest: str | None = Field(default=None, max_length=120)
     notes: str | None = None
+    deal_stage: DealStage = DealStage.LEAD
+    next_follow_up_date: date | None = None
+    next_follow_up_action: str | None = Field(default=None, max_length=120)
 
 
 class ClientUpdate(BaseModel):
@@ -40,6 +43,9 @@ class ClientUpdate(BaseModel):
     budget_range: str | None = Field(default=None, max_length=40)
     interest: str | None = Field(default=None, max_length=120)
     notes: str | None = None
+    deal_stage: DealStage | None = None
+    next_follow_up_date: date | None = None
+    next_follow_up_action: str | None = Field(default=None, max_length=120)
 
 
 class ClientListItem(BaseModel):
@@ -52,6 +58,8 @@ class ClientListItem(BaseModel):
     email: str | None
     source: str | None
     budget_range: str | None
+    deal_stage: str
+    next_follow_up_date: date | None
     is_active: bool
     project_count: int = 0
 
@@ -76,6 +84,9 @@ class ClientOut(BaseModel):
     budget_range: str | None
     interest: str | None
     notes: str | None
+    deal_stage: str
+    next_follow_up_date: date | None
+    next_follow_up_action: str | None
     is_active: bool
     created_at: datetime
 

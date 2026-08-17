@@ -14,12 +14,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { checkIn, checkOut, getHolidays, getMyAttendance } from '../../api/attendance';
-import { useAuthStore } from '../../store/authStore';
 import { ATTENDANCE_METHOD_LABELS, ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
 import { formatDuration, formatMinutesDuration, formatTime, monthLabel, toISODate } from '../../lib/date';
 import type { AttendanceRecord, AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AttendanceTabs } from './components/AttendanceTabs';
 import { MonthCalendar } from './components/MonthCalendar';
 
 const SUMMARY_ORDER: AttendanceStatus[] = ['present', 'late', 'half_day', 'work_from_home', 'absent', 'on_leave'];
@@ -55,7 +53,6 @@ function ClockDisplay({ time }: { time: Date }) {
 }
 
 export default function MyAttendancePage() {
-  const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [viewMonth, setViewMonth] = useState(() => new Date());
   const todayISO = toISODate(new Date());
@@ -198,7 +195,6 @@ export default function MyAttendancePage() {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink">Attendance</h1>
           <p className="mt-1 text-sm text-muted">Track your daily attendance and monthly record.</p>
         </div>
-        <AttendanceTabs role={user?.role} />
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

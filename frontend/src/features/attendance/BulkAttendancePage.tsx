@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useAuthStore } from '../../store/authStore';
 import { bulkMark, listUsers } from '../../api/attendance';
 import { ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
 import { toISODate } from '../../lib/date';
 import type { AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AttendanceTabs } from './components/AttendanceTabs';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -29,7 +27,6 @@ function toISOFromLocal(dtLocal: string): string | null {
 }
 
 export default function BulkAttendancePage() {
-  const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [departmentId, setDepartmentId] = useState<number | ''>('');
@@ -129,7 +126,6 @@ export default function BulkAttendancePage() {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink">Attendance</h1>
           <p className="mt-1 text-sm text-muted">Mark attendance for a whole department on a single day.</p>
         </div>
-        <AttendanceTabs role={user?.role} />
       </header>
 
       <div className="flex flex-wrap items-end gap-3">

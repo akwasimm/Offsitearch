@@ -488,6 +488,7 @@ async def add_phase(db: AsyncSession, project: Project, payload: PhaseCreate) ->
         end_date=payload.end_date,
         status=payload.status,
         completion_pct=payload.completion_pct,
+        studio_fee=payload.studio_fee,
     )
     db.add(phase)
     phases = await _phases_for(db, project.id)

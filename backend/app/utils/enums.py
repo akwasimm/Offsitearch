@@ -167,6 +167,23 @@ class VendorCategory(str, Enum):
     OTHER = "other"
 
 
+class DealStage(str, Enum):
+    LEAD = "lead"
+    PROPOSAL = "proposal"
+    NEGOTIATION = "negotiation"
+    WON = "won"
+    LOST = "lost"
+
+
+DEAL_STAGE_META: dict[str, dict[str, str]] = {
+    DealStage.LEAD: {"label": "Lead", "color": "#6366f1"},
+    DealStage.PROPOSAL: {"label": "Proposal", "color": "#f59e0b"},
+    DealStage.NEGOTIATION: {"label": "Negotiation", "color": "#3b82f6"},
+    DealStage.WON: {"label": "Won", "color": "#22c55e"},
+    DealStage.LOST: {"label": "Lost", "color": "#ef4444"},
+}
+
+
 class NoticeImportance(str, Enum):
     LOW = "low"
     MEDIUM = "medium"

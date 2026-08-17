@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Download, HardHat, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { Camera, Download, Edit3, HardHat, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getProjects } from '../../api/projects';
 import {
   createSiteVisit,
   deleteSiteVisit,
+  deleteSiteVisitPhoto,
   getSiteVisitPhoto,
   getSiteVisits,
   siteVisitReportUrl,
@@ -17,7 +18,13 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import { siteVisitStatusMeta } from '../../lib/constants';
 import { formatDate, formatTime } from '../../lib/date';
-import type { ProjectListItem, SiteVisit, SiteVisitInput, SiteVisitPhoto, SiteVisitStatus } from '../../lib/types';
+import type {
+  ProjectListItem,
+  SiteVisit,
+  SiteVisitInput,
+  SiteVisitPhoto,
+  SiteVisitStatus,
+} from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 
 const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
@@ -32,6 +39,8 @@ const secondaryBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
 const successBtnClass =
   'inline-flex h-8 items-center justify-center gap-2 rounded-md bg-success px-3 text-xs font-medium text-white transition hover:bg-success/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-success/50 disabled:opacity-50';
+const dangerBtnClass =
+  'inline-flex h-8 items-center justify-center gap-2 rounded-md bg-danger px-3 text-xs font-medium text-white transition hover:bg-danger/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 disabled:opacity-50';
 const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function SiteVisitsPage() {
@@ -40,7 +49,11 @@ export default function SiteVisitsPage() {
   const [statusFilter, setStatusFilter] = useState<SiteVisitStatus | 'all'>('all');
   const [creating, setCreating] = useState(false);
 
-  const visits = useQuery({ queryKey: ['site-visits'], queryFn: () => getSiteVisits({}) });
+  const visits = useQuery({
+    queryKey: ['site-visits', statusFilter],
+    queryFn: () => getSiteVisits({ status: statusFilter === 'all' ? undefined : statusFilter }),
+    staleTime: 60_000,
+  });
 
   const filtered =
     statusFilter === 'all'
@@ -112,6 +125,8 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
   const canManage = canCreate || isAdmin;
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [lightbox, setLightbox] = useState<{ url: string; caption: string | null } | null>(null);
 
   const status = siteVisitStatusMeta(visit.status);
 
@@ -122,6 +137,15 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
       toast('Visit marked completed', 'success');
     },
     onError: () => toast('Failed to update visit', 'error'),
+  });
+
+  const cancelVisit = useMutation({
+    mutationFn: () => updateSiteVisit(visit.id, { status: 'cancelled' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['site-visits'] });
+      toast('Visit cancelled', 'success');
+    },
+    onError: () => toast('Failed to cancel visit', 'error'),
   });
 
   const upload = useMutation({
@@ -162,15 +186,25 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
             <span className="flex items-center gap-1">
               <MapPin className="h-3 w-3" /> {visit.location ?? 'Location not set'}
             </span>
+            {visit.weather && <span>{visit.weather}</span>}
           </div>
         </div>
         {canManage && (
-          <button
-            onClick={() => setConfirmDelete(true)}
-            className="rounded-lg p-1.5 text-muted transition hover:bg-dangerSoft hover:text-danger"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
+          <div className="flex gap-1">
+            <button
+              onClick={() => setEditing(true)}
+              className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              title="Edit"
+            >
+              <Edit3 className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="rounded-lg p-1.5 text-muted transition hover:bg-dangerSoft hover:text-danger"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
         )}
       </div>
 
@@ -182,10 +216,22 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
 
       {visit.notes && <p className="mt-3 rounded-lg bg-surfaceWarm px-3 py-2 text-sm text-muted">{visit.notes}</p>}
 
+      {visit.attendance_notes && (
+        <p className="mt-2 text-xs text-muted">
+          <span className="font-medium">Attendance:</span> {visit.attendance_notes}
+        </p>
+      )}
+
       {visit.photos.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {visit.photos.map((p) => (
-            <SiteVisitPhoto key={p.id} visitId={visit.id} photo={p} />
+            <SiteVisitPhoto
+              key={p.id}
+              visitId={visit.id}
+              photo={p}
+              canManage={canManage}
+              onLightbox={(url, caption) => setLightbox({ url, caption })}
+            />
           ))}
         </div>
       )}
@@ -209,12 +255,22 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
           <Download className="h-3.5 w-3.5" /> PDF report
         </a>
         {visit.status === 'scheduled' && canManage && (
-          <button
-            onClick={() => markCompleted.mutate()}
-            className={`${successBtnClass} ml-auto`}
-          >
-            Mark completed
-          </button>
+          <>
+            <button
+              onClick={() => markCompleted.mutate()}
+              disabled={markCompleted.isPending}
+              className={`${successBtnClass} ml-auto`}
+            >
+              Mark completed
+            </button>
+            <button
+              onClick={() => cancelVisit.mutate()}
+              disabled={cancelVisit.isPending}
+              className={dangerBtnClass}
+            >
+              Cancel
+            </button>
+          </>
         )}
       </div>
 
@@ -228,13 +284,59 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
           onClose={() => setConfirmDelete(false)}
         />
       )}
+
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-navyDark/80 p-4"
+          onClick={() => setLightbox(null)}
+        >
+          <button
+            onClick={() => setLightbox(null)}
+            className="absolute right-4 top-4 rounded-lg bg-surface/80 p-2 text-ink hover:bg-surface"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={lightbox.url}
+            alt={lightbox.caption ?? 'Site visit photo'}
+            className="max-h-[80vh] max-w-[90vw] rounded-lg object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+          {lightbox.caption && (
+            <p className="mt-3 max-w-[90vw] text-center text-sm text-white/80">{lightbox.caption}</p>
+          )}
+        </div>
+      )}
+
+      {editing && <SiteVisitFormModal visit={visit} onClose={() => setEditing(false)} />}
     </div>
   );
 }
 
-function SiteVisitPhoto({ visitId, photo }: { visitId: number; photo: SiteVisitPhoto }) {
+function SiteVisitPhoto({
+  visitId,
+  photo,
+  canManage,
+  onLightbox,
+}: {
+  visitId: number;
+  photo: SiteVisitPhoto;
+  canManage: boolean;
+  onLightbox: (url: string, caption: string | null) => void;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+
+  const removePhoto = useMutation({
+    mutationFn: () => deleteSiteVisitPhoto(visitId, photo.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['site-visits'] });
+      toast('Photo deleted', 'success');
+    },
+    onError: () => toast('Failed to delete photo', 'error'),
+  });
 
   useEffect(() => {
     let objectUrl: string | null = null;
@@ -256,13 +358,39 @@ function SiteVisitPhoto({ visitId, photo }: { visitId: number; photo: SiteVisitP
 
   if (failed) return <div className="h-16 w-16 rounded-lg bg-surfaceWarm" title="Photo unavailable" />;
   if (!url) return <Skeleton className="h-16 w-16 rounded-lg" />;
-  return <img src={url} alt={photo.caption ?? 'Site visit photo'} className="h-16 w-16 rounded-lg object-cover" />;
+  return (
+    <div className="group relative">
+      <img
+        src={url}
+        alt={photo.caption ?? 'Site visit photo'}
+        className="h-16 w-16 cursor-pointer rounded-lg object-cover transition hover:opacity-80"
+        onClick={() => onLightbox(url, photo.caption ?? null)}
+      />
+      {canManage && (
+        <button
+          onClick={() => removePhoto.mutate()}
+          disabled={removePhoto.isPending}
+          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] text-white opacity-0 transition group-hover:opacity-100"
+          title="Delete photo"
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
 }
 
-function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
+function SiteVisitFormModal({
+  onClose,
+  visit,
+}: {
+  onClose: () => void;
+  visit?: SiteVisit | null;
+}) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const isEdit = !!visit;
 
   const projects = useQuery({
     queryKey: ['projects-light'],
@@ -271,25 +399,30 @@ function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
   });
 
   const [form, setForm] = useState<SiteVisitInput>({
-    project_id: 0,
-    visit_date: new Date().toISOString().slice(0, 10),
-    start_time: '',
-    end_time: '',
-    purpose: '',
-    notes: '',
-    location: '',
+    project_id: visit?.project_id ?? 0,
+    visit_date: visit?.visit_date ?? new Date().toISOString().slice(0, 10),
+    start_time: visit?.start_time ?? '',
+    end_time: visit?.end_time ?? '',
+    purpose: visit?.purpose ?? '',
+    notes: visit?.notes ?? '',
+    location: visit?.location ?? '',
+    weather: visit?.weather ?? '',
+    attendance_notes: visit?.attendance_notes ?? '',
   });
 
   const save = useMutation({
-    mutationFn: () => createSiteVisit({ ...form, project_id: Number(form.project_id) }),
+    mutationFn: () => {
+      const payload = { ...form, project_id: Number(form.project_id) };
+      return isEdit ? updateSiteVisit(visit.id, payload) : createSiteVisit(payload);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-visits'] });
-      toast('Site visit logged', 'success');
+      toast(isEdit ? 'Site visit updated' : 'Site visit logged', 'success');
       onClose();
     },
     onError: (err) => {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      toast(detail ?? 'Failed to log visit', 'error');
+      toast(detail ?? `Failed to ${isEdit ? 'update' : 'log'} visit`, 'error');
     },
   });
 
@@ -308,7 +441,7 @@ function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">Log site visit</h2>
+          <h2 className="text-lg font-bold text-ink">{isEdit ? 'Edit site visit' : 'Log site visit'}</h2>
           <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
@@ -360,6 +493,17 @@ function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
                 className={`${inputClass} mt-1`}
               />
             </label>
+          </div>
+          <label className={modalLabelClass}>
+            Weather
+            <input
+              value={form.weather ?? ''}
+              onChange={(e) => set('weather', e.target.value)}
+              placeholder="e.g. Sunny, 32°C"
+              className={`${inputClass} mt-1`}
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
             <label className={modalLabelClass}>
               Start time
               <input
@@ -388,6 +532,16 @@ function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
               className={`${inputClass} mt-1`}
             />
           </label>
+          <label className={modalLabelClass}>
+            Attendance Notes
+            <textarea
+              rows={2}
+              value={form.attendance_notes ?? ''}
+              onChange={(e) => set('attendance_notes', e.target.value)}
+              placeholder="Who attended, headcount, etc."
+              className={`${inputClass} mt-1`}
+            />
+          </label>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className={secondaryBtnClass}>
               Cancel
@@ -397,7 +551,7 @@ function SiteVisitFormModal({ onClose }: { onClose: () => void }) {
               disabled={save.isPending || !form.purpose || !form.visit_date || form.project_id === 0}
               className={primaryBtnClass}
             >
-              Log visit
+              {isEdit ? 'Save changes' : 'Log visit'}
             </button>
           </div>
         </form>

@@ -6,10 +6,7 @@ import { AppLayout } from './layouts/AppLayout';
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage'));
 const DashboardPageNew = lazy(() => import('./features/dashboard/DashboardPageNew'));
-const MyAttendancePage = lazy(() => import('./features/attendance/MyAttendancePage'));
-const TodayAttendancePage = lazy(() => import('./features/attendance/TodayAttendancePage'));
-const AttendanceCalendarPage = lazy(() => import('./features/attendance/AttendanceCalendarPage'));
-const BulkAttendancePage = lazy(() => import('./features/attendance/BulkAttendancePage'));
+const MyAttendancePage = lazy(() => import('./features/attendance/AttendancePage'));
 const MyLeavesPage = lazy(() => import('./features/leaves/MyLeavesPage'));
 const ApplyLeavePage = lazy(() => import('./features/leaves/ApplyLeavePage'));
 const LeaveApprovalsPage = lazy(() => import('./features/leaves/LeaveApprovalsPage'));
@@ -26,6 +23,7 @@ const TaskBoardPage = lazy(() => import('./features/tasks/TaskBoardPage'));
 const FinanceDashboardPage = lazy(() => import('./features/finance/FinanceDashboardPage'));
 const InvoicesPage = lazy(() => import('./features/finance/InvoicesPage'));
 const ExpensesPage = lazy(() => import('./features/finance/ExpensesPage'));
+const MyExpensesPage = lazy(() => import('./features/finance/MyExpensesPage'));
 const PayrollPage = lazy(() => import('./features/finance/PayrollPage'));
 const VendorsPage = lazy(() => import('./features/vendors/VendorsPage'));
 const NotFoundPage = lazy(() => import('./features/errors/NotFoundPage'));
@@ -56,15 +54,7 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPageNew />} />
 
-          <Route path="/attendance" element={<Navigate to="/attendance/my" replace />} />
-          <Route path="/attendance/my" element={<MyAttendancePage />} />
-          <Route element={<RequireRole minRole="project_lead" />}>
-            <Route path="/attendance/today" element={<TodayAttendancePage />} />
-            <Route path="/attendance/calendar" element={<AttendanceCalendarPage />} />
-          </Route>
-          <Route element={<RequireRole minRole="admin" />}>
-            <Route path="/attendance/bulk" element={<BulkAttendancePage />} />
-          </Route>
+          <Route path="/attendance" element={<MyAttendancePage />} />
 
           <Route path="/leaves" element={<Navigate to="/leaves/my" replace />} />
           <Route path="/leaves/my" element={<MyLeavesPage />} />
@@ -103,6 +93,7 @@ export default function App() {
             <Route path="/finance/invoices" element={<InvoicesPage />} />
             <Route path="/finance/expenses" element={<ExpensesPage />} />
           </Route>
+          <Route path="/finance/my-expenses" element={<MyExpensesPage />} />
           <Route element={<RequireRole minRole="super_admin" />}>
             <Route path="/finance/payroll" element={<PayrollPage />} />
           </Route>

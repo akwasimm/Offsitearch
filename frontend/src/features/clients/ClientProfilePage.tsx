@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Landmark, Mail, MapPin, MessageSquarePlus, Pencil, Phone, Trash2, UserRound, X } from 'lucide-react';
+import { Building2, Clock, Landmark, Mail, MapPin, MessageSquarePlus, Pencil, Phone, Trash2, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addCommunication, deleteClient, getClientProfile, updateClient } from '../../api/clients';
@@ -10,10 +10,12 @@ import {
   clientTypeLabel,
   COMMUNICATION_TYPE_LABELS,
   COMMUNICATION_TYPE_OPTIONS,
+  DEAL_STAGE_META,
+  DEAL_STAGE_OPTIONS,
   formatINR,
   projectTypeLabel,
 } from '../../lib/constants';
-import { toISODate } from '../../lib/date';
+import { formatDate, toISODate } from '../../lib/date';
 import type { ClientCreateInput, CommunicationInput, CommunicationType, ClientType } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 import { ProjectStatusBadge } from '../projects/components/ProjectStatusBadge';
@@ -107,6 +109,12 @@ export default function ClientProfilePage() {
               {clientTypeLabel(client.client_type)}
               {client.company_name ? ` · ${client.company_name}` : ''}
             </p>
+            {client.deal_stage && (
+              <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${DEAL_STAGE_META[client.deal_stage]?.badge || 'bg-surfaceWarm text-muted'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${DEAL_STAGE_META[client.deal_stage]?.dot || 'bg-muted'}`} />
+                {DEAL_STAGE_META[client.deal_stage]?.label || client.deal_stage}
+              </span>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -227,6 +235,18 @@ export default function ClientProfilePage() {
               <DetailRow icon={<Landmark className="h-4 w-4" />} label="PAN" value={client.pan_number ?? '—'} />
               <DetailRow icon={<UserRound className="h-4 w-4" />} label="Contact" value={client.contact_person ?? '—'} />
             </dl>
+            {client.next_follow_up_date && (
+              <div className="mt-3 border-t border-border pt-3">
+                <div className="flex items-center gap-2 text-sm">
+                  <Clock className="h-4 w-4 text-muted" />
+                  <span className="text-muted">Next follow-up:</span>
+                  <span className="font-medium text-ink">{formatDate(client.next_follow_up_date)}</span>
+                </div>
+                {client.next_follow_up_action && (
+                  <p className="ml-6 mt-0.5 text-xs text-muted">{client.next_follow_up_action}</p>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
@@ -313,6 +333,9 @@ function EditClientModal({
     budget_range: string | null;
     interest: string | null;
     notes: string | null;
+    deal_stage: string;
+    next_follow_up_date: string | null;
+    next_follow_up_action: string | null;
   };
   onClose: () => void;
   onSubmit: (payload: Partial<ClientCreateInput>) => void;
@@ -334,6 +357,9 @@ function EditClientModal({
     budget_range: client.budget_range ?? '',
     interest: client.interest ?? '',
     notes: client.notes ?? '',
+    deal_stage: client.deal_stage ?? '',
+    next_follow_up_date: client.next_follow_up_date ?? '',
+    next_follow_up_action: client.next_follow_up_action ?? '',
   });
 
   function submit(e: React.FormEvent) {
@@ -353,6 +379,9 @@ function EditClientModal({
       budget_range: form.budget_range || undefined,
       interest: form.interest || undefined,
       notes: form.notes || undefined,
+      deal_stage: form.deal_stage || undefined,
+      next_follow_up_date: form.next_follow_up_date || null,
+      next_follow_up_action: form.next_follow_up_action || undefined,
     });
   }
 
@@ -444,6 +473,39 @@ function EditClientModal({
             <span className={modalLabelClass}>Notes</span>
             <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2} className={`${modalFieldClass} h-auto py-2`} />
           </label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block">
+              <span className={modalLabelClass}>Deal stage</span>
+              <select
+                value={form.deal_stage}
+                onChange={(e) => set('deal_stage', e.target.value)}
+                className={modalFieldClass}
+              >
+                <option value="">None</option>
+                {DEAL_STAGE_OPTIONS.map((s) => (
+                  <option key={s} value={s}>{DEAL_STAGE_META[s]?.label || s}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className={modalLabelClass}>Follow-up date</span>
+              <input
+                type="date"
+                value={form.next_follow_up_date}
+                onChange={(e) => set('next_follow_up_date', e.target.value)}
+                className={modalFieldClass}
+              />
+            </label>
+            <label className="block">
+              <span className={modalLabelClass}>Follow-up action</span>
+              <input
+                value={form.next_follow_up_action}
+                onChange={(e) => set('next_follow_up_action', e.target.value)}
+                placeholder="e.g. Send proposal"
+                className={modalFieldClass}
+              />
+            </label>
+          </div>
           {error?.response?.data?.detail && (
             <div className="rounded-md border border-danger/30 bg-dangerSoft px-3 py-2.5 text-sm text-danger">
               {error.response.data.detail}

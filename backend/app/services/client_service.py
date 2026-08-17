@@ -29,6 +29,9 @@ def _client_dict(client: Client) -> dict:
         "budget_range": client.budget_range,
         "interest": client.interest,
         "notes": client.notes,
+        "deal_stage": client.deal_stage.value,
+        "next_follow_up_date": client.next_follow_up_date,
+        "next_follow_up_action": client.next_follow_up_action,
         "is_active": client.is_active,
         "created_at": client.created_at,
     }
@@ -78,6 +81,8 @@ async def list_clients(
             "email": client.email,
             "source": client.source,
             "budget_range": client.budget_range,
+            "deal_stage": client.deal_stage.value,
+            "next_follow_up_date": client.next_follow_up_date,
             "is_active": client.is_active,
             "project_count": count,
         }

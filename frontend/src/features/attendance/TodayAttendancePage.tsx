@@ -7,7 +7,6 @@ import { downloadReportCsv, getDateAttendance, listUsers, updateAttendance } fro
 import { ATTENDANCE_METHOD_LABELS, ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/constants';
 import { formatDate, formatDuration, formatTime, toISODate } from '../../lib/date';
 import type { AttendanceUserRow } from '../../lib/types';
-import { AttendanceTabs } from './components/AttendanceTabs';
 import { StatusBadge } from './components/StatusBadge';
 import { Skeleton } from '../../components/ui/Skeleton';
 
@@ -221,7 +220,6 @@ export default function TodayAttendancePage() {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink">Attendance</h1>
           <p className="mt-1 text-sm text-muted">See who checked in across the studio.</p>
         </div>
-        <AttendanceTabs role={user?.role} />
       </header>
 
       <div className="flex flex-wrap items-end gap-3">

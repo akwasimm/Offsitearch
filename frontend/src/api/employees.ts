@@ -156,6 +156,10 @@ export async function downloadEmployeeDocument(id: number, docId: number): Promi
   URL.revokeObjectURL(url);
 }
 
+export async function deleteEmployeeDocument(userId: number, docId: number): Promise<void> {
+  await api.delete(`/employees/${userId}/documents/${docId}`);
+}
+
 export async function getEmployeeLeaves(id: number): Promise<LeaveRecord[]> {
   const { data } = await api.get<LeaveRecord[]>(`/employees/${id}/leaves`);
   return data;

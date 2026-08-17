@@ -342,6 +342,18 @@ async def list_documents(db: AsyncSession, user_id: int) -> list[dict]:
     ]
 
 
+def delete_document(db: AsyncSession, doc) -> None:
+    """Delete document file from disk and DB record."""
+    try:
+        path = document_path(doc)
+        if path and path.is_file():
+            path.unlink()
+    except Exception:
+        pass
+    db.delete(doc)
+    db.commit()
+
+
 def document_path(doc) -> Path:
     path = Path(doc.file_path)
     if not path.is_absolute():

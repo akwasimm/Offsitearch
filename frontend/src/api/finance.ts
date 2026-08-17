@@ -126,3 +126,18 @@ export async function getFinanceOverview(period: string, compare = false): Promi
   });
   return data;
 }
+
+export async function getMyExpenses(filters?: { category?: string; status?: string; month?: number; year?: number }) {
+  const params = new URLSearchParams();
+  if (filters?.category) params.set('category', filters.category);
+  if (filters?.status) params.set('status', filters.status);
+  if (filters?.month) params.set('month', String(filters.month));
+  if (filters?.year) params.set('year', String(filters.year));
+  const { data } = await api.get(`/finance/my-expenses?${params.toString()}`);
+  return data as Expense[];
+}
+
+export async function createMyExpense(payload: { category: string; description?: string; amount: number; expense_date?: string; project_id?: number }) {
+  const { data } = await api.post('/finance/my-expenses', payload);
+  return data;
+}

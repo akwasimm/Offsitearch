@@ -505,6 +505,15 @@ export function siteVisitStatusMeta(status: SiteVisitStatus) {
   return SITE_VISIT_STATUS_META[status] ?? SITE_VISIT_STATUS_META.scheduled;
 }
 
+export const DEAL_STAGE_META: Record<string, { label: string; badge: string; dot: string }> = {
+  lead: { label: 'Lead', badge: 'bg-infoSoft text-info', dot: 'bg-info' },
+  proposal: { label: 'Proposal', badge: 'bg-warningSoft text-warning', dot: 'bg-warning' },
+  negotiation: { label: 'Negotiation', badge: 'bg-navy/10 text-navy', dot: 'bg-navy' },
+  won: { label: 'Won', badge: 'bg-successSoft text-success', dot: 'bg-success' },
+  lost: { label: 'Lost', badge: 'bg-dangerSoft text-danger', dot: 'bg-danger' },
+};
+export const DEAL_STAGE_OPTIONS = ['lead', 'proposal', 'negotiation', 'won', 'lost'] as const;
+
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   create: 'Created',
   update: 'Updated',

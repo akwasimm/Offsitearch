@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
 from app.models import User
+from app.services.audit_service import log_audit
 from app.schemas.employee import (
     DocumentOut,
     EmployeeCreate,
@@ -244,6 +245,35 @@ async def download_document(
     if not path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File missing on disk")
     return FileResponse(str(path), filename=doc.file_name)
+
+
+@router.delete(
+    "/{user_id}/documents/{doc_id}", status_code=status.HTTP_200_OK
+)
+async def delete_document(
+    user_id: int,
+    doc_id: int,
+    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    from app.models import EmployeeDocument
+
+    doc = (
+        (
+            await db.execute(
+                select(EmployeeDocument).where(
+                    EmployeeDocument.id == doc_id, EmployeeDocument.user_id == user_id
+                )
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if doc is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+    await employee_service.delete_document(db, doc)
+    await log_audit(db, current_user, "delete", "employee_document", entity_id=str(doc_id))
+    return {"message": "Document deleted"}
 
 
 @router.get("/{user_id}/leaves", response_model=list[LeaveOut])

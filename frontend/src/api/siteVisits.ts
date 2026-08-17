@@ -44,6 +44,10 @@ export async function getSiteVisitPhoto(visitId: number, photoId: number): Promi
   return data;
 }
 
+export async function deleteSiteVisitPhoto(visitId: number, photoId: number): Promise<void> {
+  await api.delete(`/site-visits/${visitId}/photos/${photoId}`);
+}
+
 export function siteVisitReportUrl(id: number): string {
   const base = api.defaults.baseURL || '/api/v1';
   return `${base}/site-visits/${id}/report`;

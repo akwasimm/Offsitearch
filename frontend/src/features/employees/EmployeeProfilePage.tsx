@@ -3,6 +3,11 @@ import {
   AlertCircle,
   Banknote,
   CalendarClock,
+  ExternalLink,
+  File,
+  FileArchive,
+  FileImage,
+  FileSpreadsheet,
   FileText,
   Pencil,
   Plane,
@@ -16,9 +21,12 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useToast } from '../../components/Toast';
 import {
   deactivateEmployee,
+  deleteEmployeeDocument,
   downloadEmployeeDocument,
   getDepartments,
   getEmployee,
@@ -30,6 +38,7 @@ import {
   updateEmployee,
   uploadEmployeeDocument,
 } from '../../api/employees';
+import { api } from '../../api/client';
 import {
   ATTENDANCE_STATUS_META,
   ATTENDANCE_STATUS_OPTIONS,
@@ -773,6 +782,15 @@ function SalarySection({
   );
 }
 
+function getDocIcon(fileName: string) {
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext || '')) return FileImage;
+  if (['xls', 'xlsx', 'csv'].includes(ext || '')) return FileSpreadsheet;
+  if (['zip', 'rar', '7z'].includes(ext || '')) return FileArchive;
+  if (['pdf'].includes(ext || '')) return FileText;
+  return File;
+}
+
 function DocumentsSection({
   userId,
   documents,
@@ -789,9 +807,11 @@ function DocumentsSection({
   onRetry: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [docType, setDocType] = useState(DOC_TYPES[0]);
   const [file, setFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const upload = useMutation({
     mutationFn: () => uploadEmployeeDocument(userId, file as File, docType),
@@ -801,6 +821,19 @@ function DocumentsSection({
       queryClient.invalidateQueries({ queryKey: ['employees', userId, 'documents'] });
     },
     onError: () => setUploadError("Couldn't upload the document. Please try again."),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (docId: number) => deleteEmployeeDocument(userId, docId),
+    onSuccess: () => {
+      setDeletingId(null);
+      queryClient.invalidateQueries({ queryKey: ['employees', userId, 'documents'] });
+      toast('Document deleted', 'success');
+    },
+    onError: () => {
+      setDeletingId(null);
+      toast('Failed to delete document', 'error');
+    },
   });
 
   return (
@@ -856,13 +889,13 @@ function DocumentsSection({
           <p className="mt-0.5 text-xs text-muted">Employment and personal records.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[600px] text-left text-sm">
             <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-3">Document</th>
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Uploaded</th>
-                <th className="px-4 py-3">Download</th>
+                <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -898,35 +931,70 @@ function DocumentsSection({
                   </td>
                 </tr>
               ) : (
-                documents.map((doc) => (
-                  <tr key={doc.id} className="transition hover:bg-surfaceWarm">
-                    <td className="px-4 py-3">
-                      <span className="flex items-center gap-2 font-medium text-ink">
-                        <FileText className="h-4 w-4 shrink-0 text-muted" />
-                        <span className="truncate">{doc.file_name}</span>
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy">
-                        {doc.doc_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-muted">{formatDate(doc.uploaded_at)}</td>
-                    <td className="px-4 py-3">
-                      <button
-                        onClick={() => downloadEmployeeDocument(userId, doc.id)}
-                        className="text-sm font-medium text-navy underline-offset-2 hover:underline"
-                      >
-                        Download
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                documents.map((doc) => {
+                  const DocIcon = getDocIcon(doc.file_name);
+                  return (
+                    <tr key={doc.id} className="transition hover:bg-surfaceWarm">
+                      <td className="px-4 py-3">
+                        <span className="flex items-center gap-2 font-medium text-ink">
+                          <DocIcon className="h-4 w-4 shrink-0 text-muted" />
+                          <span className="truncate">{doc.file_name}</span>
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex items-center rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy">
+                          {doc.doc_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-muted">{formatDate(doc.uploaded_at)}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={`${api.defaults.baseURL}/employees/${userId}/documents/${doc.id}/download`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-navy transition hover:bg-navy/5 hover:text-navyDark"
+                            title="Preview"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                          <button
+                            onClick={() => downloadEmployeeDocument(userId, doc.id)}
+                            className="text-sm font-medium text-navy underline-offset-2 hover:underline"
+                          >
+                            Download
+                          </button>
+                          {isAdmin && (
+                            <button
+                              onClick={() => setDeletingId(doc.id)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition hover:bg-dangerSoft hover:text-danger"
+                              title="Delete"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </section>
+
+      {deletingId !== null && (
+        <ConfirmDialog
+          title="Delete document"
+          message="Are you sure you want to delete this document? This action cannot be undone."
+          confirmLabel="Delete"
+          tone="danger"
+          pending={deleteMut.isPending}
+          onConfirm={() => deleteMut.mutate(deletingId)}
+          onClose={() => setDeletingId(null)}
+        />
+      )}
     </div>
   );
 }

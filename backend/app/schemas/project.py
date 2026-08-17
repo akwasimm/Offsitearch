@@ -70,6 +70,7 @@ class PhaseCreate(BaseModel):
     end_date: date | None = None
     status: PhaseStatus = PhaseStatus.NOT_STARTED
     completion_pct: Decimal = 0
+    studio_fee: Decimal | None = None
 
 
 class PhaseUpdate(BaseModel):
@@ -78,6 +79,7 @@ class PhaseUpdate(BaseModel):
     end_date: date | None = None
     status: PhaseStatus | None = None
     completion_pct: Decimal | None = Field(default=None, ge=0, le=100)
+    studio_fee: Decimal | None = None
 
 
 class PhaseOut(BaseModel):
@@ -91,6 +93,7 @@ class PhaseOut(BaseModel):
     end_date: date | None
     status: str
     completion_pct: Decimal
+    studio_fee: Decimal | None
 
 
 class ProjectListItem(BaseModel):

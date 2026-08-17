@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, ChevronLeft, ChevronRight, Mail, Phone, Plus, RefreshCw, Search, UserRound, X } from 'lucide-react';
+import { AlertCircle, Building2, ChevronLeft, ChevronRight, Clock, Mail, Phone, Plus, RefreshCw, Search, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createClient, getClients } from '../../api/clients';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { clientTypeLabel, clientTypeMeta, CLIENT_TYPE_OPTIONS } from '../../lib/constants';
+import { clientTypeLabel, clientTypeMeta, CLIENT_TYPE_OPTIONS, DEAL_STAGE_META, DEAL_STAGE_OPTIONS } from '../../lib/constants';
+import { formatDate } from '../../lib/date';
 import type { ClientCreateInput, ClientType } from '../../lib/types';
 
 const inputClass =
@@ -45,7 +46,7 @@ function ClientCard({ client }: { client: import('../../lib/types').ClientListIt
       <h3 className="mt-4 text-base font-semibold tracking-tight text-ink">{client.name}</h3>
       {client.company_name && <p className="mt-0.5 text-xs text-muted">{client.company_name}</p>}
 
-      {(client.source || client.budget_range) && (
+      {(client.source || client.budget_range || client.deal_stage) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {client.source && (
             <span className="inline-flex items-center rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy">
@@ -57,10 +58,23 @@ function ClientCard({ client }: { client: import('../../lib/types').ClientListIt
               {client.budget_range}
             </span>
           )}
+          {client.deal_stage && (
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${DEAL_STAGE_META[client.deal_stage]?.badge || 'bg-surfaceWarm text-muted'}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${DEAL_STAGE_META[client.deal_stage]?.dot || 'bg-muted'}`} />
+              {DEAL_STAGE_META[client.deal_stage]?.label || client.deal_stage}
+            </span>
+          )}
         </div>
       )}
 
       <div className="flex-1" />
+
+      {client.next_follow_up_date && (
+        <div className="mt-3 flex items-center gap-1 text-xs text-muted">
+          <Clock className="h-3 w-3" />
+          Follow up: {formatDate(client.next_follow_up_date)}
+        </div>
+      )}
 
       <div className="mt-4 space-y-1 text-sm">
         {client.contact_person && (
@@ -291,6 +305,9 @@ function CreateClientModal({
   const [panNumber, setPanNumber] = useState('');
   const [budgetRange, setBudgetRange] = useState('');
   const [interest, setInterest] = useState('');
+  const [dealStage, setDealStage] = useState('');
+  const [nextFollowUpDate, setNextFollowUpDate] = useState('');
+  const [nextFollowUpAction, setNextFollowUpAction] = useState('');
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -307,6 +324,9 @@ function CreateClientModal({
       pan_number: panNumber || undefined,
       budget_range: budgetRange || undefined,
       interest: interest || undefined,
+      deal_stage: dealStage || undefined,
+      next_follow_up_date: nextFollowUpDate || null,
+      next_follow_up_action: nextFollowUpAction || undefined,
     });
   }
 
@@ -426,6 +446,39 @@ function CreateClientModal({
               value={interest}
               onChange={(e) => setInterest(e.target.value)}
               placeholder="Interests / preferences"
+              className={fieldClass}
+            />
+          </label>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <label className="block">
+            <span className={labelClass}>Deal stage</span>
+            <select
+              value={dealStage}
+              onChange={(e) => setDealStage(e.target.value)}
+              className={fieldClass}
+            >
+              <option value="">None</option>
+              {DEAL_STAGE_OPTIONS.map((s) => (
+                <option key={s} value={s}>{DEAL_STAGE_META[s]?.label || s}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Follow-up date</span>
+            <input
+              type="date"
+              value={nextFollowUpDate}
+              onChange={(e) => setNextFollowUpDate(e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>Follow-up action</span>
+            <input
+              value={nextFollowUpAction}
+              onChange={(e) => setNextFollowUpAction(e.target.value)}
+              placeholder="e.g. Send proposal"
               className={fieldClass}
             />
           </label>

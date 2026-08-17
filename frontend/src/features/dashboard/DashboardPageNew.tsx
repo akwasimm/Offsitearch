@@ -25,6 +25,7 @@ import {
 import { Link } from 'react-router-dom';
 import { checkIn, checkOut, getMyAttendance, getDateAttendance } from '../../api/attendance';
 import { fetchDashboardSummary } from '../../api/auth';
+import { getClients } from '../../api/clients';
 import { getFinanceOverview } from '../../api/finance';
 import { getPendingLeaves, getTeamAvailability } from '../../api/leave';
 import { getNotices } from '../../api/notices';
@@ -377,7 +378,7 @@ export default function DashboardPageNew() {
   const outThisWeek = useQuery({
     queryKey: ['leaves', 'out-this-week', weekStartISO],
     queryFn: () => getTeamAvailability(weekStartISO, weekEndISO),
-    enabled: isLead,
+    enabled: isAdmin || isLead,
     staleTime: 60_000,
   });
 
@@ -386,6 +387,13 @@ export default function DashboardPageNew() {
     queryFn: () => getFinanceOverview('month', true),
     enabled: isAdmin,
     staleTime: 120_000,
+  });
+
+  const clients = useQuery({
+    queryKey: ['clients', 'attention'],
+    queryFn: () => getClients({ page_size: 100 }),
+    enabled: isAdmin || isLead,
+    staleTime: 60_000,
   });
 
   const prevFinance = finance.data?.previous ?? undefined;
@@ -416,6 +424,7 @@ export default function DashboardPageNew() {
     pendingLeaves.dataUpdatedAt,
     outThisWeek.dataUpdatedAt,
     finance.dataUpdatedAt,
+    clients.dataUpdatedAt,
     notices.dataUpdatedAt,
   );
   const lastUpdated = lastUpdatedAt > 0 ? new Date(lastUpdatedAt) : null;
@@ -514,6 +523,16 @@ export default function DashboardPageNew() {
 
   const pendingLeavesCount = isAdmin || isLead ? (pendingLeaves.data?.length ?? 0) : 0;
 
+  const upcomingFollowUps = useMemo(() => {
+    if (!clients.data?.items) return [];
+    const today = toISODate(new Date());
+    return clients.data.items.filter(
+      (c) => c.next_follow_up_date && c.next_follow_up_date <= today && c.deal_stage !== 'won' && c.deal_stage !== 'lost',
+    );
+  }, [clients.data]);
+
+  const overdueInvoiceCount = finance.data?.overdue_count ?? 0;
+
   const attendanceCounts = useMemo(() => {
     const counts: Partial<Record<keyof typeof ATTENDANCE_STATUS_META, number>> = {};
     for (const row of attendanceToday.data ?? []) {
@@ -564,11 +583,25 @@ export default function DashboardPageNew() {
       show: isAdmin || isLead,
     },
     {
-      to: '/attendance/today',
+      to: '/attendance?tab=today',
       tone: 'bg-danger',
       text: 'Employees not checked in today',
       count: notCheckedIn,
       show: isAdmin || isLead,
+    },
+    {
+      to: '/clients',
+      tone: 'bg-info',
+      text: 'Client follow-ups due',
+      count: upcomingFollowUps.length,
+      show: (isAdmin || isLead) && upcomingFollowUps.length > 0,
+    },
+    {
+      to: '/finance/invoices',
+      tone: 'bg-danger',
+      text: 'Overdue invoices',
+      count: overdueInvoiceCount,
+      show: isAdmin && overdueInvoiceCount > 0,
     },
   ].filter((item) => item.show && item.count > 0);
 
@@ -576,7 +609,9 @@ export default function DashboardPageNew() {
   const attentionLoaded =
     tasks.isFetched &&
     (!(isAdmin || isLead) || pendingLeaves.isFetched) &&
-    (!(isAdmin || isLead) || attendanceToday.isFetched);
+    (!(isAdmin || isLead) || attendanceToday.isFetched) &&
+    (!(isAdmin || isLead) || clients.isFetched) &&
+    (!isAdmin || finance.isFetched);
 
   const revenueValue = finance.data ? formatINR(Number(finance.data.received)) : undefined;
   const monthHoursLabel = myDay.data?.records.length ? formatDuration(monthHoursTotal) : '—';
@@ -598,7 +633,7 @@ export default function DashboardPageNew() {
           icon: CheckCircle2,
           pending: summary.isPending,
           failed: summary.isError,
-          to: '/attendance/today',
+      to: '/attendance?tab=today',
         },
         {
           label: 'Active Projects',
@@ -681,7 +716,7 @@ export default function DashboardPageNew() {
             icon: CalendarCheck,
             pending: myDay.isPending,
             failed: myDay.isError,
-            to: '/attendance/my',
+            to: '/attendance?tab=my',
           },
           {
             label: 'Days Present',
@@ -690,7 +725,7 @@ export default function DashboardPageNew() {
             icon: CheckCircle2,
             pending: myDay.isPending,
             failed: myDay.isError,
-            to: '/attendance/my',
+            to: '/attendance?tab=my',
           },
         ];
 
@@ -709,7 +744,7 @@ export default function DashboardPageNew() {
       : [
           { to: '/leaves/apply', label: 'Apply leave', icon: CalendarPlus },
           { to: '/tasks', label: 'My tasks', icon: ListTodo },
-          { to: '/attendance/my', label: 'My attendance', icon: CalendarCheck },
+          { to: '/attendance?tab=my', label: 'My attendance', icon: CalendarCheck },
         ];
 
   const heroChips = isAdmin || isLead
@@ -847,7 +882,7 @@ export default function DashboardPageNew() {
       delay="120ms"
       action={
         <Link
-          to="/attendance/today"
+          to="/attendance?tab=today"
           className="inline-flex items-center gap-1 text-sm font-medium text-navy transition hover:text-orange"
         >
           View all
@@ -871,7 +906,7 @@ export default function DashboardPageNew() {
       delay="120ms"
       action={
         <Link
-          to="/attendance/my"
+                  to="/attendance?tab=my"
           className="inline-flex items-center gap-1 text-sm font-medium text-navy transition hover:text-orange"
         >
           View all
@@ -1216,7 +1251,7 @@ export default function DashboardPageNew() {
                 </div>
 
                 <Link
-                  to="/attendance/my"
+          to="/attendance?tab=my"
                   className="mt-3 flex items-center justify-center gap-1 text-xs font-medium text-navy transition hover:text-orange"
                 >
                   View my attendance
@@ -1261,6 +1296,7 @@ export default function DashboardPageNew() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {isAdmin && needsAttentionSection}
           {isAdmin && attendanceTodaySection}
+          {isAdmin && whoOutSection}
           {isAdmin && projectHealthSection}
           {isAdmin && revenueSnapshotSection}
 
@@ -1270,6 +1306,7 @@ export default function DashboardPageNew() {
           {isLead && projectHealthSection}
 
           {isEmployee && tasksSection}
+          {isEmployee && whoOutSection}
           {isEmployee && myProjectsSection}
           {isEmployee && thisMonthSection}
           {isEmployee && noticesSection}

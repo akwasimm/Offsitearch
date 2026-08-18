@@ -367,6 +367,9 @@ async def update_project(db: AsyncSession, project: Project, payload: ProjectUpd
         await _validate_references(db, data["client_id"], None)
     if "project_lead_id" in data:
         await _validate_references(db, None, data["project_lead_id"])
+    if "status" in data and data["status"] is not None:
+        from app.utils.state_machines import assert_transition
+        assert_transition(project.status, data["status"], "project")
     for field, value in data.items():
         if value is not None:
             setattr(project, field, value)
@@ -497,6 +500,9 @@ async def update_phase(
     db: AsyncSession, project: Project, phase: ProjectPhase, payload: PhaseUpdate
 ) -> ProjectPhase:
     data = payload.model_dump(exclude_unset=True)
+    if "status" in data and data["status"] is not None:
+        from app.utils.state_machines import assert_transition
+        assert_transition(phase.status, data["status"], "phase")
     for field, value in data.items():
         if value is not None:
             setattr(phase, field, value)

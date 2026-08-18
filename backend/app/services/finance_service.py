@@ -398,7 +398,10 @@ async def create_expense(
 
 
 async def decide_expense(db: AsyncSession, expense: Expense, approve: bool, admin: User) -> dict:
-    expense.status = ExpenseStatus.APPROVED if approve else ExpenseStatus.REJECTED
+    target = ExpenseStatus.APPROVED if approve else ExpenseStatus.REJECTED
+    from app.utils.state_machines import assert_transition
+    assert_transition(expense.status, target, "expense")
+    expense.status = target
     expense.approved_by = admin.id
     expense.approved_at = utc_now()
     await db.commit()

@@ -170,6 +170,9 @@ async def update_task(db: AsyncSession, task: Task, payload: TaskUpdate) -> Task
         await _validate_refs(db, data["project_id"], None)
     if "assigned_to" in data:
         await _validate_refs(db, None, data["assigned_to"])
+    if "status" in data and data["status"] is not None:
+        from app.utils.state_machines import assert_transition
+        assert_transition(task.status, data["status"], "task")
     for field, value in data.items():
         if value is not None:
             setattr(task, field, value)

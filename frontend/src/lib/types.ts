@@ -4,6 +4,7 @@ export interface User {
   id: number;
   employee_id: string | null;
   email: string;
+  contact_email: string | null;
   name: string;
   role: UserRole;
   department_id: number | null;
@@ -89,6 +90,7 @@ export interface UserBrief {
   employee_id: string | null;
   name: string;
   email: string;
+  contact_email: string | null;
   role: UserRole;
   department_id: number | null;
   department: string | null;
@@ -154,6 +156,7 @@ export interface EmployeeProfile {
   id: number;
   employee_id: string | null;
   email: string;
+  contact_email: string | null;
   phone: string | null;
   name: string;
   role: UserRole;
@@ -180,6 +183,7 @@ export interface EmployeeListItem {
   employee_id: string | null;
   name: string;
   email: string;
+  contact_email: string | null;
   role: UserRole;
   department: string | null;
   designation: string | null;
@@ -942,10 +946,14 @@ export interface UserAdmin extends UserBrief {
   date_of_joining: string | null;
 }
 
+export interface UserAdminCreateOut extends UserAdmin {
+  generated_password: string;
+}
+
 export interface UserCreateInput {
   name: string;
-  email: string;
-  password: string;
+  contact_email?: string | null;
+  password?: string;
   role: UserRole;
   department_id?: number | null;
   designation?: string | null;
@@ -956,7 +964,7 @@ export interface UserCreateInput {
 
 export interface UserUpdateInput {
   name?: string;
-  email?: string;
+  contact_email?: string | null;
   password?: string;
   role?: UserRole;
   department_id?: number | null;
@@ -964,6 +972,15 @@ export interface UserUpdateInput {
   employee_id?: string | null;
   phone?: string | null;
   is_active?: boolean;
+}
+
+export interface EmployeeCreateOut extends EmployeeProfile {
+  generated_password: string;
+}
+
+export interface ChangePasswordInput {
+  current_password: string;
+  new_password: string;
 }
 
 export type ReportFormat = 'json' | 'csv' | 'xlsx';

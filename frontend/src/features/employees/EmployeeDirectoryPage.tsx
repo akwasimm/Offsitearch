@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, ChevronDown, ChevronRight, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { AlertCircle, Building2, Check, ChevronDown, ChevronRight, Copy, Eye, EyeOff, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -10,7 +10,7 @@ import {
   updateEmployee,
 } from '../../api/employees';
 import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
-import type { EmployeeListItem, UserRole } from '../../lib/types';
+import type { EmployeeCreateOut, EmployeeListItem, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 import { EmployeeTabs } from './components/EmployeeTabs';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -81,10 +81,13 @@ export default function EmployeeDirectoryPage() {
       }),
   });
 
+  const [createdCredentials, setCreatedCredentials] = useState<EmployeeCreateOut | null>(null);
+
   const createMutation = useMutation({
     mutationFn: createEmployee,
-    onSuccess: () => {
+    onSuccess: (data) => {
       setShowCreate(false);
+      setCreatedCredentials(data);
       queryClient.invalidateQueries({ queryKey: ['employees'] });
     },
   });
@@ -356,6 +359,13 @@ export default function EmployeeDirectoryPage() {
           />
         </div>
       )}
+
+      {createdCredentials && (
+        <CredentialsCard
+          credentials={createdCredentials}
+          onClose={() => setCreatedCredentials(null)}
+        />
+      )}
     </div>
   );
 }
@@ -371,8 +381,7 @@ function CreateEmployeeModal({
   onClose: () => void;
   onSubmit: (payload: {
     name: string;
-    email: string;
-    password: string;
+    contact_email?: string;
     role: UserRole;
     department_id?: number | null;
     designation?: string;
@@ -382,8 +391,7 @@ function CreateEmployeeModal({
   error: { response?: { data?: { detail?: string } } } | null;
 }) {
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [designation, setDesignation] = useState('');
   const [departmentId, setDepartmentId] = useState<number | ''>('');
@@ -397,8 +405,7 @@ function CreateEmployeeModal({
     e.preventDefault();
     onSubmit({
       name,
-      email,
-      password,
+      contact_email: contactEmail || undefined,
       role,
       employee_id: employeeId || undefined,
       designation: designation || undefined,
@@ -409,32 +416,19 @@ function CreateEmployeeModal({
   return (
     <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
       <h2 className="text-lg font-semibold tracking-tight text-ink">Add Employee</h2>
-      <p className="mt-0.5 text-sm text-muted">Creates the user account too.</p>
+      <p className="mt-0.5 text-sm text-muted">Login email and password will be auto-generated.</p>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <label className="block">
-          <span className={labelClass}>Full name</span>
+          <span className={labelClass}>Full name *</span>
           <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className={fieldClass} />
         </label>
         <label className="block">
-          <span className={labelClass}>Email</span>
+          <span className={labelClass}>Contact email (optional)</span>
           <input
-            required
             type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@studio.com"
-            className={fieldClass}
-          />
-        </label>
-        <label className="block">
-          <span className={labelClass}>Temporary password</span>
-          <input
-            required
-            type="password"
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Minimum 6 characters"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+            placeholder="personal@email.com"
             className={fieldClass}
           />
         </label>
@@ -501,6 +495,79 @@ function CreateEmployeeModal({
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+
+function CredentialsCard({
+  credentials,
+  onClose,
+}: {
+  credentials: EmployeeCreateOut;
+  onClose: () => void;
+}) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedField, setCopiedField] = useState<'email' | 'password' | null>(null);
+
+  function copyToClipboard(text: string, field: 'email' | 'password') {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-success/30 bg-surface p-6 shadow-overlay">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10 text-success">
+            <Check className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Employee Created</h2>
+            <p className="text-sm text-muted">Share these credentials with {credentials.name}</p>
+          </div>
+        </div>
+        <div className="mt-4 space-y-3 rounded-lg border border-border bg-paper/60 p-4">
+          <div>
+            <p className="text-xs font-medium text-muted">Login Email</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">{credentials.email}</code>
+              <button
+                onClick={() => copyToClipboard(credentials.email, 'email')}
+                className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              >
+                {copiedField === 'email' ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted">Password</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">
+                {showPassword ? credentials.generated_password : '••••••'}
+              </code>
+              <button
+                onClick={() => setShowPassword((v) => !v)}
+                className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+              <button
+                onClick={() => copyToClipboard(credentials.generated_password, 'password')}
+                className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              >
+                {copiedField === 'password' ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end">
+          <button onClick={onClose} className={primaryBtnSmallClass}>
+            Done
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

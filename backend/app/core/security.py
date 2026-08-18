@@ -1,5 +1,7 @@
+import random
+import string
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import bcrypt
 import jwt
@@ -13,6 +15,19 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
     return bcrypt.checkpw(plain_password.encode("utf-8"), password_hash.encode("utf-8"))
+
+
+def generate_numeric_password(length: int = 6) -> str:
+    digits = string.digits
+    return "".join(random.choices(digits, k=length))
+
+
+def generate_email(name: str, joining_date: date | None = None) -> str:
+    first_name = name.strip().split()[0].lower()
+    first_name = "".join(c for c in first_name if c.isalnum())
+    ref = joining_date or date.today()
+    ddmm = f"{ref.day:02d}{ref.month:02d}"
+    return f"{first_name}{ddmm}@studioerp.dev"
 
 
 def create_access_token(subject: int, role: str) -> str:

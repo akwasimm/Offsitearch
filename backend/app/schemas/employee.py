@@ -8,8 +8,7 @@ from app.utils.enums import EmploymentType, UserRole
 
 class EmployeeCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
-    email: EmailStr
-    password: str = Field(min_length=6)
+    contact_email: EmailStr | None = None
     employee_id: str | None = Field(default=None, max_length=20)
     phone: str | None = Field(default=None, max_length=20)
     role: UserRole = UserRole.EMPLOYEE
@@ -23,9 +22,38 @@ class EmployeeCreate(BaseModel):
     is_active: bool = True
 
 
+class EmployeeCreateOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    employee_id: str | None
+    email: EmailStr
+    contact_email: str | None = None
+    phone: str | None
+    name: str
+    role: str
+    department_id: int | None
+    department: str | None = None
+    designation: str | None
+    reporting_to_id: int | None
+    reports_to_name: str | None = None
+    date_of_joining: date | None
+    date_of_birth: date | None
+    gender: str | None
+    blood_group: str | None
+    address: str | None
+    emergency_contact_name: str | None
+    emergency_contact_phone: str | None
+    skills: list[str] | None
+    employment_type: str
+    is_active: bool
+    created_at: datetime
+    generated_password: str
+
+
 class EmployeeUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
-    email: EmailStr | None = None
+    contact_email: EmailStr | None = None
     employee_id: str | None = Field(default=None, max_length=20)
     phone: str | None = Field(default=None, max_length=20)
     role: UserRole | None = None
@@ -50,6 +78,7 @@ class ProfileOut(BaseModel):
     id: int
     employee_id: str | None
     email: EmailStr
+    contact_email: str | None = None
     phone: str | None
     name: str
     role: str
@@ -78,6 +107,7 @@ class EmployeeListItem(BaseModel):
     employee_id: str | None
     name: str
     email: EmailStr
+    contact_email: str | None = None
     role: str
     department: str | None
     designation: str | None

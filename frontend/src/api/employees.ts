@@ -2,6 +2,7 @@ import { api } from './client';
 import type {
   AttendanceSummary,
   Department,
+  EmployeeCreateOut,
   EmployeeDocument,
   EmployeePage,
   EmployeeProfile,
@@ -13,8 +14,7 @@ import type {
 
 export interface CreateEmployeeInput {
   name: string;
-  email: string;
-  password: string;
+  contact_email?: string;
   employee_id?: string;
   phone?: string;
   role?: UserRole;
@@ -28,7 +28,7 @@ export interface CreateEmployeeInput {
 
 export interface UpdateEmployeeInput {
   name?: string;
-  email?: string;
+  contact_email?: string;
   employee_id?: string;
   phone?: string;
   role?: UserRole;
@@ -83,8 +83,8 @@ export async function getEmployee(id: number): Promise<EmployeeProfile> {
   return data;
 }
 
-export async function createEmployee(payload: CreateEmployeeInput): Promise<EmployeeProfile> {
-  const { data } = await api.post<EmployeeProfile>('/employees', payload);
+export async function createEmployee(payload: CreateEmployeeInput): Promise<EmployeeCreateOut> {
+  const { data } = await api.post<EmployeeCreateOut>('/employees', payload);
   return data;
 }
 

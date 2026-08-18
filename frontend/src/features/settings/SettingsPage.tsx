@@ -6,9 +6,10 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
 import type { Setting } from '../../lib/types';
 import { HolidaysTab } from './HolidaysTab';
+import { SecurityTab } from './SecurityTab';
 import { UsersTab } from './UsersTab';
 
-type TabKey = 'company' | 'attendance' | 'leave' | 'holidays' | 'users';
+type TabKey = 'company' | 'attendance' | 'leave' | 'holidays' | 'users' | 'security';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'company', label: 'Company' },
@@ -16,6 +17,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'leave', label: 'Leave Policy' },
   { key: 'holidays', label: 'Holidays' },
   { key: 'users', label: 'Users' },
+  { key: 'security', label: 'Security' },
 ];
 
 const inputClass =
@@ -55,6 +57,7 @@ export default function SettingsPage() {
       {tab === 'leave' && <LeaveTab />}
       {tab === 'holidays' && <HolidaysTab />}
       {tab === 'users' && <UsersTab />}
+      {tab === 'security' && <SecurityTab />}
     </div>
   );
 }

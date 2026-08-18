@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Pencil, Plus, Search, UserRound, X } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Loader2, Pencil, Plus, Search, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { getDepartments } from '../../api/employees';
 import { createUser, getUsers, updateUser } from '../../api/settings';
@@ -9,6 +9,7 @@ import { useToast } from '../../components/Toast';
 import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
 import type {
   Department,
+  UserAdminCreateOut,
   UserBrief,
   UserCreateInput,
   UserRole,
@@ -33,6 +34,7 @@ export function UsersTab() {
   const isSuperAdmin = me?.role === 'super_admin';
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<{ editing?: UserBrief } | null>(null);
+  const [createdCredentials, setCreatedCredentials] = useState<UserAdminCreateOut | null>(null);
 
   const users = useQuery({ queryKey: ['admin-users'], queryFn: () => getUsers({ active_only: false }) });
 
@@ -139,7 +141,21 @@ export function UsersTab() {
       )}
 
       {modal && (
-        <UserFormModal editing={modal.editing} onClose={() => setModal(null)} />
+        <UserFormModal
+          editing={modal.editing}
+          onClose={() => setModal(null)}
+          onCreated={(data) => {
+            setModal(null);
+            setCreatedCredentials(data);
+          }}
+        />
+      )}
+
+      {createdCredentials && (
+        <CredentialsCard
+          credentials={createdCredentials}
+          onClose={() => setCreatedCredentials(null)}
+        />
       )}
     </div>
   );
@@ -157,7 +173,7 @@ function initials(name: string): string {
 
 interface UserFormValues {
   name: string;
-  email: string;
+  contact_email: string;
   password: string;
   role: UserRole;
   designation: string;
@@ -167,14 +183,14 @@ interface UserFormValues {
   is_active: boolean;
 }
 
-function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () => void }) {
+function UserFormModal({ editing, onClose, onCreated }: { editing?: UserBrief; onClose: () => void; onCreated?: (data: UserAdminCreateOut) => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const departments = useQuery({ queryKey: ['departments'], queryFn: getDepartments });
 
   const [form, setForm] = useState<UserFormValues>({
     name: editing?.name ?? '',
-    email: editing?.email ?? '',
+    contact_email: editing?.contact_email ?? '',
     password: '',
     role: editing?.role ?? 'employee',
     designation: editing?.designation ?? '',
@@ -189,7 +205,7 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
       if (editing) {
         const payload: UserUpdateInput = {
           name: form.name,
-          email: form.email,
+          contact_email: form.contact_email || null,
           role: form.role,
           designation: form.designation,
           department_id: form.department_id === '' ? null : Number(form.department_id),
@@ -197,25 +213,29 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
           is_active: form.is_active,
         };
         if (form.password) payload.password = form.password;
-        await updateUser(editing.id, payload);
+        return await updateUser(editing.id, payload);
       } else {
         const payload: UserCreateInput = {
           name: form.name,
-          email: form.email,
-          password: form.password,
+          contact_email: form.contact_email || undefined,
+          password: form.password || undefined,
           role: form.role,
           designation: form.designation,
           department_id: form.department_id === '' ? null : Number(form.department_id),
           employee_id: form.employee_id,
           phone: form.phone,
         };
-        await createUser(payload);
+        return await createUser(payload);
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-      toast(editing ? 'User updated' : 'User created', 'success');
-      onClose();
+      if (!editing && data && 'generated_password' in data) {
+        onCreated?.(data as UserAdminCreateOut);
+      } else {
+        toast(editing ? 'User updated' : 'User created', 'success');
+        onClose();
+      }
     },
     onError: (err) => {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
@@ -253,12 +273,12 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
               <input required value={form.name} onChange={(e) => set('name', e.target.value)} className={`${inputClass} mt-1`} />
             </label>
             <label className={modalLabelClass}>
-              Email *
+              Contact email (optional)
               <input
                 type="email"
-                required
-                value={form.email}
-                onChange={(e) => set('email', e.target.value)}
+                value={form.contact_email}
+                onChange={(e) => set('contact_email', e.target.value)}
+                placeholder="personal@email.com"
                 className={`${inputClass} mt-1`}
               />
             </label>
@@ -310,15 +330,13 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
               </label>
             )}
             <label className={modalLabelClass}>
-              {editing ? 'New password (optional)' : 'Password'} {!editing && '*'}
+              {editing ? 'New password (optional)' : 'Password (optional)'}
               <input
                 type="password"
-                required={!editing}
-                minLength={8}
                 value={form.password}
                 onChange={(e) => set('password', e.target.value)}
                 className={`${inputClass} mt-1`}
-                placeholder={editing ? 'Leave blank to keep current' : 'Min 8 characters'}
+                placeholder={editing ? 'Leave blank to keep current' : 'Auto-generated if blank'}
               />
             </label>
           </div>
@@ -339,7 +357,7 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
             </button>
             <button
               type="submit"
-              disabled={save.isPending || !form.name || !form.email || (!editing && !form.password)}
+              disabled={save.isPending || !form.name}
               className={primaryBtnClass}
             >
               {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -347,6 +365,78 @@ function UserFormModal({ editing, onClose }: { editing?: UserBrief; onClose: () 
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+}
+
+function CredentialsCard({
+  credentials,
+  onClose,
+}: {
+  credentials: UserAdminCreateOut;
+  onClose: () => void;
+}) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedField, setCopiedField] = useState<'email' | 'password' | null>(null);
+
+  function copyToClipboard(text: string, field: 'email' | 'password') {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-success/30 bg-surface p-6 shadow-overlay">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10 text-success">
+            <Check className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">User Created</h2>
+            <p className="text-sm text-muted">Share these credentials with {credentials.name}</p>
+          </div>
+        </div>
+        <div className="mt-4 space-y-3 rounded-lg border border-border bg-paper/60 p-4">
+          <div>
+            <p className="text-xs font-medium text-muted">Login Email</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">{credentials.email}</code>
+              <button
+                onClick={() => copyToClipboard(credentials.email, 'email')}
+                className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              >
+                {copiedField === 'email' ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted">Password</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">
+                {showPassword ? credentials.generated_password : '••••••'}
+              </code>
+              <button
+                onClick={() => setShowPassword((v) => !v)}
+                className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+              <button
+                onClick={() => copyToClipboard(credentials.generated_password, 'password')}
+                className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              >
+                {copiedField === 'password' ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end">
+          <button onClick={onClose} className={primaryBtnClass}>
+            Done
+          </button>
+        </div>
       </div>
     </div>
   );

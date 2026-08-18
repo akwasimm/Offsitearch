@@ -16,8 +16,8 @@ def _validate_password(value: str) -> str:
 
 class UserCreateIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    contact_email: EmailStr | None = None
+    password: str | None = Field(default=None, min_length=6, max_length=128)
     role: UserRole = UserRole.EMPLOYEE
     department_id: int | None = None
     designation: str | None = Field(default=None, max_length=120)
@@ -25,16 +25,11 @@ class UserCreateIn(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     date_of_joining: date | None = None
 
-    @field_validator("password")
-    @classmethod
-    def _password_strength(cls, value: str) -> str:
-        return _validate_password(value)
-
 
 class UserUpdateIn(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
-    email: EmailStr | None = None
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    contact_email: EmailStr | None = None
+    password: str | None = Field(default=None, min_length=6, max_length=128)
     role: UserRole | None = None
     department_id: int | None = None
     designation: str | None = Field(default=None, max_length=120)
@@ -42,19 +37,13 @@ class UserUpdateIn(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     is_active: bool | None = None
 
-    @field_validator("password")
-    @classmethod
-    def _password_strength(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        return _validate_password(value)
-
 
 class UserBriefOut(BaseModel):
     id: int
     employee_id: str | None
     name: str
     email: EmailStr
+    contact_email: str | None = None
     role: str
     department_id: int | None
     department: str | None
@@ -69,6 +58,7 @@ class UserAdminOut(BaseModel):
     employee_id: str | None
     name: str
     email: EmailStr
+    contact_email: str | None = None
     role: str
     department_id: int | None
     department: str | None
@@ -76,3 +66,7 @@ class UserAdminOut(BaseModel):
     is_active: bool
     phone: str | None = None
     date_of_joining: date | None = None
+
+
+class UserAdminCreateOut(UserAdminOut):
+    generated_password: str

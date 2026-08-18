@@ -6,7 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import hash_password
+from app.core.security import generate_email, generate_numeric_password, hash_password
 from app.models import Attendance, Department, SalaryComponent, User
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate, SalaryUpdate
 from app.utils.errors import EmployeeError
@@ -68,6 +68,7 @@ async def list_employees(
             "employee_id": user.employee_id,
             "name": user.name,
             "email": user.email,
+            "contact_email": user.contact_email,
             "role": user.role.value,
             "department": dept,
             "designation": user.designation,
@@ -105,6 +106,7 @@ def _profile_dict(user: User, dept_name: str | None) -> dict:
         "id": user.id,
         "employee_id": user.employee_id,
         "email": user.email,
+        "contact_email": user.contact_email,
         "phone": user.phone,
         "name": user.name,
         "role": user.role.value,
@@ -126,11 +128,16 @@ def _profile_dict(user: User, dept_name: str | None) -> dict:
     }
 
 
-async def create_employee(db: AsyncSession, payload: EmployeeCreate) -> User:
+async def create_employee(db: AsyncSession, payload: EmployeeCreate) -> tuple[User, str]:
     from app.repositories.user_repository import user_repository
 
-    if await user_repository.get_by_email(db, payload.email):
-        raise EmployeeError("Email already registered", 409)
+    joining_date = payload.date_of_joining
+    email = generate_email(payload.name, joining_date)
+    password = generate_numeric_password()
+
+    existing = await user_repository.get_by_email(db, email)
+    if existing:
+        raise EmployeeError("Generated email conflicts with existing user. Try a different name or joining date.", 409)
 
     if payload.employee_id:
         exists = (
@@ -141,8 +148,9 @@ async def create_employee(db: AsyncSession, payload: EmployeeCreate) -> User:
 
     user = User(
         name=payload.name,
-        email=payload.email.lower(),
-        password_hash=hash_password(payload.password),
+        email=email,
+        contact_email=payload.contact_email,
+        password_hash=hash_password(password),
         employee_id=payload.employee_id,
         phone=payload.phone,
         role=payload.role,
@@ -158,7 +166,7 @@ async def create_employee(db: AsyncSession, payload: EmployeeCreate) -> User:
     db.add(user)
     await db.commit()
     await db.refresh(user)
-    return user
+    return user, password
 
 
 async def update_employee(
@@ -175,17 +183,13 @@ async def update_employee(
     if not allow_full:
         allowed = {
             "phone",
+            "contact_email",
             "emergency_contact_name",
             "emergency_contact_phone",
             "address",
             "skills",
         }
         data = {k: v for k, v in data.items() if k in allowed}
-
-    if "email" in data and data["email"] is not None:
-        data["email"] = data["email"].lower()
-        if data["email"] != target.email and await user_repository.get_by_email(db, data["email"]):
-            raise EmployeeError("Email already in use", 409)
 
     if "employee_id" in data and data["employee_id"]:
         exists = (

@@ -12,6 +12,7 @@ from app.services.audit_service import log_audit
 from app.schemas.employee import (
     DocumentOut,
     EmployeeCreate,
+    EmployeeCreateOut,
     EmployeePage,
     EmployeeUpdate,
     OrgChartNode,
@@ -76,17 +77,18 @@ async def org_chart(
     return await employee_service.org_chart(db)
 
 
-@router.post("", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=EmployeeCreateOut, status_code=status.HTTP_201_CREATED)
 async def create_employee(
     payload: EmployeeCreate,
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> ProfileOut:
+) -> EmployeeCreateOut:
     try:
-        user = await employee_service.create_employee(db, payload)
+        user, password = await employee_service.create_employee(db, payload)
     except EmployeeError as exc:
         raise _employee_error(exc) from exc
-    return ProfileOut.model_validate(await employee_service.get_profile(db, user.id))
+    profile = await employee_service.get_profile(db, user.id)
+    return EmployeeCreateOut(**profile, generated_password=password)
 
 
 @router.get("/{user_id}", response_model=ProfileOut)

@@ -5,10 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_roles
-from app.core.security import hash_password
+from app.core.security import generate_email, generate_numeric_password, hash_password
 from app.db.session import get_db
 from app.models import Department, User
-from app.schemas.users import UserAdminOut, UserBriefOut, UserCreateIn, UserUpdateIn
+from app.schemas.users import UserAdminCreateOut, UserAdminOut, UserBriefOut, UserCreateIn, UserUpdateIn
 from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 
@@ -52,15 +52,21 @@ async def list_users(
     return rows
 
 
-@router.post("", response_model=UserAdminOut, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=UserAdminCreateOut, status_code=status.HTTP_201_CREATED)
 async def create_user(
     payload: UserCreateIn,
     current_user: Annotated[User, Depends(require_roles(*SuperAdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> UserAdminOut:
-    existing = await db.execute(select(User).where(User.email == payload.email))
+) -> UserAdminCreateOut:
+    email = generate_email(payload.name, payload.date_of_joining)
+    password = payload.password or generate_numeric_password()
+
+    existing = await db.execute(select(User).where(User.email == email))
     if existing.scalar_one_or_none() is not None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Generated email {email} already exists. Try a different name or date.",
+        )
     if payload.employee_id:
         emp_exists = await db.execute(
             select(User).where(User.employee_id == payload.employee_id)
@@ -75,8 +81,9 @@ async def create_user(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
     user = User(
         name=payload.name,
-        email=payload.email,
-        password_hash=hash_password(payload.password),
+        email=email,
+        contact_email=payload.contact_email,
+        password_hash=hash_password(password),
         role=payload.role,
         department_id=payload.department_id,
         designation=payload.designation,
@@ -96,7 +103,8 @@ async def create_user(
     )
     await db.commit()
     await db.refresh(user)
-    return await _to_admin_out(db, user)
+    admin_out = await _to_admin_out(db, user)
+    return UserAdminCreateOut(**admin_out.model_dump(), generated_password=password)
 
 
 async def _to_admin_out(db: AsyncSession, user: User) -> UserAdminOut:
@@ -109,6 +117,7 @@ async def _to_admin_out(db: AsyncSession, user: User) -> UserAdminOut:
         employee_id=user.employee_id,
         name=user.name,
         email=user.email,
+        contact_email=user.contact_email,
         role=user.role.value,
         department_id=user.department_id,
         department=department_name,
@@ -131,11 +140,8 @@ async def update_user(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if payload.name is not None:
         user.name = payload.name
-    if payload.email is not None and payload.email != user.email:
-        existing = await db.execute(select(User).where(User.email == payload.email))
-        if existing.scalar_one_or_none() is not None:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
-        user.email = payload.email
+    if payload.contact_email is not None:
+        user.contact_email = payload.contact_email
     if payload.employee_id is not None and payload.employee_id != user.employee_id:
         emp_exists = await db.execute(
             select(User).where(User.employee_id == payload.employee_id)

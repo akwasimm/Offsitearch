@@ -1,11 +1,13 @@
 import { api } from './client';
 import type {
+  ChangePasswordInput,
   HolidayFull,
   HolidayInput,
   Setting,
   SettingInput,
   User,
   UserAdmin,
+  UserAdminCreateOut,
   UserBrief,
   UserCreateInput,
   UserUpdateInput,
@@ -49,13 +51,18 @@ export async function getUsers(params: { department_id?: number; active_only?: b
   return data;
 }
 
-export async function createUser(payload: UserCreateInput): Promise<UserAdmin> {
-  const { data } = await api.post<UserAdmin>('/users', payload);
+export async function createUser(payload: UserCreateInput): Promise<UserAdminCreateOut> {
+  const { data } = await api.post<UserAdminCreateOut>('/users', payload);
   return data;
 }
 
 export async function updateUser(id: number, payload: UserUpdateInput): Promise<UserAdmin> {
   const { data } = await api.patch<UserAdmin>(`/users/${id}`, payload);
+  return data;
+}
+
+export async function changePassword(payload: ChangePasswordInput): Promise<{ message: string }> {
+  const { data } = await api.post<{ message: string }>('/auth/change-password', payload);
   return data;
 }
 

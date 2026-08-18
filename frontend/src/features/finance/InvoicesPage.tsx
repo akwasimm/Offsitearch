@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import { FilePlus2, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getInvoices } from '../../api/finance';
@@ -9,6 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 import { FinanceTabs } from './components/FinanceTabs';
 import CreateInvoiceModal from './components/CreateInvoiceModal';
 import InvoiceDetailModal from './components/InvoiceDetailModal';
+import { useTranslation } from 'react-i18next';
 
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
@@ -24,6 +25,7 @@ const STATUS_TABS: { key: string; label: string }[] = [
 ];
 
 export default function InvoicesPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const [status, setStatus] = useState('');
   const [creating, setCreating] = useState(false);
@@ -46,8 +48,8 @@ export default function InvoicesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Invoices</h1>
-          <p className="mt-1 text-sm text-muted">Create, send and track client invoices.</p>
+          <h1 className="text-2xl font-bold text-ink">{t('finance.invoices')}</h1>
+          <p className="mt-1 text-sm text-muted">t('finance.createSendTrack')</p>
         </div>
         <button onClick={() => setCreating(true)} className={primaryBtnClass}>
           <Plus className="h-4 w-4" /> New Invoice
@@ -82,8 +84,8 @@ export default function InvoicesPage() {
         </div>
       ) : (invoices.data ?? []).length === 0 ? (
         <EmptyState
-          title="No invoices yet"
-          text="Create your first invoice to get started."
+          title="t('finance.noInvoicesYet')"
+          text="t('finance.createFirst')"
           icon={FilePlus2}
           action={
             <button onClick={() => setCreating(true)} className={primaryBtnClass}>

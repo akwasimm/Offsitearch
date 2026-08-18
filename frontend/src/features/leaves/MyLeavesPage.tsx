@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   CalendarPlus,
@@ -18,11 +18,13 @@ import type { LeaveBalance, LeaveRecord, LeaveType } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { LeaveTabs } from './components/LeaveTabs';
 import { LeaveStatusBadge } from './components/LeaveStatusBadge';
+import { useTranslation } from 'react-i18next';
 
 const PRIMARY_TYPES: LeaveType[] = ['casual', 'sick', 'earned', 'compensatory'];
 const OTHER_TYPES: LeaveType[] = ['maternity', 'paternity', 'work_from_home', 'unpaid'];
 
 function BalanceCard({ row, type }: { row: LeaveBalance | undefined; type: LeaveType }) {
+  const { t } = useTranslation();
   const label = leaveTypeLabel(type);
   const available = Number(row?.remaining ?? 0);
   const used = Number(row?.used ?? 0);
@@ -40,17 +42,17 @@ function BalanceCard({ row, type }: { row: LeaveBalance | undefined; type: Leave
           <>
             <div className="mt-3 flex items-baseline gap-1.5">
               <span className="text-3xl font-bold tracking-tight text-ink">{available}</span>
-              <span className="text-xs font-medium text-muted">{available === 1 ? 'day' : 'days'}</span>
+              <span className="text-xs font-medium text-muted">{available === 1 ? t('leaves.day') : t('leaves.days')}</span>
             </div>
-            <p className="mt-0.5 text-xs text-muted">available</p>
+            <p className="mt-0.5 text-xs text-muted">{t('leaves.available')}</p>
             <div className="mt-3 flex items-center gap-3 text-xs text-muted">
               <span className="flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                {used} used
+                {used} {t('leaves.used')}
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-border" />
-                {allocated} allotted
+                {allocated} {t('leaves.allotted')}
               </span>
             </div>
             {allocated > 0 && (
@@ -65,7 +67,7 @@ function BalanceCard({ row, type }: { row: LeaveBalance | undefined; type: Leave
         ) : (
           <>
             <p className="mt-3 text-2xl font-bold tracking-tight text-graphite/40">—</p>
-            <p className="mt-1 text-xs text-muted">Not configured</p>
+            <p className="mt-1 text-xs text-muted">{t('leaves.notConfigured')}</p>
           </>
         )}
       </div>
@@ -74,6 +76,7 @@ function BalanceCard({ row, type }: { row: LeaveBalance | undefined; type: Leave
 }
 
 export default function MyLeavesPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -118,7 +121,7 @@ export default function MyLeavesPage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Leave</h1>
-          <p className="mt-1 text-sm text-muted">View your leave balance and request history.</p>
+          <p className="mt-1 text-sm text-muted">t('leaves.trackBalance')</p>
         </div>
         <LeaveTabs role={user?.role} />
       </header>
@@ -198,8 +201,8 @@ export default function MyLeavesPage() {
       {/* ── Leave history ── */}
       <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
         <div className="border-b border-border px-5 py-4">
-          <h2 className="text-sm font-semibold text-ink">Leave history</h2>
-          <p className="mt-0.5 text-xs text-muted">Every request you've submitted, with its current status.</p>
+          <h2 className="text-sm font-semibold text-ink">{t('leaves.leaveHistory')}</h2>
+          <p className="mt-0.5 text-xs text-muted">{t('leaves.everyRequest')}</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-sm">
@@ -245,14 +248,14 @@ export default function MyLeavesPage() {
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center">
                     <CalendarPlus className="mx-auto h-8 w-8 text-border" />
-                    <p className="mt-2 text-sm font-medium text-ink">No leave requests yet.</p>
-                    <p className="mt-0.5 text-xs text-muted">Your submitted leave requests will appear here.</p>
+                    <p className="mt-2 text-sm font-medium text-ink">{t('leaves.noLeaveRequests')}</p>
+                    <p className="mt-0.5 text-xs text-muted">{t('leaves.submittedWillAppear')}</p>
                     <Link
                       to="/leaves/apply"
                       className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-orange px-3.5 mt-4 text-sm font-medium text-white transition hover:bg-orangeDark"
                     >
                       <CalendarPlus className="h-4 w-4" />
-                      Apply for Leave
+                      {t('leaves.applyForLeave')}
                     </Link>
                   </td>
                 </tr>

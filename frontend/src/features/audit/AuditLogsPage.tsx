@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import { ScrollText, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getAuditLogs } from '../../api/auditLogs';
@@ -6,6 +6,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { auditActionLabel } from '../../lib/constants';
 import { formatDateTime } from '../../lib/date';
+import { useTranslation } from 'react-i18next';
 
 const ENTITY_COLORS: Record<string, string> = {
   notice: 'bg-infoSoft text-info',
@@ -22,6 +23,7 @@ const selectClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 
 export default function AuditLogsPage() {
+  const { t } = useTranslation();
   const [entity, setEntity] = useState('all');
   const [search, setSearch] = useState('');
 
@@ -43,8 +45,8 @@ export default function AuditLogsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink">Audit Log</h1>
-        <p className="mt-1 text-sm text-muted">A trail of administrative changes across the studio.</p>
+        <h1 className="text-2xl font-bold text-ink">{t('audit.title')}</h1>
+        <p className="mt-1 text-sm text-muted">{t('audit.trailOfChanges')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -53,12 +55,12 @@ export default function AuditLogsPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search actions, users…"
+            placeholder={t('audit.searchActionsUsers')}
             className={`${inputClass} w-64 pl-9`}
           />
         </div>
         <select value={entity} onChange={(e) => setEntity(e.target.value)} className={`${selectClass} w-44`}>
-          <option value="all">All entities</option>
+          <option value="all">{t('audit.allEntities')}</option>
           {entities.map((e) => (
             <option key={e} value={e}>
               {e.replace('_', ' ')}
@@ -76,8 +78,8 @@ export default function AuditLogsPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={ScrollText}
-          title="No audit entries"
-          text="Administrative actions will be recorded here."
+          title={t('audit.noAuditEntries')}
+          text={t('audit.actionsRecorded')}
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
@@ -85,11 +87,11 @@ export default function AuditLogsPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
-                  <th className="px-4 py-3 font-semibold">When</th>
-                  <th className="px-4 py-3 font-semibold">User</th>
-                  <th className="px-4 py-3 font-semibold">Action</th>
-                  <th className="px-4 py-3 font-semibold">Entity</th>
-                  <th className="px-4 py-3 font-semibold">Target</th>
+                  <th className="px-4 py-3 font-semibold">{t('audit.when')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('audit.user')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('audit.action')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('audit.entity')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('audit.target')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -98,7 +100,7 @@ export default function AuditLogsPage() {
                     <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted">
                       {formatDateTime(l.created_at)}
                     </td>
-                    <td className="px-4 py-2.5 text-ink">{l.user_name ?? 'System'}</td>
+                    <td className="px-4 py-2.5 text-ink">{l.user_name ?? t('audit.system')}</td>
                     <td className="px-4 py-2.5 text-ink">{auditActionLabel(l.action)}</td>
                     <td className="px-4 py-2.5">
                       <span

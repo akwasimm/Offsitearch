@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Network, Pencil, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 import { EmployeeTabs } from './components/EmployeeTabs';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const smallBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
@@ -175,6 +176,7 @@ function TierRow({
 }
 
 export default function OrgChartPage() {
+  const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [promoting, setPromoting] = useState<FlatPerson | null>(null);
@@ -213,8 +215,8 @@ export default function OrgChartPage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Org Chart</h1>
-          <p className="mt-1 text-sm text-muted">Studio hierarchy by role level.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t('employees.title')}</h1>
+          <p className="mt-1 text-sm text-muted">t('employees.orgChartSubtitle')</p>
         </div>
         <EmployeeTabs role={currentUser?.role} />
       </header>
@@ -236,7 +238,7 @@ export default function OrgChartPage() {
         ) : chart.isError ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <AlertCircle className="h-6 w-6 text-danger" />
-            <p className="text-sm font-medium text-ink">Couldn't load the org chart.</p>
+            <p className="text-sm font-medium text-ink">t('employees.couldntLoadOrgChart')</p>
             <button onClick={() => chart.refetch()} className={smallBtnClass}>
               <RefreshCw className="h-3.5 w-3.5" />
               Retry
@@ -245,8 +247,8 @@ export default function OrgChartPage() {
         ) : tiers.length === 0 ? (
           <EmptyState
             icon={Network}
-            title="No employees yet."
-            text="Add employees to see the hierarchy."
+            title="t('employees.noEmployeesYet')"
+            text="t('employees.addEmployeesSeeHierarchy')"
           />
         ) : (
           <div className="flex flex-col items-center gap-0 p-8">
@@ -294,6 +296,7 @@ function PromoteModal({
 }) {
   const [role, setRole] = useState<UserRole>(person.role);
   const [designation, setDesignation] = useState(person.designation ?? '');
+  const { t } = useTranslation();
 
   const promotableRoles = ROLE_ORDER.filter((r) => r !== 'super_admin');
 
@@ -315,7 +318,7 @@ function PromoteModal({
           </span>
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-ink">{person.name}</h2>
-            <p className="text-sm text-muted">Update role &amp; designation</p>
+            <p className="text-sm text-muted">t('employees.updateRoleDesignation')</p>
           </div>
         </div>
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -348,7 +351,7 @@ function PromoteModal({
               Cancel
             </button>
             <button type="submit" disabled={pending} className={primaryBtnClass}>
-              {pending ? 'Saving…' : 'Update'}
+              {pending ? t('common.loading') : t('common.update')}
             </button>
           </div>
         </form>

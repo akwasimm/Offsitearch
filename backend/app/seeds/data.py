@@ -6,6 +6,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.models import Department, Holiday, LeaveBalance, Setting, User
 from app.utils.enums import LeaveType, UserRole
+from app.utils.shared import now_local
 
 DEPARTMENTS = [
     {"name": "Design Team", "description": "Conceptual, schematic and detail design"},
@@ -308,7 +309,7 @@ async def seed_holidays(db) -> None:
 
 async def seed_leave_balances(db, year: int | None = None) -> None:
     """Create default annual leave balances for all active users."""
-    year = year or date.today().year
+    year = year or now_local().date().year
     policy = LEAVE_SETTINGS["policy"]
     users = (await db.execute(select(User).where(User.is_active.is_(True)))).scalars().all()
     for user in users:
@@ -384,7 +385,7 @@ async def seed_projects(db) -> None:
                 select(Client).where(Client.name == DEMO_CLIENTS[index % len(DEMO_CLIENTS)]["name"])
             )
         ).scalar_one_or_none()
-        code = await next_project_code(db, date.today().year)
+        code = await next_project_code(db, now_local().date().year)
         project = Project(
             project_code=code,
             name=item["name"],

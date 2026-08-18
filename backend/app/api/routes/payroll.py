@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -12,6 +11,7 @@ from app.schemas.payroll import PayrollRunOut
 from app.services import payroll_service
 from app.utils.enums import UserRole
 from app.utils.errors import PayrollError
+from app.utils.shared import now_local
 
 router = APIRouter(prefix="/payroll", tags=["payroll"])
 
@@ -31,8 +31,8 @@ class ProcessPayrollIn(BaseModel):
 async def get_payroll(
     current_user: Annotated[User, Depends(require_roles(*SuperAdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
-    month: int = Query(default_factory=lambda: date.today().month, ge=1, le=12),
-    year: int = Query(default_factory=lambda: date.today().year, ge=2020, le=2100),
+    month: int = Query(default_factory=lambda: now_local().date().month, ge=1, le=12),
+    year: int = Query(default_factory=lambda: now_local().date().year, ge=2020, le=2100),
 ) -> dict:
     return await payroll_service.get_run(db, month, year)
 

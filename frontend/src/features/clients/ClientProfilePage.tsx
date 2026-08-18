@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Clock, Landmark, Mail, MapPin, MessageSquarePlus, Pencil, Phone, Trash2, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -20,6 +20,7 @@ import type { ClientCreateInput, CommunicationInput, CommunicationType, ClientTy
 import { useAuthStore } from '../../store/authStore';
 import { ProjectStatusBadge } from '../projects/components/ProjectStatusBadge';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
+import { useTranslation } from 'react-i18next';
 
 const secondaryBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
@@ -30,6 +31,7 @@ const modalFieldClass =
 const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function ClientProfilePage() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const clientId = Number(id);
   const navigate = useNavigate();
@@ -85,7 +87,7 @@ export default function ClientProfilePage() {
 
   const data = profile.data;
   if (!data) {
-    return <EmptyState icon={Building2} title="Client not found" />;
+    return <EmptyState icon={Building2} title={t('clients.clientNotFound')} />;
   }
 
   const { client, projects, communications, financial_summary: fin } = data;
@@ -140,11 +142,11 @@ export default function ClientProfilePage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Total projects</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">{t('clients.totalProjects')}</p>
           <p className="mt-1 text-2xl font-bold text-ink">{fin.total_projects}</p>
         </div>
         <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Total budget</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">{t('clients.totalBudget')}</p>
           <p className="mt-1 text-2xl font-bold text-ink">{formatINR(fin.total_budget)}</p>
         </div>
         <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
@@ -283,7 +285,7 @@ export default function ClientProfilePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
           <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold tracking-tight text-ink">Deactivate client</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-ink">{t('clients.deactivateClient')}</h2>
               <button onClick={() => setShowDeactivate(false)} aria-label="Close" className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
                 <X className="h-4 w-4" />
               </button>

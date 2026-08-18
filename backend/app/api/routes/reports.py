@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -9,6 +8,7 @@ from app.db.session import get_db
 from app.models import User
 from app.services import reports_service
 from app.utils.enums import UserRole
+from app.utils.shared import now_local
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -92,8 +92,8 @@ async def finance_report(
 async def hr_report(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
-    month: int = Query(default_factory=lambda: date.today().month, ge=1, le=12),
-    year: int = Query(default_factory=lambda: date.today().year, ge=2000, le=2100),
+    month: int = Query(default_factory=lambda: now_local().date().month, ge=1, le=12),
+    year: int = Query(default_factory=lambda: now_local().date().year, ge=2000, le=2100),
     format: str = Query(default="json", pattern=_FORMAT_PATTERN),
 ):
     report = await reports_service.hr_report(db, month, year)

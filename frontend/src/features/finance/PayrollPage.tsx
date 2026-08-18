@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Download, Loader2, Play, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { downloadPayslip, getPayroll, processPayroll } from '../../api/finance';
@@ -7,6 +7,7 @@ import { useToast } from '../../components/Toast';
 import { formatINR, payrollStatusMeta } from '../../lib/constants';
 import { useAuthStore } from '../../store/authStore';
 import { FinanceTabs } from './components/FinanceTabs';
+import { useTranslation } from 'react-i18next';
 
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
@@ -18,6 +19,7 @@ const secondaryBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
 
 export default function PayrollPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -37,7 +39,7 @@ export default function PayrollPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', key.year, key.month] });
       queryClient.invalidateQueries({ queryKey: ['finance-overview'] });
-      toast('Payroll processed', 'success');
+      toast(t('finance.payrollProcessed'), 'success');
       setConfirmProcess(false);
     },
     onError: (err) => {
@@ -72,9 +74,9 @@ export default function PayrollPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Payroll</h1>
+          <h1 className="text-2xl font-bold text-ink">{t('finance.payroll')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Review monthly salary computation and generate payslips.
+            t('finance.payrollSubtitle')
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -109,15 +111,15 @@ export default function PayrollPage() {
       ) : (
         <>
           <div className="grid grid-cols-3 gap-4">
-            <SummaryCard label="Status" value={meta.label} badge={meta.badge} />
-            <SummaryCard label="Net payout" value={formatINR(totalPay)} />
-            <SummaryCard label="Total working days" value={String(totalDays)} />
+            <SummaryCard label={t('finance.statusLabel')} value={meta.label} badge={meta.badge} />
+            <SummaryCard label={t('finance.netPayout')} value={formatINR(totalPay)} />
+            <SummaryCard label={t('finance.totalWorkingDays')} value={String(totalDays)} />
           </div>
 
           <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
               <p className="text-sm font-semibold text-ink">
-                {run?.is_preview ? 'Preview' : 'Processed run'}
+                {run?.is_preview ? t('finance.preview') : t('finance.processedRun')}
               </p>
               {run && !run.is_preview && run.processed_at && (
                 <p className="text-xs text-muted">
@@ -128,13 +130,13 @@ export default function PayrollPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
-                  <th className="px-4 py-3 font-semibold">Employee</th>
-                  <th className="px-4 py-3 font-semibold">Designation</th>
-                  <th className="px-4 py-3 font-semibold text-center">Days</th>
-                  <th className="px-4 py-3 font-semibold text-right">Gross</th>
-                  <th className="px-4 py-3 font-semibold text-right">Deductions</th>
-                  <th className="px-4 py-3 font-semibold text-right">Net pay</th>
-                  <th className="px-4 py-3 font-semibold text-right">Payslip</th>
+                  <th className="px-4 py-3 font-semibold">{t('employees.title')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('employees.designation')}</th>
+                  <th className="px-4 py-3 font-semibold text-center">{t('finance.days')}</th>
+                  <th className="px-4 py-3 font-semibold text-right">{t('finance.gross')}</th>
+                  <th className="px-4 py-3 font-semibold text-right">{t('finance.deductions')}</th>
+                  <th className="px-4 py-3 font-semibold text-right">{t('finance.netPay')}</th>
+                  <th className="px-4 py-3 font-semibold text-right">{t('finance.payslip')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,7 +164,7 @@ export default function PayrollPage() {
             </table>
             {run && (run.entries ?? []).length === 0 && (
               <div className="px-5 py-10 text-center text-sm text-muted">
-                No salaried employees found for this month.
+                t('finance.noSalariedEmployees')
               </div>
             )}
           </div>
@@ -243,6 +245,7 @@ function SummaryCard({ label, value, badge }: { label: string; value: string; ba
 }
 
 function PayslipButton({ userId, month, year }: { userId: number; month: number; year: number }) {
+  const { t } = useTranslation();
   const download = useMutation({
     mutationFn: () => downloadPayslip(userId, month, year),
   });
@@ -250,7 +253,7 @@ function PayslipButton({ userId, month, year }: { userId: number; month: number;
     <button
       onClick={() => download.mutate()}
       disabled={download.isPending}
-      title="Download payslip"
+      title={t('finance.downloadPayslip')}
       className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm disabled:opacity-50"
     >
       {download.isPending ? (

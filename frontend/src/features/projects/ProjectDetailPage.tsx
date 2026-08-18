@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarRange,
   FolderKanban,
@@ -42,6 +42,7 @@ import Breadcrumbs from '../../components/ui/Breadcrumbs';
 import EditProjectModal from './components/EditProjectModal';
 import PhaseEditModal from './components/PhaseEditModal';
 import TimelineView from './components/TimelineView';
+import { useTranslation } from 'react-i18next';
 
 type Tab = 'overview' | 'phases' | 'team' | 'timeline';
 
@@ -58,6 +59,7 @@ const secondaryBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
 
 export default function ProjectDetailPage() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const projectId = Number(id);
   const queryClient = useQueryClient();
@@ -153,7 +155,7 @@ export default function ProjectDetailPage() {
           <Skeleton className="h-48 w-full" />
         </div>
       ) : project.isError || !data ? (
-        <EmptyState icon={FolderKanban} title="Project not found or no longer active." />
+        <EmptyState icon={FolderKanban} title={t('projects.projectNotFound')} />
       ) : (
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -182,7 +184,7 @@ export default function ProjectDetailPage() {
                   className="inline-flex h-9 items-center gap-2 rounded-md border border-danger/30 bg-surface px-3 text-sm font-medium text-danger transition hover:bg-dangerSoft disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
-                  {deleteMutation.isPending ? 'Deleting…' : 'Delete project'}
+                  {deleteMutation.isPending ? t('common.deleting') : t('projects.deleteProject')}
                 </button>
               )}
             </div>
@@ -190,7 +192,7 @@ export default function ProjectDetailPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">Progress</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">{t('projects.progress')}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{data.progress_pct}%</p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/70">
                 <div
@@ -200,12 +202,12 @@ export default function ProjectDetailPage() {
               </div>
             </div>
             <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">Studio fee</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">{t('projects.studioFee')}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{formatINR(data.studio_fee)}</p>
               <p className="mt-1 text-xs text-muted">Budget {formatINR(data.budget)}</p>
             </div>
             <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">Timeline</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">{t('projects.timeline')}</p>
               <p className="mt-1 text-sm font-medium text-ink">
                 {data.start_date ?? '—'} → {data.end_date ?? '—'}
               </p>

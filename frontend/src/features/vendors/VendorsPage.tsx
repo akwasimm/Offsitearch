@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Landmark, Loader2, Pencil, Phone, Plus, Search, Star, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getProjects } from '../../api/projects';
@@ -24,6 +24,7 @@ import type {
   VendorCreateInput,
   VendorListItem,
 } from '../../lib/types';
+import { useTranslation } from 'react-i18next';
 
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
@@ -42,6 +43,7 @@ const dangerBtnClass =
 const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function VendorsPage() {
+  const { t } = useTranslation();
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
   const [minRating, setMinRating] = useState('');
@@ -71,7 +73,7 @@ export default function VendorsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Vendors</h1>
+          <h1 className="text-2xl font-bold text-ink">{t('nav.vendors')}</h1>
           <p className="mt-1 text-sm text-muted">
             Manage contractors and suppliers working with the studio.
           </p>

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Megaphone, Pencil, Pin, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { createNotice, deleteNotice, getNotices, updateNotice } from '../../api/notices';
@@ -10,6 +10,7 @@ import { noticeImportanceMeta } from '../../lib/constants';
 import { formatDate } from '../../lib/date';
 import type { Notice, NoticeImportance, NoticeInput } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -22,6 +23,7 @@ const secondaryBtnClass =
 const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function NoticeBoardPage() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -38,7 +40,7 @@ export default function NoticeBoardPage() {
     mutationFn: (notice: Notice) => updateNotice(notice.id, { is_active: !notice.is_active }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notices'] });
-      toast('Notice updated', 'success');
+      toast(t('settings.noticePublished'), 'success');
     },
     onError: () => toast('Failed to update notice', 'error'),
   });
@@ -47,7 +49,7 @@ export default function NoticeBoardPage() {
     mutationFn: () => deleteNotice(deleting!.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notices'] });
-      toast('Notice deleted', 'success');
+      toast(t('settings.noticePublished'), 'success');
       setDeleting(null);
     },
     onError: () => toast('Failed to delete notice', 'error'),
@@ -62,12 +64,12 @@ export default function NoticeBoardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Notice Board</h1>
-          <p className="mt-1 text-sm text-muted">Announcements and updates from the studio.</p>
+          <h1 className="text-2xl font-bold text-ink">{t('nav.notices')}</h1>
+          <p className="mt-1 text-sm text-muted">t('notices.subtitle')</p>
         </div>
         {isAdmin && (
           <button onClick={() => setModal({})} className={primaryBtnClass}>
-            <Plus className="h-4 w-4" /> Post Notice
+            <Plus className="h-4 w-4" /> {t('settings.postNotice')}
           </button>
         )}
       </div>
@@ -80,8 +82,8 @@ export default function NoticeBoardPage() {
         </div>
       ) : sorted.length === 0 ? (
         <EmptyState
-          title="No notices yet"
-          text="Announcements will appear here."
+          title={t('settings.noNoticesYet')}
+          text={t('settings.postFirstNotice')}
           icon={Megaphone}
         />
       ) : (
@@ -144,7 +146,7 @@ export default function NoticeBoardPage() {
                     onClick={() => toggleActive.mutate(n)}
                     className="mt-3 text-xs font-medium text-muted underline-offset-2 hover:text-navy hover:underline"
                   >
-                    {n.is_active ? 'Deactivate' : 'Activate'}
+                    {n.is_active ? t('common.deactivate') : t('settings.activate')}
                   </button>
                 )}
               </div>
@@ -156,9 +158,9 @@ export default function NoticeBoardPage() {
       {modal && <NoticeModal notice={modal.editing} onClose={() => setModal(null)} />}
       {deleting && (
         <ConfirmDialog
-          title="Delete notice?"
+          title={t('settings.deleteNotice')}
           message={`"${deleting.title}" will be permanently removed.`}
-          confirmLabel="Delete"
+          confirmLabel={t('common.delete')}
           pending={remove.isPending}
           onConfirm={() => remove.mutate()}
           onClose={() => setDeleting(null)}
@@ -169,6 +171,7 @@ export default function NoticeBoardPage() {
 }
 
 function NoticeModal({ notice, onClose }: { notice?: Notice; onClose: () => void }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<NoticeInput>({
@@ -191,7 +194,7 @@ function NoticeModal({ notice, onClose }: { notice?: Notice; onClose: () => void
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notices'] });
-      toast(notice ? 'Notice updated' : 'Notice posted', 'success');
+      toast(notice ? t('settings.noticePublished') : t('settings.noticePublished'), 'success');
       onClose();
     },
     onError: () => toast('Failed to save notice', 'error'),
@@ -206,7 +209,7 @@ function NoticeModal({ notice, onClose }: { notice?: Notice; onClose: () => void
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">{notice ? 'Edit notice' : 'Post notice'}</h2>
+          <h2 className="text-lg font-bold text-ink">{notice ? t('settings.editNotice') : t('settings.postNotice')}</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
@@ -280,7 +283,7 @@ function NoticeModal({ notice, onClose }: { notice?: Notice; onClose: () => void
               disabled={save.isPending || !form.title}
               className={primaryBtnClass}
             >
-              {notice ? 'Save changes' : 'Post notice'}
+              {notice ? t('common.save') : t('settings.publishNotice')}
             </button>
           </div>
         </form>

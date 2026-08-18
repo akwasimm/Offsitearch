@@ -88,7 +88,7 @@ async def seed_employees(db) -> list[tuple[User, str]]:
 
 
 async def seed_attendance(db, users: list[tuple[User, str]]) -> None:
-    today = date.today()
+    today = datetime.now(IST).date()
     work_hours = {"start": "09:00", "end": "18:00", "break_minutes": 60, "min_hours": 8}
 
     patterns = [

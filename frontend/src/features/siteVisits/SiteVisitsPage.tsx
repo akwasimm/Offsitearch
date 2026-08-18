@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Download, Edit3, HardHat, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getProjects } from '../../api/projects';
@@ -26,6 +26,7 @@ import type {
   SiteVisitStatus,
 } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
 
@@ -44,6 +45,7 @@ const dangerBtnClass =
 const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function SiteVisitsPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const canCreate = !!user && CAN_CREATE.has(user.role);
   const [statusFilter, setStatusFilter] = useState<SiteVisitStatus | 'all'>('all');
@@ -66,12 +68,12 @@ export default function SiteVisitsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Site Visits</h1>
-          <p className="mt-1 text-sm text-muted">Track on-site visits across active projects.</p>
+          <h1 className="text-2xl font-bold text-ink">{t('siteVisits.title')}</h1>
+          <p className="mt-1 text-sm text-muted">t('siteVisits.trackOnSite')</p>
         </div>
         {canCreate && (
           <button onClick={() => setCreating(true)} className={primaryBtnClass}>
-            <Plus className="h-4 w-4" /> Log Site Visit
+            <Plus className="h-4 w-4" /> {t('siteVisits.logVisit')}
           </button>
         )}
       </div>
@@ -100,8 +102,8 @@ export default function SiteVisitsPage() {
         </div>
       ) : sorted.length === 0 ? (
         <EmptyState
-          title="No site visits"
-          text="Logged site visits will appear here."
+          title={t('siteVisits.noSiteVisits')}
+          text={t('siteVisits.noSiteVisitsText')}
           icon={HardHat}
         />
       ) : (
@@ -118,6 +120,7 @@ export default function SiteVisitsPage() {
 }
 
 function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: boolean }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -134,7 +137,7 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
     mutationFn: () => updateSiteVisit(visit.id, { status: 'completed' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-visits'] });
-      toast('Visit marked completed', 'success');
+      toast(t('siteVisits.visitMarkedCompleted'), 'success');
     },
     onError: () => toast('Failed to update visit', 'error'),
   });
@@ -143,7 +146,7 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
     mutationFn: () => updateSiteVisit(visit.id, { status: 'cancelled' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-visits'] });
-      toast('Visit cancelled', 'success');
+      toast(t('siteVisits.visitCancelled'), 'success');
     },
     onError: () => toast('Failed to cancel visit', 'error'),
   });
@@ -152,7 +155,7 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
     mutationFn: (file: File) => uploadSiteVisitPhoto(visit.id, file),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-visits'] });
-      toast('Photo uploaded', 'success');
+      toast(t('siteVisits.photoUploaded'), 'success');
     },
     onError: () => toast('Photo upload failed', 'error'),
   });
@@ -161,7 +164,7 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
     mutationFn: () => deleteSiteVisit(visit.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-visits'] });
-      toast('Site visit deleted', 'success');
+      toast(t('siteVisits.siteVisitDeleted'), 'success');
       setConfirmDelete(false);
     },
     onError: () => toast('Failed to delete visit', 'error'),
@@ -178,13 +181,13 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-muted">
-            {visit.project_name ? visit.project_name : visit.project_code ?? 'General site visit'}
+            {visit.project_name ? visit.project_name : visit.project_code ?? t('siteVisits.generalSiteVisit')}
           </p>
-          <h3 className="mt-0.5 text-base font-bold text-ink">{visit.purpose || 'Site visit'}</h3>
+          <h3 className="mt-0.5 text-base font-bold text-ink">{visit.purpose || t('siteVisits.siteVisit')}</h3>
           <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted">
             <span className={`rounded-full px-2 py-0.5 font-medium ${status.badge}`}>{status.label}</span>
             <span className="flex items-center gap-1">
-              <MapPin className="h-3 w-3" /> {visit.location ?? 'Location not set'}
+              <MapPin className="h-3 w-3" /> {visit.location ?? t('siteVisits.locationNotSet')}
             </span>
             {visit.weather && <span>{visit.weather}</span>}
           </div>
@@ -194,7 +197,7 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
             <button
               onClick={() => setEditing(true)}
               className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
-              title="Edit"
+              title={t('common.edit')}
             >
               <Edit3 className="h-4 w-4" />
             </button>
@@ -245,14 +248,14 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
             className={secondaryBtnClass}
             style={{ height: '32px', fontSize: '12px' }}
           >
-            <Camera className="h-3.5 w-3.5" /> Add photo
+            <Camera className="h-3.5 w-3.5" /> {t('siteVisits.addPhoto')}
           </button>
         )}
         <a
           href={siteVisitReportUrl(visit.id)}
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-ink transition hover:bg-surfaceWarm"
         >
-          <Download className="h-3.5 w-3.5" /> PDF report
+          <Download className="h-3.5 w-3.5" /> {t('siteVisits.pdfReport')}
         </a>
         {visit.status === 'scheduled' && canManage && (
           <>
@@ -276,9 +279,9 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
 
       {confirmDelete && (
         <ConfirmDialog
-          title="Delete site visit?"
+          title={t('siteVisits.deleteTitle')}
           message={`"${visit.purpose || 'This site visit'}" and its photos will be permanently removed.`}
-          confirmLabel="Delete"
+          confirmLabel={t('common.delete')}
           pending={remove.isPending}
           onConfirm={() => remove.mutate()}
           onClose={() => setConfirmDelete(false)}
@@ -299,7 +302,7 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
           </button>
           <img
             src={lightbox.url}
-            alt={lightbox.caption ?? 'Site visit photo'}
+            alt={lightbox.caption ?? t('siteVisits.photoAlt')}
             className="max-h-[80vh] max-w-[90vw] rounded-lg object-contain"
             onClick={(e) => e.stopPropagation()}
           />
@@ -325,6 +328,7 @@ function SiteVisitPhoto({
   canManage: boolean;
   onLightbox: (url: string, caption: string | null) => void;
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [url, setUrl] = useState<string | null>(null);
@@ -334,7 +338,7 @@ function SiteVisitPhoto({
     mutationFn: () => deleteSiteVisitPhoto(visitId, photo.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-visits'] });
-      toast('Photo deleted', 'success');
+      toast(t('siteVisits.photoDeleted'), 'success');
     },
     onError: () => toast('Failed to delete photo', 'error'),
   });
@@ -357,13 +361,13 @@ function SiteVisitPhoto({
     };
   }, [visitId, photo.id]);
 
-  if (failed) return <div className="h-16 w-16 rounded-lg bg-surfaceWarm" title="Photo unavailable" />;
+  if (failed) return <div className="h-16 w-16 rounded-lg bg-surfaceWarm" title={t('siteVisits.photoUnavailable')} />;
   if (!url) return <Skeleton className="h-16 w-16 rounded-lg" />;
   return (
     <div className="group relative">
       <img
         src={url}
-        alt={photo.caption ?? 'Site visit photo'}
+        alt={photo.caption ?? t('siteVisits.photoAlt')}
         className="h-16 w-16 cursor-pointer rounded-lg object-cover transition hover:opacity-80"
         onClick={() => onLightbox(url, photo.caption ?? null)}
       />
@@ -372,7 +376,7 @@ function SiteVisitPhoto({
           onClick={() => removePhoto.mutate()}
           disabled={removePhoto.isPending}
           className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] text-white opacity-0 transition group-hover:opacity-100"
-          title="Delete photo"
+          title={t('common.delete')}
         >
           ×
         </button>
@@ -388,6 +392,7 @@ function SiteVisitFormModal({
   onClose: () => void;
   visit?: SiteVisit | null;
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -418,7 +423,7 @@ function SiteVisitFormModal({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-visits'] });
-      toast(isEdit ? 'Site visit updated' : 'Site visit logged', 'success');
+      toast(isEdit ? t('siteVisits.siteVisitUpdated') : t('siteVisits.siteVisitLogged'), 'success');
       onClose();
     },
     onError: (err) => {
@@ -442,14 +447,14 @@ function SiteVisitFormModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">{isEdit ? 'Edit site visit' : 'Log site visit'}</h2>
+          <h2 className="text-lg font-bold text-ink">{isEdit ? t('siteVisits.editVisit') : t('siteVisits.logVisit')}</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
           <label className={modalLabelClass}>
-            Purpose *
+            {t('siteVisits.purpose')} *
             <input
               required
               value={form.purpose ?? ''}
@@ -458,7 +463,7 @@ function SiteVisitFormModal({
             />
           </label>
           <label className={modalLabelClass}>
-            Project *
+            {t('siteVisits.project')} *
             <select
               required
               value={form.project_id}
@@ -466,7 +471,7 @@ function SiteVisitFormModal({
               className={`${selectClass} mt-1`}
             >
               <option value={0} disabled>
-                Select project…
+                {t('siteVisits.selectProject')}
               </option>
               {projectsList.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -477,7 +482,7 @@ function SiteVisitFormModal({
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className={modalLabelClass}>
-              Visit date *
+              {t('siteVisits.visitDate')} *
               <input
                 type="date"
                 required
@@ -500,7 +505,7 @@ function SiteVisitFormModal({
             <input
               value={form.weather ?? ''}
               onChange={(e) => set('weather', e.target.value)}
-              placeholder="e.g. Sunny, 32°C"
+              placeholder="t('siteVisits.weatherPlaceholder')"
               className={`${inputClass} mt-1`}
             />
           </label>
@@ -539,7 +544,7 @@ function SiteVisitFormModal({
               rows={2}
               value={form.attendance_notes ?? ''}
               onChange={(e) => set('attendance_notes', e.target.value)}
-              placeholder="Who attended, headcount, etc."
+              placeholder="t('siteVisits.attendanceNotesPlaceholder')"
               className={`${inputClass} mt-1`}
             />
           </label>
@@ -552,7 +557,7 @@ function SiteVisitFormModal({
               disabled={save.isPending || !form.purpose || !form.visit_date || form.project_id === 0}
               className={primaryBtnClass}
             >
-              {isEdit ? 'Save changes' : 'Log visit'}
+              {isEdit ? t('common.save') : t('siteVisits.logVisit')}
             </button>
           </div>
         </form>

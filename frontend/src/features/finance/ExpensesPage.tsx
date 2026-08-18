@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Download, Loader2, Plus, Receipt, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getProjects } from '../../api/projects';
@@ -21,6 +21,7 @@ import {
 import type { Expense, ExpenseCategory, ProjectListItem } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 import { FinanceTabs } from './components/FinanceTabs';
+import { useTranslation } from 'react-i18next';
 
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
@@ -44,6 +45,7 @@ const STATUS_TABS: { key: string; label: string }[] = [
 ];
 
 export default function ExpensesPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const [status, setStatus] = useState('');
   const [creating, setCreating] = useState(false);
@@ -67,9 +69,9 @@ export default function ExpensesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Expenses</h1>
+          <h1 className="text-2xl font-bold text-ink">{t('finance.expenses')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Record project costs and route them through approval.
+            t('finance.recordProjectCosts') and route them through approval.
           </p>
         </div>
         <button onClick={() => setCreating(true)} className={primaryBtnClass}>
@@ -111,8 +113,8 @@ export default function ExpensesPage() {
         </div>
       ) : (expenses.data ?? []).length === 0 ? (
         <EmptyState
-          title="No expenses found"
-          text="Add your first expense record."
+          title="t('finance.noExpensesFound')"
+          text="t('finance.addFirstExpense')"
           icon={Receipt}
         />
       ) : (

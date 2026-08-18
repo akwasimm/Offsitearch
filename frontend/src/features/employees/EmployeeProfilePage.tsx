@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   Banknote,
@@ -50,6 +50,7 @@ import {
 import { formatDate, formatDateRange, formatDayCount, formatDuration } from '../../lib/date';
 import type { EmployeeProfile, LeaveRecord } from '../../lib/types';
 import { EmployeeTabs } from './components/EmployeeTabs';
+import { useTranslation } from 'react-i18next';
 
 type Section = 'overview' | 'salary' | 'documents';
 
@@ -78,6 +79,7 @@ function initials(name: string): string {
 }
 
 export default function EmployeeProfilePage() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const userId = Number(id);
   const currentUser = useAuthStore((s) => s.user);
@@ -161,7 +163,7 @@ export default function EmployeeProfilePage() {
     return (
       <div className="flex flex-col items-center gap-3 py-20 text-center">
         <AlertCircle className="h-8 w-8 text-danger" />
-        <p className="text-sm font-medium text-ink">Couldn't load this employee.</p>
+        <p className="text-sm font-medium text-ink">t('employees.couldntLoadEmployee')</p>
         <button onClick={() => profile.refetch()} className={smallBtnClass}>
           <RefreshCw className="h-3.5 w-3.5" />
           Retry
@@ -171,9 +173,9 @@ export default function EmployeeProfilePage() {
   }
 
   const sectionTabs: { key: Section; label: string; icon: typeof FileText }[] = [
-    { key: 'overview', label: 'Overview', icon: UserRound },
-    { key: 'salary', label: 'Salary', icon: Banknote },
-    { key: 'documents', label: 'Documents', icon: FileText },
+    { key: 'overview', label: t('employees.overview'), icon: UserRound },
+    { key: 'salary', label: t('employees.salary'), icon: Banknote },
+    { key: 'documents', label: t('employees.documents'), icon: FileText },
   ];
 
   return (
@@ -316,6 +318,7 @@ function Overview({
   leavesPending: boolean;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     phone: profile.phone ?? '',
@@ -357,8 +360,8 @@ function Overview({
       <div className="space-y-6 lg:col-span-2">
         <section className="rounded-lg border border-border bg-surface shadow-card">
           <div className="border-b border-border px-5 py-4">
-            <h2 className="text-sm font-semibold text-ink">Professional</h2>
-            <p className="mt-0.5 text-xs text-muted">Role and position at the studio.</p>
+            <h2 className="text-sm font-semibold text-ink">{t('employees.professional')}</h2>
+            <p className="mt-0.5 text-xs text-muted">t('employees.roleAndPosition')</p>
           </div>
           {editing && isAdmin ? (
             <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
@@ -401,7 +404,7 @@ function Overview({
 
         <section className="rounded-lg border border-border bg-surface shadow-card">
           <div className="border-b border-border px-5 py-4">
-            <h2 className="text-sm font-semibold text-ink">Personal & Contact</h2>
+            <h2 className="text-sm font-semibold text-ink">{t('employees.personalAndContact')}</h2>
             <p className="mt-0.5 text-xs text-muted">Contact details and emergency information.</p>
           </div>
           {editing ? (
@@ -491,7 +494,7 @@ function Overview({
         <section className="rounded-lg border border-border bg-surface shadow-card">
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <CalendarClock className="h-4 w-4 text-orange" />
-            <h2 className="text-sm font-semibold text-ink">This month</h2>
+            <h2 className="text-sm font-semibold text-ink">{t('employees.thisMonth')}</h2>
           </div>
           {attendancePending ? (
             <div className="space-y-3 p-5">
@@ -542,7 +545,7 @@ function Overview({
         <section className="rounded-lg border border-border bg-surface shadow-card">
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <Plane className="h-4 w-4 text-orange" />
-            <h2 className="text-sm font-semibold text-ink">Leave history</h2>
+            <h2 className="text-sm font-semibold text-ink">{t('leaves.leaveHistory')}</h2>
           </div>
           {leavesPending ? (
             <div className="space-y-3 p-5">
@@ -586,7 +589,7 @@ function Overview({
         </section>
 
         <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
-          <h2 className="text-sm font-semibold text-ink">Status</h2>
+          <h2 className="text-sm font-semibold text-ink">{t('employees.status')}</h2>
           <p className="mt-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -615,6 +618,7 @@ function SalarySection({
   userId: number;
   salary: { ctc_annual: string; basic: string; hra: string; special_allowance: string; pf_deduction: string; bank_name: string | null; account_number: string | null; ifsc_code: string | null } | undefined;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     ctc_annual: salary?.ctc_annual ?? '',
@@ -656,7 +660,7 @@ function SalarySection({
       <section className="rounded-lg border border-border bg-surface shadow-card lg:col-span-2">
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <Banknote className="h-4 w-4 text-orange" />
-          <h2 className="text-sm font-semibold text-ink">Salary Components</h2>
+          <h2 className="text-sm font-semibold text-ink">{t('employees.salaryComponents')}</h2>
         </div>
         <form
           className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2"
@@ -752,7 +756,7 @@ function SalarySection({
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
-        <h2 className="text-sm font-semibold text-ink">Current package</h2>
+        <h2 className="text-sm font-semibold text-ink">{t('employees.currentPackage')}</h2>
         <p className="mt-3 text-3xl font-semibold tracking-tight text-ink">
           {salary ? fmt(salary.ctc_annual) : '—'}
         </p>
@@ -806,6 +810,7 @@ function DocumentsSection({
   error: boolean;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [docType, setDocType] = useState(DOC_TYPES[0]);
@@ -885,8 +890,8 @@ function DocumentsSection({
 
       <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
         <div className="border-b border-border px-5 py-4">
-          <h2 className="text-sm font-semibold text-ink">Documents</h2>
-          <p className="mt-0.5 text-xs text-muted">Employment and personal records.</p>
+          <h2 className="text-sm font-semibold text-ink">{t('employees.documents')}</h2>
+          <p className="mt-0.5 text-xs text-muted">{t('employees.employmentAndPersonalRecords')}</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-left text-sm">

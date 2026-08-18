@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   CheckCircle2,
@@ -19,6 +19,7 @@ import { formatDuration, formatMinutesDuration, formatTime, monthLabel, toISODat
 import type { AttendanceRecord, AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { MonthCalendar } from './components/MonthCalendar';
+import { useTranslation } from 'react-i18next';
 
 const SUMMARY_ORDER: AttendanceStatus[] = ['present', 'late', 'half_day', 'work_from_home', 'absent', 'on_leave'];
 
@@ -53,6 +54,7 @@ function ClockDisplay({ time }: { time: Date }) {
 }
 
 export default function MyAttendancePage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [viewMonth, setViewMonth] = useState(() => new Date());
   const todayISO = toISODate(new Date());
@@ -128,7 +130,7 @@ export default function MyAttendancePage() {
   const isLate = todayRecord?.status === 'late';
 
   const pill = !checkedIn
-    ? { label: 'Not checked in', bg: 'bg-white/10', text: 'text-white/60', dot: 'bg-white/40' }
+    ? { label: t('dashboard.notCheckedIn'), bg: 'bg-white/10', text: 'text-white/60', dot: 'bg-white/40' }
     : isLate
       ? {
           label: `Late · ${todayRecord?.late_minutes ?? 0}m`,
@@ -138,13 +140,13 @@ export default function MyAttendancePage() {
         }
       : checkedOut
         ? {
-            label: 'Day complete',
+            label: t('dashboard.dayComplete'),
             bg: 'bg-success/15',
             text: 'text-success',
             dot: 'bg-success',
           }
         : {
-            label: 'Checked in',
+            label: t('attendance.checkedInStatus'),
             bg: 'bg-success/15',
             text: 'text-success',
             dot: 'bg-success',
@@ -192,8 +194,8 @@ export default function MyAttendancePage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Attendance</h1>
-          <p className="mt-1 text-sm text-muted">Track your daily attendance and monthly record.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t('attendance.title')}</h1>
+          <p className="mt-1 text-sm text-muted">t('attendance.trackDaily')</p>
         </div>
       </header>
 
@@ -232,7 +234,7 @@ export default function MyAttendancePage() {
                   </div>
                   <div className="flex items-start gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white/70">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />
-                    <span>You haven't checked in yet.</span>
+                    <span>{t('attendance.youHaventCheckedIn')}</span>
                   </div>
                 </>
               ) : (
@@ -275,7 +277,7 @@ export default function MyAttendancePage() {
                   <div className="space-y-2.5 rounded-lg border border-white/10 bg-white/5 p-3">
                     <label className="block">
                       <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-white/50">
-                        <MapPin className="h-3 w-3" /> Location
+                        <MapPin className="h-3 w-3" /> {t('attendance.location')}
                       </span>
                       <input
                         value={checkInLocation}
@@ -286,7 +288,7 @@ export default function MyAttendancePage() {
                     </label>
                     <label className="block">
                       <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-white/50">
-                        <StickyNote className="h-3 w-3" /> Note
+                        <StickyNote className="h-3 w-3" /> {t('attendance.note')}
                       </span>
                       <input
                         value={checkInNote}
@@ -319,7 +321,7 @@ export default function MyAttendancePage() {
                 ) : !checkedOut ? (
                   confirmCheckout ? (
                     <div className="space-y-2 rounded-lg border border-white/10 bg-white/5 p-3">
-                      <p className="text-xs font-medium text-white/60">Are you sure you want to check out now?</p>
+                      <p className="text-xs font-medium text-white/60">{t('attendance.confirmCheckoutQuestion')}</p>
                       <div className="flex gap-2">
                         <button
                           onClick={() => setConfirmCheckout(false)}
@@ -536,7 +538,7 @@ export default function MyAttendancePage() {
                     <div className="mb-3 rounded-lg border border-dashed border-border px-4 py-4 text-center">
                       <p className="text-sm font-medium text-ink">No attendance records yet.</p>
                       <p className="mt-0.5 text-xs text-muted">
-                        Your attendance history will appear here after your first check-in.
+                        t('attendance.attendanceHistoryWillAppear')
                       </p>
                     </div>
                   )}

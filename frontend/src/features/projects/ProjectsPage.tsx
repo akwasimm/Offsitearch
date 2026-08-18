@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   Building2,
@@ -30,6 +30,7 @@ import type { ProjectCreateInput, ProjectListItem, ProjectType } from '../../lib
 import { useAuthStore } from '../../store/authStore';
 import { ProjectStatusBadge } from './components/ProjectStatusBadge';
 import { ProjectTabs } from './components/ProjectTabs';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -117,6 +118,7 @@ function ProjectCard({ project }: { project: ProjectListItem }) {
 }
 
 export default function ProjectsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
@@ -177,7 +179,7 @@ export default function ProjectsPage() {
       <header className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Projects</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">{t('projects.title')}</h1>
             <p className="mt-1 text-sm text-muted">
               Phases, teams, boards and timelines across the studio.
             </p>
@@ -289,7 +291,7 @@ export default function ProjectsPage() {
       ) : projects.isError ? (
         <EmptyState
           icon={AlertCircle}
-          title="Projects couldn't be loaded."
+          title="t('projects.couldntBeLoaded')"
           action={
             <button onClick={() => projects.refetch()} className={`${secondaryBtnClass} mt-2`}>
               <RefreshCw className="h-3.5 w-3.5" />
@@ -301,8 +303,8 @@ export default function ProjectsPage() {
         filtersActive ? (
           <EmptyState
             icon={Search}
-            title="No projects match your current filters."
-            text="Try adjusting your search or filters."
+            title="t('projects.noProjectsMatch')"
+            text="t('projects.tryAdjusting')"
             action={
               <button onClick={clearFilters} className={`${secondaryBtnClass} mt-2`}>
                 <X className="h-4 w-4" />
@@ -313,8 +315,8 @@ export default function ProjectsPage() {
         ) : (
           <EmptyState
             icon={FolderKanban}
-            title="No projects yet."
-            text="Start one — phases are generated from the type template automatically."
+            title="t('projects.noProjectsYet')"
+            text="t('projects.startOne') — phases are generated from the type template automatically."
             action={
               canCreate ? (
                 <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-2`}>

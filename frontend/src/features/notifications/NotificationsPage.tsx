@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -15,6 +15,7 @@ import { getNotifications, markAllNotificationsRead, markNotificationRead } from
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import type { Notification } from '../../lib/types';
+import { useTranslation } from 'react-i18next';
 
 function typeMeta(type: string): { icon: typeof Bell; tint: string } {
   switch (type) {
@@ -43,6 +44,7 @@ function relativeTime(iso: string): string {
 type Filter = 'all' | 'unread';
 
 export default function NotificationsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>('all');
@@ -77,9 +79,9 @@ export default function NotificationsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Notifications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{t('notifications.title')}</h1>
           <p className="mt-1 text-sm text-graphite">
-            {unread > 0 ? `${unread} unread` : 'You’re all caught up'}
+            {unread > 0 ? t('notifications.unreadCount', { count: unread }) : 'You’re all caught up'}
           </p>
         </div>
         {unread > 0 && (
@@ -93,7 +95,7 @@ export default function NotificationsPage() {
             ) : (
               <CheckCheck className="h-4 w-4" />
             )}
-            Mark all read
+            t('notifications.markAllRead')
           </button>
         )}
       </div>
@@ -122,15 +124,15 @@ export default function NotificationsPage() {
         <div className="rounded-lg border border-border bg-surface p-4">
           <EmptyState
             icon={Bell}
-            title="No notifications"
-            text="Leave approvals, task assignments and meeting invites will show up here."
+            title={t('notifications.noNotifications')}
+            text={t('notifications.notificationsWillAppear')}
           />
         </div>
       ) : visible.length === 0 ? (
         <div className="rounded-lg border border-border bg-surface p-4">
           <EmptyState
             icon={MailOpen}
-            title="No unread notifications"
+            title={t('notifications.noUnreadNotifications')}
             text="Everything has been read. You’re all caught up."
           />
         </div>

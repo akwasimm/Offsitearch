@@ -7,6 +7,7 @@ import bcrypt
 import jwt
 
 from app.core.config import settings
+from app.utils.shared import now_local
 
 
 def hash_password(password: str) -> str:
@@ -25,7 +26,7 @@ def generate_numeric_password(length: int = 6) -> str:
 def generate_email(name: str, joining_date: date | None = None) -> str:
     first_name = name.strip().split()[0].lower()
     first_name = "".join(c for c in first_name if c.isalnum())
-    ref = joining_date or date.today()
+    ref = joining_date or now_local().date()
     ddmm = f"{ref.day:02d}{ref.month:02d}"
     return f"{first_name}{ddmm}@studioerp.dev"
 

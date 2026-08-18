@@ -9,13 +9,13 @@ from app.schemas.finance import ExpenseCreate, InvoiceCreate, InvoiceUpdate
 from app.utils.enums import ExpenseStatus, InvoiceStatus, PaymentMethod
 from app.utils.errors import FinanceError
 from app.utils.pdf import invoice_pdf, _get_studio_info
-from app.utils.shared import q as _q, utc_now
+from app.utils.shared import now_local, q as _q, utc_now
 
 _PENNY = Decimal("0.01")
 
 
 def _today() -> date:
-    return date.today()
+    return now_local().date()
 
 
 def _status_for(invoice: Invoice, today: date) -> InvoiceStatus:

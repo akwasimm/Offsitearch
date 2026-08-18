@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import { Banknote, FileText, IndianRupee, Receipt, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getFinanceOverview } from '../../api/finance';
@@ -7,6 +7,7 @@ import { formatINR } from '../../lib/constants';
 import type { FinanceOverview } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
 import { FinanceTabs } from './components/FinanceTabs';
+import { useTranslation } from 'react-i18next';
 
 type PeriodKey = 'month' | 'quarter' | 'year' | 'all';
 
@@ -49,6 +50,7 @@ function KpiCard({
 }
 
 export default function FinanceDashboardPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const [period, setPeriod] = useState<PeriodKey>('month');
 
@@ -95,9 +97,9 @@ export default function FinanceDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Finance Dashboard</h1>
+          <h1 className="text-2xl font-bold text-ink">{t('finance.dashboard')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Revenue, collections and expenses for {PERIOD_LABELS[period]}.
+            {t('finance.revenueFor', { period: t('finance.' + PERIOD_LABELS[period]) })}.
           </p>
         </div>
         <div className="flex gap-1.5 rounded-lg border border-border bg-surface p-1">
@@ -127,8 +129,8 @@ export default function FinanceDashboardPage() {
         <div className="rounded-xl border border-border bg-surface p-5 shadow-card lg:col-span-2">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-ink">Collections vs Expenses</h2>
-              <p className="text-xs text-muted">Across periods</p>
+              <h2 className="text-base font-bold text-ink">{t('finance.collectionsVsExpenses')}</h2>
+              <p className="text-xs text-muted">{t('finance.acrossPeriods')}</p>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <span className="inline-flex items-center gap-1.5 text-muted">
@@ -163,7 +165,7 @@ export default function FinanceDashboardPage() {
         <div className="space-y-4">
           <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-ink">Profit</h2>
+              <h2 className="text-base font-bold text-ink">{t('finance.profit')}</h2>
               <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${Number(current?.profit) >= 0 ? 'bg-successSoft text-success' : 'bg-dangerSoft text-danger'}`}>
                 <IndianRupee className="h-4 w-4" />
               </div>
@@ -175,7 +177,7 @@ export default function FinanceDashboardPage() {
           </div>
 
           <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
-            <h2 className="text-base font-bold text-ink">Invoice health</h2>
+            <h2 className="text-base font-bold text-ink">{t('finance.invoiceHealth')}</h2>
             <div className="mt-4 space-y-3">
               <Row label="Invoices" value={current?.invoice_count ?? 0} tone="text-info" />
               <Row label="Paid in full" value={current?.paid_count ?? 0} tone="text-success" />

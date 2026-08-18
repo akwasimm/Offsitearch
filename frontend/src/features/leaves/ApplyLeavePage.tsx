@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CalendarPlus, CheckCircle2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { leaveTypeLabel, LEAVE_TYPE_OPTIONS } from '../../lib/constants';
 import { toISODate } from '../../lib/date';
 import type { LeaveType } from '../../lib/types';
 import { LeaveTabs } from './components/LeaveTabs';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -31,6 +32,7 @@ interface ApplyPrefill {
 }
 
 export default function ApplyLeavePage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -61,7 +63,7 @@ export default function ApplyLeavePage() {
       navigate('/leaves/my', { state: { leaveNotice: 'Leave request submitted.' } });
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
-      setError(err.response?.data?.detail ?? 'Failed to apply for leave. Please try again.');
+      setError(err.response?.data?.detail ?? t('leaves.failedToApply'));
     },
   });
 
@@ -69,7 +71,7 @@ export default function ApplyLeavePage() {
     e.preventDefault();
     setError(null);
     if (toDate < fromDate) {
-      setError('To date must be on or after the from date.');
+      setError(t('leaves.toMustBeAfterFrom'));
       return;
     }
     mutation.mutate({
@@ -86,17 +88,17 @@ export default function ApplyLeavePage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Leave</h1>
-          <p className="mt-1 text-sm text-muted">Request time off and track where it lands.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t('leaves.title')}</h1>
+          <p className="mt-1 text-sm text-muted">t('leaves.applySubtitle')</p>
         </div>
         <LeaveTabs role={user?.role} />
       </header>
 
       <section className="max-w-2xl rounded-xl border border-border bg-surface p-6 shadow-card">
         <div className="mb-5 border-b border-border pb-4">
-          <h2 className="text-base font-semibold tracking-tight text-ink">Apply for Leave</h2>
+          <h2 className="text-base font-semibold tracking-tight text-ink">{t('leaves.applyLeaveTitle')}</h2>
           <p className="mt-0.5 text-xs text-muted">
-            Working days are auto-calculated; weekends and holidays are excluded.
+            t('leaves.workingDaysAuto')
           </p>
         </div>
 
@@ -104,7 +106,7 @@ export default function ApplyLeavePage() {
           <div className="mb-5 flex items-start gap-2 rounded-md border border-navy/15 bg-paper px-4 py-3 text-sm">
             <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-navy" />
             <span className="text-ink">
-              Re-applying after a rejection — your previous details are pre-filled. Adjust and resubmit.
+              t('leaves.reapplying') — your previous details are pre-filled. Adjust and resubmit.
             </span>
           </div>
         )}
@@ -114,10 +116,10 @@ export default function ApplyLeavePage() {
             <div className="mb-5 rounded-md border border-navy/15 bg-paper px-4 py-3 text-sm">
               <p className="text-ink">
                 {leaveTypeLabel(leaveType)} ·{' '}
-                <span className="font-semibold">{remaining} days available</span>
+                <span className="font-semibold">{t('leaves.daysAvailable', { count: remaining })}</span>
               </p>
               <p className="mt-0.5 text-xs text-muted">
-                {currentBalance.used} used of {currentBalance.allocated} allotted this year
+                {t('leaves.usedOfAllotted', { used: currentBalance.used, allocated: currentBalance.allocated })}
               </p>
             </div>
           ) : (
@@ -131,7 +133,7 @@ export default function ApplyLeavePage() {
 
         <form onSubmit={submit} className="space-y-4">
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-muted">Leave type</span>
+            <span className="mb-1 block text-xs font-medium text-muted">{t('leaves.leaveType')}</span>
             <select value={leaveType} onChange={(e) => setLeaveType(e.target.value as LeaveType)} className={inputClass}>
               {LEAVE_TYPE_OPTIONS.map((type) => (
                 <option key={type} value={type}>
@@ -143,7 +145,7 @@ export default function ApplyLeavePage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-muted">From</span>
+              <span className="mb-1 block text-xs font-medium text-muted">{t('leaves.from')}</span>
               <input
                 type="date"
                 value={fromDate}
@@ -153,7 +155,7 @@ export default function ApplyLeavePage() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-muted">To</span>
+              <span className="mb-1 block text-xs font-medium text-muted">{t('leaves.to')}</span>
               <input
                 type="date"
                 value={toDate}
@@ -165,7 +167,7 @@ export default function ApplyLeavePage() {
           </div>
 
           <fieldset>
-            <legend className="mb-1 block text-xs font-medium text-muted">Duration</legend>
+            <legend className="mb-1 block text-xs font-medium text-muted">{t('leaves.duration')}</legend>
             <div className="flex flex-wrap gap-4">
               {DURATIONS.map((d) => (
                 <label key={d.value} className="flex items-center gap-2 text-sm text-ink">
@@ -183,12 +185,12 @@ export default function ApplyLeavePage() {
           </fieldset>
 
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-muted">Reason</span>
+            <span className="mb-1 block text-xs font-medium text-muted">{t('leaves.reason')}</span>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}
-              placeholder="Why do you need this leave?"
+              placeholder={t('leaves.whyNeedLeave')}
               className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
             />
           </label>

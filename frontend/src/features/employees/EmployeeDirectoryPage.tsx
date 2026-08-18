@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, Check, ChevronDown, ChevronRight, Copy, Eye, EyeOff, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,6 +16,7 @@ import { useAuthStore } from '../../store/authStore';
 import { EmployeeTabs } from './components/EmployeeTabs';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
@@ -52,6 +53,7 @@ interface DepartmentGroup {
 }
 
 export default function EmployeeDirectoryPage() {
+  const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -138,8 +140,8 @@ export default function EmployeeDirectoryPage() {
       <header className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Employees</h1>
-            <p className="mt-1 text-sm text-muted">Directory of everyone at the studio.</p>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">{t('employees.title')}</h1>
+            <p className="mt-1 text-sm text-muted">t('employees.directoryOfEveryone')</p>
           </div>
           {isAdmin && (
             <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
@@ -160,7 +162,7 @@ export default function EmployeeDirectoryPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search name, email, employee id…"
+            placeholder={t('employees.searchPlaceholder')}
             className={`${inputClass} w-72 pl-9`}
           />
         </label>
@@ -172,7 +174,7 @@ export default function EmployeeDirectoryPage() {
           }}
           className={inputClass}
         >
-          <option value="">All departments</option>
+          <option value="">{t('attendance.allDepartments')}</option>
           {departments.data
             ?.filter((d) => d.is_active)
             .map((d) => (
@@ -189,7 +191,7 @@ export default function EmployeeDirectoryPage() {
           }}
           className={inputClass}
         >
-          <option value="">All skills</option>
+          <option value="">{t('employees.allSkills')}</option>
           {skills.data?.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -204,9 +206,9 @@ export default function EmployeeDirectoryPage() {
           }}
           className={inputClass}
         >
-          <option value="all">All statuses</option>
-          <option value="active">Active only</option>
-          <option value="inactive">Inactive only</option>
+          <option value="all">{t('employees.allStatuses')}</option>
+          <option value="active">{t('employees.activeOnly')}</option>
+          <option value="inactive">{t('employees.inactiveOnly')}</option>
         </select>
         {!employees.isPending && employees.data && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink">
@@ -231,7 +233,7 @@ export default function EmployeeDirectoryPage() {
       ) : employees.isError ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-12 text-center">
           <AlertCircle className="h-6 w-6 text-danger" />
-          <p className="text-sm font-medium text-ink">Couldn't load the employee directory.</p>
+          <p className="text-sm font-medium text-ink">t('employees.couldntLoadDirectory')</p>
           <button onClick={() => employees.refetch()} className={pageBtnClass}>
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -240,8 +242,8 @@ export default function EmployeeDirectoryPage() {
       ) : groups.length === 0 ? (
         <EmptyState
           icon={Building2}
-          title="No employees found."
-          text="Try a different search or clear the filters."
+          title={t('employees.noEmployeesFound')}
+          text={t('employees.tryDifferentSearch')}
         />
       ) : (
         <div className="space-y-4">
@@ -297,7 +299,7 @@ export default function EmployeeDirectoryPage() {
                               className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? 'bg-success' : 'bg-muted'}`}
                             />
                             <span className="text-xs text-muted">
-                              {emp.is_active ? 'Active' : 'Inactive'}
+                              {emp.is_active ? t('common.active') : t('common.inactive')}
                             </span>
                           </span>
                         </div>
@@ -391,6 +393,7 @@ function CreateEmployeeModal({
   pending: boolean;
   error: { response?: { data?: { detail?: string } } } | null;
 }) {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [employeeId, setEmployeeId] = useState('');
@@ -416,15 +419,15 @@ function CreateEmployeeModal({
 
   return (
     <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
-      <h2 className="text-lg font-semibold tracking-tight text-ink">Add Employee</h2>
-      <p className="mt-0.5 text-sm text-muted">Login email and password will be auto-generated.</p>
+      <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.addEmployee')}</h2>
+      <p className="mt-0.5 text-sm text-muted">{t('employees.loginEmailAutoGenerated')}</p>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <label className="block">
-          <span className={labelClass}>Full name *</span>
+          <span className={labelClass}>{t('employees.fullNameRequired')}</span>
           <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className={fieldClass} />
         </label>
         <label className="block">
-          <span className={labelClass}>Contact email (optional)</span>
+          <span className={labelClass}>{t('employees.contactEmailOptional')}</span>
           <input
             type="email"
             value={contactEmail}
@@ -435,7 +438,7 @@ function CreateEmployeeModal({
         </label>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className={labelClass}>Employee ID</span>
+            <span className={labelClass}>{t('employees.employeeId')}</span>
             <input
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
@@ -444,7 +447,7 @@ function CreateEmployeeModal({
             />
           </label>
           <label className="block">
-            <span className={labelClass}>Designation</span>
+            <span className={labelClass}>{t('employees.designation')}</span>
             <input
               value={designation}
               onChange={(e) => setDesignation(e.target.value)}
@@ -455,13 +458,13 @@ function CreateEmployeeModal({
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className={labelClass}>Department</span>
+            <span className={labelClass}>{t('employees.department')}</span>
             <select
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value === '' ? '' : Number(e.target.value))}
               className={fieldClass}
             >
-              <option value="">No department</option>
+              <option value="">{t('employees.noDepartment')}</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -470,7 +473,7 @@ function CreateEmployeeModal({
             </select>
           </label>
           <label className="block">
-            <span className={labelClass}>Role</span>
+            <span className={labelClass}>{t('common.role')}</span>
             <select value={role} onChange={(e) => setRole(e.target.value as UserRole)} className={fieldClass}>
               {ROLE_ORDER.filter((r) => r === 'admin' || r === 'project_lead' || r === 'employee' || r === 'intern').map(
                 (r) => (
@@ -508,6 +511,7 @@ function CredentialsCard({
   credentials: EmployeeCreateOut;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const [copiedField, setCopiedField] = useState<'email' | 'password' | null>(null);
 
@@ -525,13 +529,13 @@ function CredentialsCard({
             <Check className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-ink">Employee Created</h2>
-            <p className="text-sm text-muted">Share these credentials with {credentials.name}</p>
+            <h2 className="text-lg font-semibold text-ink">{t('employees.employeeCreated')}</h2>
+            <p className="text-sm text-muted">{t('employees.shareCredentialsWith', { name: credentials.name })}</p>
           </div>
         </div>
         <div className="mt-4 space-y-3 rounded-lg border border-border bg-paper/60 p-4">
           <div>
-            <p className="text-xs font-medium text-muted">Login Email</p>
+            <p className="text-xs font-medium text-muted">{t('employees.loginEmail')}</p>
             <div className="mt-1 flex items-center gap-2">
               <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">{credentials.email}</code>
               <button
@@ -543,7 +547,7 @@ function CredentialsCard({
             </div>
           </div>
           <div>
-            <p className="text-xs font-medium text-muted">Password</p>
+            <p className="text-xs font-medium text-muted">{t('common.password')}</p>
             <div className="mt-1 flex items-center gap-2">
               <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">
                 {showPassword ? credentials.generated_password : '••••••'}

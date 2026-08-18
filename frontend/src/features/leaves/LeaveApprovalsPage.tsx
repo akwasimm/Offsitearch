@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Check, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
@@ -8,8 +8,10 @@ import { formatDate, formatDateRange, formatDayCount, toISODate } from '../../li
 import { Skeleton } from '../../components/ui/Skeleton';
 import { LeaveTabs } from './components/LeaveTabs';
 import { LeaveStatusBadge } from './components/LeaveStatusBadge';
+import { useTranslation } from 'react-i18next';
 
 export default function LeaveApprovalsPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [rejectingId, setRejectingId] = useState<number | null>(null);
@@ -63,7 +65,7 @@ export default function LeaveApprovalsPage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Leave</h1>
-          <p className="mt-1 text-sm text-muted">Approve or reject pending leave requests.</p>
+          <p className="mt-1 text-sm text-muted">t('leaves.approveRejectPending')</p>
         </div>
         <LeaveTabs role={user?.role} />
       </header>
@@ -126,8 +128,8 @@ export default function LeaveApprovalsPage() {
                 <tr>
                   <td colSpan={8} className="px-4 py-12 text-center">
                     <Check className="mx-auto h-8 w-8 text-success/50" />
-                    <p className="mt-2 text-sm font-medium text-ink">No pending approvals.</p>
-                    <p className="mt-0.5 text-xs text-muted">You're all caught up.</p>
+                    <p className="mt-2 text-sm font-medium text-ink">{t('leaves.noPendingApprovals')}</p>
+                    <p className="mt-0.5 text-xs text-muted">{t('leaves.allCaughtUp')}</p>
                   </td>
                 </tr>
               ) : (
@@ -182,15 +184,15 @@ export default function LeaveApprovalsPage() {
                             className="inline-flex items-center gap-1 rounded-md bg-success px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-success/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-success/40 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             <Check className="h-3.5 w-3.5" />
-                            Approve
+                            {t('leaves.approve')}
                           </button>
                           <button
                             onClick={() => setRejectingId(leave.id)}
-                            title="Reject"
+                            title={t('leaves.reject')}
                             className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-dangerSoft hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
                           >
                             <X className="h-3.5 w-3.5" />
-                            Reject
+                            {t('leaves.reject')}
                           </button>
                         </div>
                       )}
@@ -213,8 +215,8 @@ export default function LeaveApprovalsPage() {
       {/* ── Team availability ── */}
       <section className="rounded-xl border border-border bg-surface shadow-card">
         <div className="border-b border-border px-5 py-4">
-          <h2 className="text-sm font-semibold text-ink">Team availability</h2>
-          <p className="mt-0.5 text-xs text-muted">Who is out on leave in the current quarter.</p>
+          <h2 className="text-sm font-semibold text-ink">{t('leaves.teamAvailability')}</h2>
+          <p className="mt-0.5 text-xs text-muted">t('leaves.whoIsOut')</p>
         </div>
         <div className="p-5">
           {availability.isPending ? (

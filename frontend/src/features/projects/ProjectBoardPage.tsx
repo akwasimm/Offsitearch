@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronRight, Loader2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { canAccess, phaseStatusMeta } from '../../lib/constants';
 import { useAuthStore } from '../../store/authStore';
 import type { PhaseStatus } from '../../lib/types';
 import { ProjectTabs } from './components/ProjectTabs';
+import { useTranslation } from 'react-i18next';
 
 function nextPhase(state: PhaseStatus): { status: PhaseStatus; completion_pct: number } {
   if (state === 'completed') return { status: 'in_progress', completion_pct: 0 };
@@ -16,6 +17,7 @@ function nextPhase(state: PhaseStatus): { status: PhaseStatus; completion_pct: n
 }
 
 export default function ProjectBoardPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -50,9 +52,9 @@ export default function ProjectBoardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Project Board</h1>
+          <h1 className="text-2xl font-bold text-ink">{t('projects.projectBoard')}</h1>
           <p className="mt-1 text-sm text-graphite">
-            Phase kanban — click a card to advance it through Not Started → In Progress → Completed.
+            t('projects.phaseKanban') — click a card to advance it through Not Started → In Progress → Completed.
           </p>
         </div>
         <ProjectTabs />

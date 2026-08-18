@@ -4,6 +4,8 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.utils.shared import now_local
+
 from app.models import (
     Attendance,
     Client,
@@ -162,7 +164,7 @@ async def projects_report(
 
 async def finance_report(db: AsyncSession, period: str = "month") -> dict:
     start, end = _period_bounds(period)
-    today = date.today()
+    today = now_local().date()
     inv_stmt = (
         select(Invoice, Client.name)
         .outerjoin(Client, Client.id == Invoice.client_id)

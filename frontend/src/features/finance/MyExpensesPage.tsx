@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Loader2, Plus, Receipt, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getProjects } from '../../api/projects';
@@ -16,6 +16,7 @@ import type { ExpenseCategory, ProjectListItem } from '../../lib/types';
 import { toISODate } from '../../lib/date';
 import { useAuthStore } from '../../store/authStore';
 import { FinanceTabs } from './components/FinanceTabs';
+import { useTranslation } from 'react-i18next';
 
 function errDetail(err: unknown): string | null {
   return (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? null;
@@ -39,6 +40,7 @@ const STATUS_TABS: { key: string; label: string }[] = [
 ];
 
 export default function MyExpensesPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const [status, setStatus] = useState('');
   const [creating, setCreating] = useState(false);
@@ -64,9 +66,9 @@ export default function MyExpensesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">My Expenses</h1>
+          <h1 className="text-2xl font-bold text-ink">{t('finance.myExpenses')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Submit and track your expense claims.
+            t('finance.submitAndTrack')
           </p>
         </div>
         <button onClick={() => setCreating(true)} className={primaryBtnClass}>
@@ -113,7 +115,7 @@ export default function MyExpensesPage() {
       ) : (expenses.data ?? []).length === 0 ? (
         <EmptyState
           title="No expenses found"
-          text="Submit your first expense claim."
+          text="t('finance.submitFirstExpense')"
           icon={Receipt}
         />
       ) : (

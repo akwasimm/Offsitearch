@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   Check,
@@ -20,6 +20,7 @@ import { useToast } from '../../components/Toast';
 import { MEETING_TYPE_OPTIONS, meetingStatusMeta, meetingTypeLabel } from '../../lib/constants';
 import type { Meeting, MeetingInput, MeetingType, RsvpStatus, UserBrief } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
 
@@ -36,6 +37,7 @@ const dangerBtnClass =
 const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function MeetingsPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const canCreate = !!user && CAN_CREATE.has(user.role);
   const [creating, setCreating] = useState(false);
@@ -50,8 +52,8 @@ export default function MeetingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Meetings</h1>
-          <p className="mt-1 text-sm text-muted">Schedule studio syncs, client reviews and site visits.</p>
+          <h1 className="text-2xl font-bold text-ink">{t('meetings.title')}</h1>
+          <p className="mt-1 text-sm text-muted">t('meetings.scheduleStudioSyncs'), client reviews and site visits.</p>
         </div>
         {canCreate && (
           <button onClick={() => setCreating(true)} className={primaryBtnClass}>
@@ -68,8 +70,8 @@ export default function MeetingsPage() {
         </div>
       ) : upcoming.length === 0 ? (
         <EmptyState
-          title="No upcoming meetings"
-          text="Scheduled meetings will appear here."
+          title="t('meetings.noUpcomingMeetings')"
+          text="t('meetings.scheduledAppearHere')"
           icon={CalendarDays}
         />
       ) : (

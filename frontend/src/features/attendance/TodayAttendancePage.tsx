@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Download, Pencil, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { formatDate, formatDuration, formatTime, toISODate } from '../../lib/dat
 import type { AttendanceUserRow } from '../../lib/types';
 import { StatusBadge } from './components/StatusBadge';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -48,6 +49,7 @@ function EditAttendanceModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState(record.status);
   const [checkIn, setCheckIn] = useState(toDateTimeLocal(record.check_in_time));
   const [checkOut, setCheckOut] = useState(toDateTimeLocal(record.check_out_time));
@@ -86,7 +88,7 @@ function EditAttendanceModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-ink">Edit attendance</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">{t('attendance.editAttendance')}</h2>
             <p className="mt-0.5 text-sm text-muted">
               {record.user_name} · {formatDate(record.date)}
             </p>
@@ -109,7 +111,7 @@ function EditAttendanceModal({
           }}
         >
           <label className="block">
-            <span className={labelClass}>Status</span>
+            <span className={labelClass}>{t('attendance.status')}</span>
             <select value={status} onChange={(e) => setStatus(e.target.value as AttendanceUserRow['status'])} className={fieldClass}>
               {ATTENDANCE_STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>
@@ -172,6 +174,7 @@ function EditAttendanceModal({
 }
 
 export default function TodayAttendancePage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const queryClient = useQueryClient();
@@ -217,24 +220,24 @@ export default function TodayAttendancePage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Attendance</h1>
-          <p className="mt-1 text-sm text-muted">See who checked in across the studio.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t('attendance.title')}</h1>
+          <p className="mt-1 text-sm text-muted">t('attendance.seeWhoCheckedIn')</p>
         </div>
       </header>
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">Date</span>
+          <span className="mb-1 block text-xs font-medium text-muted">{t('attendance.date')}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">Department</span>
+          <span className="mb-1 block text-xs font-medium text-muted">{t('attendance.department')}</span>
           <select
             value={departmentId}
             onChange={(e) => setDepartmentId(e.target.value === '' ? '' : Number(e.target.value))}
             className={inputClass}
           >
-            <option value="">All departments</option>
+            <option value="">{t('attendance.allDepartments')}</option>
             {departments.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -243,13 +246,13 @@ export default function TodayAttendancePage() {
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">Status</span>
+          <span className="mb-1 block text-xs font-medium text-muted">{t('attendance.status')}</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             className={inputClass}
           >
-            <option value="">All statuses</option>
+            <option value="">{t('attendance.allStatuses')}</option>
             {ATTENDANCE_STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>
                 {ATTENDANCE_STATUS_META[s].label}
@@ -290,13 +293,13 @@ export default function TodayAttendancePage() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
             <tr>
-              <th className="px-4 py-3">Employee</th>
+              <th className="px-4 py-3">{t('attendance.employee')}</th>
               <th className="px-4 py-3">Department</th>
               <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Check-in</th>
-              <th className="px-4 py-3">Check-out</th>
-              <th className="px-4 py-3 text-right">Late</th>
-              <th className="px-4 py-3 text-right">Hours</th>
+              <th className="px-4 py-3">{t('attendance.checkInTime')}</th>
+              <th className="px-4 py-3">{t('attendance.checkOutTime')}</th>
+              <th className="px-4 py-3 text-right">{t('attendance.late')}</th>
+              <th className="px-4 py-3 text-right">{t('attendance.hours')}</th>
               <th className="px-4 py-3" aria-label="Edit" />
             </tr>
           </thead>
@@ -316,7 +319,7 @@ export default function TodayAttendancePage() {
                 <td colSpan={8} className="px-4 py-12">
                   <div className="flex flex-col items-center gap-3 text-center">
                     <AlertCircle className="h-6 w-6 text-danger" />
-                    <p className="text-sm font-medium text-ink">Couldn't load attendance for this day.</p>
+                    <p className="text-sm font-medium text-ink">t('attendance.couldntLoadDay')</p>
                     <button onClick={() => rows.refetch()} className={secondaryBtnClass}>
                       <RefreshCw className="h-3.5 w-3.5" />
                       Retry
@@ -327,8 +330,8 @@ export default function TodayAttendancePage() {
             ) : rows.data?.length === 0 ? (
               <tr>
                 <td colSpan={8} className="px-4 py-12 text-center">
-                  <p className="text-sm font-medium text-ink">No attendance records for this day.</p>
-                  <p className="mt-0.5 text-xs text-muted">Try a different date or clear the filters.</p>
+                  <p className="text-sm font-medium text-ink">t('attendance.noAttendanceForDay')</p>
+                  <p className="mt-0.5 text-xs text-muted">t('attendance.tryDifferentDate')</p>
                 </td>
               </tr>
             ) : (

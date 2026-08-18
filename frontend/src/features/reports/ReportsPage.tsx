@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
   Download,
@@ -28,6 +28,7 @@ import type {
   ProjectListItem,
   ReportResponse,
 } from '../../lib/types';
+import { useTranslation } from 'react-i18next';
 
 type TabKey = 'attendance' | 'projects' | 'finance' | 'hr';
 
@@ -46,14 +47,15 @@ const secondaryBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
 
 export default function ReportsPage() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<TabKey>('attendance');
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink">Reports & Analytics</h1>
+        <h1 className="text-2xl font-bold text-ink">{t('reports.title')}</h1>
         <p className="mt-1 text-sm text-muted">
-          Attendance, project, financial and HR reports with CSV / Excel export.
+          t('reports.attendanceProjectsFinanceHr') with CSV / Excel export.
         </p>
       </div>
 
@@ -168,7 +170,7 @@ function AttendanceReport() {
     <div className="space-y-4">
       <ReportHeader
         title="Attendance Report"
-        subtitle="Daily attendance, timings and total hours by employee."
+        subtitle="t('reports.attendanceReportSubtitle')"
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-end gap-3">
@@ -254,7 +256,7 @@ function ProjectsReport() {
     <div className="space-y-4">
       <ReportHeader
         title="Projects Report"
-        subtitle="Budgets, studio fees, expenses and hours logged per project."
+        subtitle="t('projectsReportSubtitle')"
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -331,7 +333,7 @@ function FinanceReport() {
     <div className="space-y-4">
       <ReportHeader
         title="Finance Report"
-        subtitle="Invoices, received amounts and outstanding by client."
+        subtitle="t('reports.financeReportSubtitle')"
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-center gap-2">

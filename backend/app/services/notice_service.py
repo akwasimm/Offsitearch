@@ -1,11 +1,10 @@
-from datetime import date
-
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Notice, User
 from app.schemas.notices import NoticeCreate, NoticeUpdate
 from app.utils.enums import NoticeImportance
+from app.utils.shared import now_local
 
 
 def _parse_importance(value: NoticeImportance | None) -> NoticeImportance:
@@ -28,7 +27,7 @@ async def list_notices(
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one()
     rows = (await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))).all()
-    today = date.today()
+    today = now_local().date()
     result: list[dict] = []
     for notice, author_name in rows:
         if only_active_now:

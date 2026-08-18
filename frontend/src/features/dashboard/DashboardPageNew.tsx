@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -51,16 +51,17 @@ import {
 import { formatDateRange, formatDuration, formatMinutesDuration, formatTime, toISODate } from '../../lib/date';
 import type { AttendanceStatus, ProjectStatus, TaskStatus, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 const ADMIN_ROLES = new Set<UserRole>(['super_admin', 'admin']);
 const CLOSED_PROJECT_STATUSES: ProjectStatus[] = ['completed', 'cancelled', 'on_hold'];
 const OPEN_TASK_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'review', 'blocked'];
 const PRESENT_STATUSES: AttendanceStatus[] = ['present', 'late', 'work_from_home', 'half_day'];
 
-function greetingForHour(hour: number): string {
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+function greetingForHour(hour: number, t: (key: string) => string): string {
+  if (hour < 12) return t('dashboard.greetingMorning');
+  if (hour < 17) return t('dashboard.greetingAfternoon');
+  return t('dashboard.greetingEvening');
 }
 
 function useNow(intervalMs = 30_000): Date {
@@ -324,6 +325,7 @@ const ghostActionClass =
   'inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-xs font-medium text-white/80 transition hover:border-white/30 hover:bg-white/10 hover:text-white';
 
 export default function DashboardPageNew() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const now = useNow();
@@ -779,7 +781,7 @@ export default function DashboardPageNew() {
       ) : attentionLoaded ? (
         <div className="flex items-center gap-2.5 rounded-md bg-successSoft px-3 py-3 text-sm text-ink">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-          All caught up. Nothing needs your attention.
+          t('dashboard.allCaughtUp')
         </div>
       ) : (
         <div className="space-y-3">
@@ -838,7 +840,7 @@ export default function DashboardPageNew() {
       ) : (
         <div className="flex items-center gap-2.5 rounded-md bg-successSoft px-3 py-3 text-sm text-ink">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-          No one out this week.
+          t('dashboard.noOneOut')
         </div>
       )}
     </SectionCard>
@@ -894,7 +896,7 @@ export default function DashboardPageNew() {
         counts={attendanceCounts}
         pending={attendanceToday.isPending}
         error={attendanceToday.isError}
-        emptyText="No attendance marked yet today."
+        emptyText="t('dashboard.noAttendanceToday')"
       />
     </SectionCard>
   );
@@ -942,8 +944,8 @@ export default function DashboardPageNew() {
         projects={activeProjects}
         pending={projects.isPending}
         error={projects.isError}
-        emptyTitle="No active projects"
-        emptyText="New projects will appear here once started."
+        emptyTitle="t('dashboard.noActiveProjects')"
+        emptyText="t('dashboard.newProjectsWillAppear')"
       />
     </SectionCard>
   );
@@ -1107,8 +1109,8 @@ export default function DashboardPageNew() {
       ) : (
         <EmptyState
           icon={Megaphone}
-          title="No notices yet"
-          text="Studio announcements will appear here."
+          title="t('dashboard.noNoticesYet')"
+          text="t('dashboard.studioAnnouncements')"
         />
       )}
     </SectionCard>
@@ -1138,7 +1140,7 @@ export default function DashboardPageNew() {
             <div className="min-w-0">
               <div className="mb-2.5 h-px w-12 bg-orange" aria-hidden="true" />
               <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                {greetingForHour(now.getHours())}, {firstName}
+                {greetingForHour(now.getHours(), t)}, {firstName}
               </h1>
               <p className="mt-1 text-sm text-white/60">
                 {now.toLocaleDateString('en-IN', {

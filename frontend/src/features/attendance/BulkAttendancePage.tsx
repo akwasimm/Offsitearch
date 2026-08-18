@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { bulkMark, listUsers } from '../../api/attendance';
@@ -6,6 +6,7 @@ import { ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/con
 import { toISODate } from '../../lib/date';
 import type { AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -27,6 +28,7 @@ function toISOFromLocal(dtLocal: string): string | null {
 }
 
 export default function BulkAttendancePage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [departmentId, setDepartmentId] = useState<number | ''>('');
@@ -124,7 +126,7 @@ export default function BulkAttendancePage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Attendance</h1>
-          <p className="mt-1 text-sm text-muted">Mark attendance for a whole department on a single day.</p>
+          <p className="mt-1 text-sm text-muted">t('attendance.markAttendance')</p>
         </div>
       </header>
 
@@ -145,7 +147,7 @@ export default function BulkAttendancePage() {
             onChange={(e) => handleDepartmentChange(e.target.value)}
             className={selectClass}
           >
-            <option value="">All departments</option>
+            <option value="">{t('attendance.allDepartments')}</option>
             {departments.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -161,7 +163,7 @@ export default function BulkAttendancePage() {
           disabled={mutation.isPending || departmentUsers.length === 0}
           className={primaryBtnClass}
         >
-          {mutation.isPending ? 'Saving…' : `Save (${departmentUsers.length})`}
+          {mutation.isPending ? t('attendance.saving') : `${t('attendance.saveCount', { count: departmentUsers.length })}`}
         </button>
         {dirty && !confirmOpen && !mutation.isPending && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warningSoft px-2.5 py-1 text-xs font-medium text-warning">
@@ -174,8 +176,8 @@ export default function BulkAttendancePage() {
       {confirmOpen && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warningSoft px-4 py-3">
           <p className="text-sm text-warning">
-            Confirm save? This will overwrite existing attendance for{' '}
-            <span className="font-semibold">{departmentUsers.length}</span> employee(s) on{' '}
+            t('attendance.confirmSave'){' '}
+            <span className="font-semibold">{departmentUsers.length}</span> t('attendance.employeeCount'){' '}
             <span className="font-semibold">{date}</span>.
           </p>
           <div className="flex gap-2">
@@ -187,7 +189,7 @@ export default function BulkAttendancePage() {
               disabled={mutation.isPending}
               className={primaryBtnClass}
             >
-              {mutation.isPending ? 'Saving…' : 'Confirm & Save'}
+              {mutation.isPending ? t('attendance.saving') : t('attendance.confirmAndSave')}
             </button>
           </div>
         </div>
@@ -245,9 +247,9 @@ export default function BulkAttendancePage() {
                   <div className="flex flex-col items-center gap-3 text-center">
                     <AlertCircle className="h-6 w-6 text-danger" />
                     <div>
-                      <p className="text-sm font-medium text-ink">Couldn't load employees.</p>
+                      <p className="text-sm font-medium text-ink">t('attendance.couldntLoadEmployees')</p>
                       <p className="mt-0.5 text-xs text-muted">
-                        We couldn't retrieve the employee list. Please try again.
+                        t('attendance.couldntRetrieveList')
                       </p>
                     </div>
                     <button onClick={() => users.refetch()} className={secondaryBtnClass}>
@@ -260,8 +262,8 @@ export default function BulkAttendancePage() {
             ) : departmentUsers.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-12 text-center">
-                  <p className="text-sm font-medium text-ink">No employees found.</p>
-                  <p className="mt-0.5 text-xs text-muted">Select a department to load its employees.</p>
+                  <p className="text-sm font-medium text-ink">t('attendance.noEmployeesFound')</p>
+                  <p className="mt-0.5 text-xs text-muted">t('attendance.selectDepartment')</p>
                 </td>
               </tr>
             ) : departmentUsers.map((u) => {

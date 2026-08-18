@@ -1,10 +1,11 @@
-import { CalendarDays, ClipboardList, History, UserCheck } from 'lucide-react';
+﻿import { CalendarDays, ClipboardList, History, UserCheck } from 'lucide-react';
 import { lazy, Suspense, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { canAccess } from '../../lib/constants';
 import type { UserRole } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const MyAttendancePage = lazy(() => import('./MyAttendancePage'));
 const TodayAttendancePage = lazy(() => import('./TodayAttendancePage'));
@@ -19,10 +20,10 @@ interface Tab {
 }
 
 const TABS: Tab[] = [
-  { key: 'my', label: 'My Attendance', icon: UserCheck, minRole: 'intern' },
-  { key: 'today', label: 'Today', icon: History, minRole: 'project_lead' },
-  { key: 'calendar', label: 'Calendar', icon: CalendarDays, minRole: 'project_lead' },
-  { key: 'bulk', label: 'Bulk Entry', icon: ClipboardList, minRole: 'admin' },
+  { key: 'my', label: 'attendance.myAttendance', icon: UserCheck, minRole: 'intern' },
+  { key: 'today', label: 'attendance.today', icon: History, minRole: 'project_lead' },
+  { key: 'calendar', label: 'attendance.calendar', icon: CalendarDays, minRole: 'project_lead' },
+  { key: 'bulk', label: 'attendance.bulkEntry', icon: ClipboardList, minRole: 'admin' },
 ];
 
 function TabSkeleton() {
@@ -39,6 +40,7 @@ function TabSkeleton() {
 }
 
 export default function AttendancePage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -48,7 +50,7 @@ export default function AttendancePage() {
   );
 
   const activeKey = searchParams.get('tab') || 'my';
-  const activeTab = visibleTabs.find((t) => t.key === activeKey) || visibleTabs[0];
+  const activeTab = visibleTabs.find((tab) => tab.key === activeKey) || visibleTabs[0];
 
   const setTab = (key: string) => {
     setSearchParams({ tab: key }, { replace: true });
@@ -71,7 +73,7 @@ export default function AttendancePage() {
               }`}
             >
               <Icon className="h-4 w-4" />
-              {tab.label}
+              {t(tab.label)}
             </button>
           );
         })}

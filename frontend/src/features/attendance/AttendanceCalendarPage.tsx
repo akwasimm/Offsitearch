@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
   CalendarDays,
@@ -18,6 +18,7 @@ import { ATTENDANCE_STATUS_META, ATTENDANCE_STATUS_OPTIONS } from '../../lib/con
 import { buildMonthGrid, monthLabel, toISODate, WEEKDAYS } from '../../lib/date';
 import type { AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -25,6 +26,7 @@ const inputClass =
 const MAX_STATUS_ROWS = 3;
 
 export default function AttendanceCalendarPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const now = new Date();
   const [viewMonth, setViewMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
@@ -89,8 +91,8 @@ export default function AttendanceCalendarPage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Attendance</h1>
-          <p className="mt-1 text-sm text-muted">Day-wise headcount across the studio.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t('attendance.title')}</h1>
+          <p className="mt-1 text-sm text-muted">t('attendance.dayWiseHeadcount')</p>
         </div>
       </header>
 
@@ -122,13 +124,13 @@ export default function AttendanceCalendarPage() {
           </p>
         </div>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">Department</span>
+          <span className="mb-1 block text-xs font-medium text-muted">{t('attendance.department')}</span>
           <select
             value={departmentId}
             onChange={(e) => setDepartmentId(e.target.value === '' ? '' : Number(e.target.value))}
             className={inputClass}
           >
-            <option value="">All departments</option>
+            <option value="">{t('attendance.allDepartments')}</option>
             {(departments.data ?? []).map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
@@ -189,7 +191,7 @@ export default function AttendanceCalendarPage() {
         ) : report.isError ? (
           <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
             <AlertCircle className="h-6 w-6 text-danger" />
-            <p className="text-sm font-medium text-ink">Couldn't load attendance summary.</p>
+            <p className="text-sm font-medium text-ink">t('attendance.couldntLoadMonth')</p>
             <button
               onClick={() => report.refetch()}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm"

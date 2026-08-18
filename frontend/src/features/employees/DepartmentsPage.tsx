@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
@@ -12,6 +12,7 @@ import {
 import { EmployeeTabs } from './components/EmployeeTabs';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
@@ -24,6 +25,7 @@ const fieldClass =
 const labelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function DepartmentsPage() {
+  const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
@@ -98,8 +100,8 @@ export default function DepartmentsPage() {
       <header className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Departments</h1>
-            <p className="mt-1 text-sm text-muted">Studio teams and their headcount.</p>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">{t('employees.title')}</h1>
+            <p className="mt-1 text-sm text-muted">t('employees.deptSubtitle')</p>
           </div>
           {isSuperAdmin && (
             <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
@@ -129,7 +131,7 @@ export default function DepartmentsPage() {
       ) : departments.isError ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-12 text-center">
           <AlertCircle className="h-6 w-6 text-danger" />
-          <p className="text-sm font-medium text-ink">Couldn't load departments.</p>
+          <p className="text-sm font-medium text-ink">t('settings.couldntLoadDepartments')</p>
           <button onClick={() => departments.refetch()} className={secondaryBtnClass}>
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -151,7 +153,7 @@ export default function DepartmentsPage() {
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy">
-                    {dept.member_count} {dept.member_count === 1 ? 'member' : 'members'}
+                    {dept.member_count} {dept.member_count === 1 ? t('employees.member') : t('employees.members')}
                   </span>
                   {isSuperAdmin && (
                     <>
@@ -199,8 +201,8 @@ export default function DepartmentsPage() {
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
           <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
-            <h2 className="text-lg font-semibold tracking-tight text-ink">New Department</h2>
-            <p className="mt-0.5 text-sm text-muted">Add a team to the studio.</p>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.newDepartment')}</h2>
+            <p className="mt-0.5 text-sm text-muted">t('employees.addTeamToStudio')</p>
             <form
               className="mt-4 space-y-4"
               onSubmit={(e) => {
@@ -215,7 +217,7 @@ export default function DepartmentsPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Department name"
+                  placeholder={t('settings.departmentName')}
                   className={fieldClass}
                 />
               </label>
@@ -225,7 +227,7 @@ export default function DepartmentsPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
-                  placeholder="Description (optional)"
+                  placeholder={t('employees.descriptionOptional')}
                   className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
                 />
               </label>
@@ -239,7 +241,7 @@ export default function DepartmentsPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={createMutation.isPending} className={primaryBtnClass}>
-                  {createMutation.isPending ? 'Creating…' : 'Create Department'}
+                  {createMutation.isPending ? t('common.loading') : t('employees.createDepartment')}
                 </button>
               </div>
             </form>
@@ -267,7 +269,7 @@ export default function DepartmentsPage() {
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
           <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
-            <h2 className="text-lg font-semibold tracking-tight text-ink">Delete Department</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.deleteDepartment')}</h2>
             <p className="mt-1 text-sm text-muted">
               {deleting.memberCount > 0 ? (
                 <>
@@ -285,7 +287,7 @@ export default function DepartmentsPage() {
                 onClick={() => { setDeleting(null); setError(null); }}
                 className={secondaryBtnClass}
               >
-                {deleting.memberCount > 0 ? 'Close' : 'Cancel'}
+                {deleting.memberCount > 0 ? t('common.close') : t('common.cancel')}
               </button>
               {deleting.memberCount === 0 && (
                 <button
@@ -293,7 +295,7 @@ export default function DepartmentsPage() {
                   disabled={deleteMutation.isPending}
                   className={dangerBtnClass}
                 >
-                  {deleteMutation.isPending ? 'Deleting…' : 'Delete Department'}
+                  {deleteMutation.isPending ? t('common.loading') : t('employees.deleteDepartment')}
                 </button>
               )}
             </div>
@@ -328,12 +330,13 @@ function EditDepartmentModal({
   const [description, setDescription] = useState(initial.description);
   const [headId, setHeadId] = useState<number | ''>(initial.head_id ?? '');
   const [isActive, setIsActive] = useState(initial.is_active);
+  const { t } = useTranslation();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
       <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
-        <h2 className="text-lg font-semibold tracking-tight text-ink">Edit Department</h2>
-        <p className="mt-0.5 text-sm text-muted">Update the team's details or status.</p>
+        <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.editDepartment')}</h2>
+        <p className="mt-0.5 text-sm text-muted">{t('employees.updateTeamDetails')}</p>
         <form
           className="mt-4 space-y-4"
           onSubmit={(e) => {
@@ -352,7 +355,7 @@ function EditDepartmentModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Department name"
+              placeholder={t('settings.departmentName')}
               className={fieldClass}
             />
           </label>
@@ -362,7 +365,7 @@ function EditDepartmentModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              placeholder="Description (optional)"
+              placeholder={t('employees.descriptionOptional')}
               className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
             />
           </label>
@@ -373,7 +376,7 @@ function EditDepartmentModal({
               onChange={(e) => setHeadId(e.target.value === '' ? '' : Number(e.target.value))}
               className={fieldClass}
             >
-              <option value="">No head</option>
+              <option value="">{t('employees.noHead')}</option>
               {employees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
                   {emp.name}
@@ -400,7 +403,7 @@ function EditDepartmentModal({
               Cancel
             </button>
             <button type="submit" disabled={pending} className={primaryBtnClass}>
-              {pending ? 'Saving…' : 'Save changes'}
+              {pending ? t('common.loading') : t('common.save')}
             </button>
           </div>
         </form>

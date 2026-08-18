@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   CheckCircle2,
@@ -20,6 +20,7 @@ import { toISODate } from '../../lib/date';
 import type { Task } from '../../lib/types';
 import CreateTaskModal from './components/CreateTaskModal';
 import TaskDetailModal from './components/TaskDetailModal';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -27,6 +28,7 @@ const primaryBtnClass =
   'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
 
 export default function TaskBoardPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const canManage = canAccess(user?.role, 'project_lead');
@@ -66,9 +68,9 @@ export default function TaskBoardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Task Board</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t('tasks.taskBoard')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Kanban board — click a card to advance it. Create tasks, manage checklists.
+            t('tasks.kanbanBoard') — click a card to advance it. Create tasks, manage checklists.
           </p>
         </div>
         <div className="flex items-center gap-3">

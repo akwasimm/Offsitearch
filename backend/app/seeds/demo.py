@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -40,11 +40,13 @@ from app.utils.enums import (
     VendorCategory,
 )
 
+from app.utils.shared import now_local
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
-TODAY = date.today()
+TODAY = now_local().date()
 
 DEMO_USERS = [
     {
@@ -621,7 +623,7 @@ MEETING_DATA = [
         "title": "Weekly Design Review - Sharma Residence",
         "description": "Review design progress and discuss client feedback on schematic options",
         "meeting_type": MeetingType.INTERNAL,
-        "scheduled_at": datetime.now() - timedelta(days=5, hours=2),
+        "scheduled_at": now_local() - timedelta(days=5, hours=2),
         "duration_minutes": 60,
         "location": "Studio Conference Room",
         "status": MeetingStatus.COMPLETED,
@@ -632,7 +634,7 @@ MEETING_DATA = [
         "title": "Client Presentation - Kaveri Gallery Concept",
         "description": "Present concept design options to client with mood boards and 3D previews",
         "meeting_type": MeetingType.CLIENT,
-        "scheduled_at": datetime.now() - timedelta(days=3, hours=3),
+        "scheduled_at": now_local() - timedelta(days=3, hours=3),
         "duration_minutes": 90,
         "location": "Kaveri Arts Gallery, Koregaon Park",
         "status": MeetingStatus.COMPLETED,
@@ -643,7 +645,7 @@ MEETING_DATA = [
         "title": "Site Coordination - Sharma Residence",
         "description": "Discuss construction progress and resolve on-site issues with contractor",
         "meeting_type": MeetingType.SITE,
-        "scheduled_at": datetime.now() - timedelta(days=1, hours=2),
+        "scheduled_at": now_local() - timedelta(days=1, hours=2),
         "duration_minutes": 120,
         "location": "Sharma Residence Site, Kothrud",
         "status": MeetingStatus.COMPLETED,
@@ -654,7 +656,7 @@ MEETING_DATA = [
         "title": "Skyline Tower B - Project Kickoff",
         "description": "Kickoff meeting with Skyline team to discuss project scope, timeline, and deliverables",
         "meeting_type": MeetingType.CLIENT,
-        "scheduled_at": datetime.now() + timedelta(days=2, hours=1),
+        "scheduled_at": now_local() + timedelta(days=2, hours=1),
         "duration_minutes": 120,
         "location": "Skyline Developers Office, Baner",
         "status": MeetingStatus.SCHEDULED,
@@ -665,7 +667,7 @@ MEETING_DATA = [
         "title": "Monthly All-Hands Studio Meeting",
         "description": "Studio-wide meeting to discuss company updates, project pipeline, and team announcements",
         "meeting_type": MeetingType.INTERNAL,
-        "scheduled_at": datetime.now() + timedelta(days=5, hours=0),
+        "scheduled_at": now_local() + timedelta(days=5, hours=0),
         "duration_minutes": 60,
         "location": "Studio Main Hall",
         "status": MeetingStatus.SCHEDULED,
@@ -1173,7 +1175,7 @@ async def _seed_attendance(db) -> None:
         )
     ).scalars().all()
 
-    today = date.today()
+    today = now_local().date()
     start_date = today - timedelta(days=14)
 
     all_records = []

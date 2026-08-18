@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Building2, ChevronLeft, ChevronRight, Clock, Mail, Phone, Plus, RefreshCw, Search, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { clientTypeLabel, clientTypeMeta, CLIENT_TYPE_OPTIONS, DEAL_STAGE_META, DEAL_STAGE_OPTIONS } from '../../lib/constants';
 import { formatDate } from '../../lib/date';
 import type { ClientCreateInput, ClientType } from '../../lib/types';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
@@ -107,6 +108,7 @@ function ClientCard({ client }: { client: import('../../lib/types').ClientListIt
 }
 
 export default function ClientsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
@@ -147,9 +149,9 @@ export default function ClientsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Clients</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t('clients.title')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Every client and their projects, finances and conversations in one place.
+            t('clients.everyClient')
           </p>
         </div>
         <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
@@ -208,7 +210,7 @@ export default function ClientsPage() {
       ) : clients.isError ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-16 text-center">
           <AlertCircle className="h-6 w-6 text-danger" />
-          <p className="text-sm font-medium text-ink">Clients couldn't be loaded.</p>
+          <p className="text-sm font-medium text-ink">t('clients.couldntBeLoaded')</p>
           <button onClick={() => clients.refetch()} className={secondaryBtnClass}>
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -218,8 +220,8 @@ export default function ClientsPage() {
         filtersActive ? (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-16 text-center">
             <Search className="h-8 w-8 text-border" />
-            <p className="text-sm font-medium text-ink">No clients match your current filters.</p>
-            <p className="text-xs text-muted">Try adjusting your search or filters.</p>
+            <p className="text-sm font-medium text-ink">t('clients.noClientsMatch')</p>
+            <p className="text-xs text-muted">t('clients.tryAdjusting')</p>
             <button onClick={clearFilters} className={`${secondaryBtnClass} mt-3`}>
               <X className="h-4 w-4" />
               Clear filters
@@ -228,8 +230,8 @@ export default function ClientsPage() {
         ) : (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-16 text-center">
             <Building2 className="h-8 w-8 text-border" />
-            <p className="text-sm font-medium text-ink">No clients yet.</p>
-            <p className="text-xs text-muted">Add your first client to get started.</p>
+            <p className="text-sm font-medium text-ink">t('clients.noClientsYet')</p>
+            <p className="text-xs text-muted">t('clients.addFirstClient')</p>
             <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-3`}>
               <Plus className="h-4 w-4" />
               Add Client

@@ -238,16 +238,15 @@ async def list_communications(db: AsyncSession, client_id: int) -> list[dict]:
 async def add_communication(
     db: AsyncSession, client_id: int, user: User, payload: CommunicationIn
 ) -> dict:
-    from datetime import datetime, timezone
-
     await get_client(db, client_id)
+    from app.utils.shared import utc_now
     comm = ClientCommunication(
         client_id=client_id,
         user_id=user.id,
         type=payload.type,
         subject=payload.subject,
         notes=payload.notes,
-        occurred_at=payload.occurred_at or datetime.now(timezone.utc),
+        occurred_at=payload.occurred_at or utc_now(),
     )
     db.add(comm)
     await db.commit()

@@ -8,7 +8,7 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models import Attendance, Invoice, Project, Task, User
 from app.services import project_service
-from app.services.attendance_service import now_local
+from app.utils.shared import now_local
 from app.utils.enums import (
     InvoiceStatus,
     ProjectStatus,

@@ -15,6 +15,7 @@ from app.repositories.user_repository import (
     user_repository,
 )
 from app.utils.errors import AuthError
+from app.utils.shared import utc_now
 
 
 def _role_value(role: str | object) -> str:
@@ -60,9 +61,7 @@ async def rotate_refresh(db: AsyncSession, refresh_token: str) -> dict[str, str]
     stored = await refresh_token_repository.get_by_jti(db, jti)
     if stored is None or stored.revoked:
         raise AuthError("Refresh token has been revoked")
-    if stored.expires_at.replace(tzinfo=stored.expires_at.tzinfo or timezone.utc) < datetime.now(
-        timezone.utc
-    ):
+    if stored.expires_at.replace(tzinfo=stored.expires_at.tzinfo or timezone.utc) < utc_now():
         raise AuthError("Refresh token has expired")
 
     user = await user_repository.get(db, int(payload["sub"]))

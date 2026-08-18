@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import func, or_, select
@@ -9,10 +8,7 @@ from app.core.config import settings
 from app.models import Project, SiteVisit, SiteVisitPhoto, User
 from app.schemas.site_visits import SiteVisitCreate, SiteVisitUpdate
 from app.utils.errors import SiteVisitError
-
-
-def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+from app.utils.shared import utc_now
 
 
 async def _profile(db: AsyncSession, visit: SiteVisit) -> dict:
@@ -198,7 +194,7 @@ async def update_visit(db: AsyncSession, visit: SiteVisit, payload: SiteVisitUpd
     if payload.attendance_notes is not None:
         visit.attendance_notes = payload.attendance_notes
     if payload.status is not None and payload.status.value == "completed":
-        visit.completed_at = _utc_now()
+        visit.completed_at = utc_now()
     await db.commit()
     await db.refresh(visit)
     return await _profile(db, visit)

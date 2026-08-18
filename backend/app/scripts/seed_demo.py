@@ -9,6 +9,7 @@ realistic attendance records ending today.
 import asyncio
 import sys
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, "/app")
 
@@ -20,7 +21,7 @@ from app.models import Attendance, Department, User
 from app.services.attendance_service import compute_total_hours
 from app.utils.enums import AttendanceMethod, AttendanceStatus, UserRole
 
-IST = timezone(timedelta(hours=5, minutes=30))
+IST = ZoneInfo("Asia/Kolkata")
 
 DEMO_EMPLOYEES = [
     {

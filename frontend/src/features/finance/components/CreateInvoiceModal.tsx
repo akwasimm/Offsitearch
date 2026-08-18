@@ -3,6 +3,7 @@ import { Loader2, X } from 'lucide-react';
 import { useState } from 'react';
 import { getClients } from '../../../api/clients';
 import { createInvoice } from '../../../api/finance';
+import { Modal } from '../../../components/Modal';
 import { getProjects } from '../../../api/projects';
 import { useToast } from '../../../components/Toast';
 import { formatINR } from '../../../lib/constants';
@@ -86,8 +87,8 @@ export default function CreateInvoiceModal({ onClose }: { onClose: () => void })
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
+    <Modal onClose={onClose} maxWidth="max-w-2xl">
+      <div className="p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink">New Invoice</h2>
           <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
@@ -240,6 +241,6 @@ export default function CreateInvoiceModal({ onClose }: { onClose: () => void })
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

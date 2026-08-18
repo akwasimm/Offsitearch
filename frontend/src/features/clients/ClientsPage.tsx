@@ -3,6 +3,7 @@ import { AlertCircle, Building2, ChevronLeft, ChevronRight, Clock, Mail, Phone, 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createClient, getClients } from '../../api/clients';
+import { Modal } from '../../components/Modal';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { clientTypeLabel, clientTypeMeta, CLIENT_TYPE_OPTIONS, DEAL_STAGE_META, DEAL_STAGE_OPTIONS } from '../../lib/constants';
 import { formatDate } from '../../lib/date';
@@ -269,14 +270,14 @@ export default function ClientsPage() {
       )}
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+        <Modal onClose={() => setShowCreate(false)} maxWidth="max-w-md">
           <CreateClientModal
             onClose={() => setShowCreate(false)}
             onSubmit={(payload) => createMutation.mutate(payload)}
             pending={createMutation.isPending}
             error={createMutation.error as { response?: { data?: { detail?: string } } } | null}
           />
-        </div>
+        </Modal>
       )}
     </div>
   );

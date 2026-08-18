@@ -2,6 +2,7 @@
 import { CheckCircle2, Circle, Pencil, Tag, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { addChecklistItem, deleteTask, getTask, toggleChecklistItem, updateTask } from '../../../api/tasks';
+import { Modal } from '../../../components/Modal';
 import { taskPriorityMeta, taskStatusMeta } from '../../../lib/constants';
 import type { TaskStatus } from '../../../lib/types';
 import EditTaskForm from './EditTaskForm';
@@ -82,8 +83,8 @@ export default function TaskDetailModal({
         : undefined;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-overlay">
+    <Modal onClose={onClose}>
+      <div className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay">
         <div className="flex items-start justify-between gap-3 border-b border-border px-6 py-4">
           <div>
             <div className="flex items-center gap-2">
@@ -245,6 +246,6 @@ export default function TaskDetailModal({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -31,6 +31,10 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
     if (error.response?.status === 401 && original && !original._retry) {
+      const url = original.url ?? '';
+      if (url.includes('/auth/login') || url.includes('/auth/refresh')) {
+        return Promise.reject(error);
+      }
       original._retry = true;
       try {
         refreshing = refreshing ?? refreshAccessToken();

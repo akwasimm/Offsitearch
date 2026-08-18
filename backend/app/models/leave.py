@@ -49,7 +49,7 @@ class Leave(TimestampMixin, Base):
     status: Mapped[LeaveStatus] = mapped_column(
         SAEnum(LeaveStatus, native_enum=False, length=20), default=LeaveStatus.PENDING
     )
-    approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rejection_reason: Mapped[str | None] = mapped_column(Text)
 

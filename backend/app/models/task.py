@@ -17,9 +17,9 @@ class Task(TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text)
     project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
-    phase_id: Mapped[int | None] = mapped_column(ForeignKey("project_phases.id"))
+    phase_id: Mapped[int | None] = mapped_column(ForeignKey("project_phases.id"), index=True)
     assigned_to: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
-    assigned_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    assigned_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     priority: Mapped[TaskPriority] = mapped_column(
         SAEnum(TaskPriority, native_enum=False, length=10), default=TaskPriority.MEDIUM
     )
@@ -30,7 +30,7 @@ class Task(TimestampMixin, Base):
     due_date: Mapped[date | None] = mapped_column(Date)
     estimated_hours: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     actual_hours: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
-    parent_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"))
+    parent_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"), index=True)
     tags: Mapped[list[str] | None] = mapped_column(ARRAY(String(40)))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 

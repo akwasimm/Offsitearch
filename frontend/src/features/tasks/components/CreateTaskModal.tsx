@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { getProject } from '../../../api/projects';
+import { Modal } from '../../../components/Modal';
 import { TASK_PRIORITY_OPTIONS } from '../../../lib/constants';
 import type { TaskPriority } from '../../../lib/types';
 
@@ -79,8 +80,8 @@ export default function CreateTaskModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
+    <Modal onClose={onClose}>
+      <div className="p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold tracking-tight text-ink">New Task</h2>
           <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
@@ -205,6 +206,6 @@ export default function CreateTaskModal({
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

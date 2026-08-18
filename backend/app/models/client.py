@@ -25,7 +25,7 @@ class Client(TimestampMixin, Base):
     gst_number: Mapped[str | None] = mapped_column(String(20))
     pan_number: Mapped[str | None] = mapped_column(String(20))
     source: Mapped[str | None] = mapped_column(String(40))
-    referred_by: Mapped[int | None] = mapped_column(ForeignKey("clients.id"))
+    referred_by: Mapped[int | None] = mapped_column(ForeignKey("clients.id"), index=True)
     budget_range: Mapped[str | None] = mapped_column(String(40))
     interest: Mapped[str | None] = mapped_column(String(120))
     notes: Mapped[str | None] = mapped_column(Text)
@@ -37,7 +37,7 @@ class Client(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     referred_client = relationship("Client", remote_side=[id], foreign_keys=[referred_by])
-    projects = relationship("Project", back_populates="client", cascade="all, delete-orphan")
+    projects = relationship("Project", back_populates="client")
     communications = relationship(
         "ClientCommunication",
         back_populates="client",
@@ -51,7 +51,7 @@ class ClientCommunication(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"), index=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     type: Mapped[CommunicationType] = mapped_column(
         SAEnum(CommunicationType, native_enum=False, length=20)
     )

@@ -18,7 +18,7 @@ class PayrollRun(TimestampMixin, Base):
     status: Mapped[PayrollStatus] = mapped_column(
         SAEnum(PayrollStatus, native_enum=False, length=20), default=PayrollStatus.DRAFT
     )
-    processed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    processed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     entries = relationship(

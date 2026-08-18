@@ -35,7 +35,7 @@ class Project(TimestampMixin, Base):
     status: Mapped[ProjectStatus] = mapped_column(
         SAEnum(ProjectStatus, native_enum=False, length=20), default=ProjectStatus.DRAFT
     )
-    project_lead_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    project_lead_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     priority: Mapped[str] = mapped_column(String(10), default="medium")
     progress_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0)
     hours_logged: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)

@@ -78,7 +78,7 @@ class Expense(TimestampMixin, Base):
     status: Mapped[ExpenseStatus] = mapped_column(
         SAEnum(ExpenseStatus, native_enum=False, length=15), default=ExpenseStatus.PENDING
     )
-    approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     project = relationship("Project", foreign_keys=[project_id])

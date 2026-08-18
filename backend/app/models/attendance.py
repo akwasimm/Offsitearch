@@ -24,7 +24,7 @@ class Attendance(TimestampMixin, Base):
     __table_args__ = (UniqueConstraint("user_id", "date", name="uq_attendance_user_date"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     date: Mapped[date] = mapped_column(Date, index=True)
     check_in_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     check_out_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

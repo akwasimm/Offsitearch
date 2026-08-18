@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { AlertTriangle, Info, Loader2, X } from 'lucide-react';
 
 interface ConfirmDialogProps {
@@ -20,9 +21,27 @@ export function ConfirmDialog({
   onClose,
 }: ConfirmDialogProps) {
   const isDanger = tone === 'danger';
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !pending) {
+        e.stopPropagation();
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, pending]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4 backdrop-blur-sm">
+    <div
+      ref={overlayRef}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4 backdrop-blur-sm"
+      onMouseDown={(e) => {
+        if (e.target === overlayRef.current && !pending) onClose();
+      }}
+    >
       <div className="animate-confirmIn w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface shadow-overlay">
         <div
           className={`h-1 w-full ${isDanger ? 'bg-danger' : 'bg-info'}`}

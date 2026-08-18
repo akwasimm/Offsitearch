@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Loader2, X } from 'lucide-react';
+import { Modal } from '../../../components/Modal';
 import { formatINR, PAYMENT_METHOD_OPTIONS, paymentMethodLabel } from '../../../lib/constants';
 import type { PaymentMethod } from '../../../lib/types';
 
@@ -40,8 +41,8 @@ export default function RecordPaymentModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-sm rounded-xl bg-surface p-6 shadow-overlay">
+    <Modal onClose={onClose} maxWidth="max-w-sm">
+      <div className="p-6">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-ink">Record payment</h3>
           <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
@@ -104,6 +105,6 @@ export default function RecordPaymentModal({
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

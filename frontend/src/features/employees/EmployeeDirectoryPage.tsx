@@ -9,6 +9,7 @@ import {
   getEmployeeSkills,
   updateEmployee,
 } from '../../api/employees';
+import { Modal } from '../../components/Modal';
 import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
 import type { EmployeeCreateOut, EmployeeListItem, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
@@ -349,7 +350,7 @@ export default function EmployeeDirectoryPage() {
       )}
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+        <Modal onClose={() => setShowCreate(false)} maxWidth="max-w-md">
           <CreateEmployeeModal
             departments={departments.data ?? []}
             onClose={() => setShowCreate(false)}
@@ -357,7 +358,7 @@ export default function EmployeeDirectoryPage() {
             pending={createMutation.isPending}
             error={createMutation.error as { response?: { data?: { detail?: string } } } | null}
           />
-        </div>
+        </Modal>
       )}
 
       {createdCredentials && (
@@ -517,8 +518,8 @@ function CredentialsCard({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-success/30 bg-surface p-6 shadow-overlay">
+    <Modal onClose={onClose} maxWidth="max-w-md">
+      <div className="p-6">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10 text-success">
             <Check className="h-5 w-5" />
@@ -568,6 +569,6 @@ function CredentialsCard({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -21,6 +21,6 @@ class Notice(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     publish_date: Mapped[date | None] = mapped_column(Date)
     expiry_date: Mapped[date | None] = mapped_column(Date)
-    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
 
     creator = relationship("User", foreign_keys=[created_by])

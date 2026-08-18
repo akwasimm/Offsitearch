@@ -1,4 +1,4 @@
-import random
+import secrets
 import string
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -19,7 +19,7 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
 
 def generate_numeric_password(length: int = 6) -> str:
     digits = string.digits
-    return "".join(random.choices(digits, k=length))
+    return "".join(secrets.choice(digits) for _ in range(length))
 
 
 def generate_email(name: str, joining_date: date | None = None) -> str:

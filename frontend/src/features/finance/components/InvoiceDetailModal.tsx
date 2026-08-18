@@ -2,6 +2,7 @@
 import { Download, Loader2, Send, Wallet, X } from 'lucide-react';
 import { useState } from 'react';
 import { downloadInvoicePdf, getInvoice, recordInvoicePayment, sendInvoice } from '../../../api/finance';
+import { Modal } from '../../../components/Modal';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { formatINR, invoiceStatusMeta, paymentMethodLabel } from '../../../lib/constants';
 import type { PaymentMethod } from '../../../lib/types';
@@ -68,9 +69,9 @@ export default function InvoiceDetailModal({ id, onClose }: { id: number; onClos
 
   if (invoice.isPending) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-        <Skeleton className="h-80 w-full max-w-2xl rounded-xl" />
-      </div>
+      <Modal onClose={onClose} maxWidth="max-w-2xl">
+        <Skeleton className="h-80 rounded-xl" />
+      </Modal>
     );
   }
 
@@ -79,8 +80,8 @@ export default function InvoiceDetailModal({ id, onClose }: { id: number; onClos
   const outstanding = Number(inv.total) - Number(inv.paid_amount);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
+    <Modal onClose={onClose} maxWidth="max-w-2xl">
+      <div className="p-6">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-3">
@@ -194,6 +195,6 @@ export default function InvoiceDetailModal({ id, onClose }: { id: number; onClos
           />
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

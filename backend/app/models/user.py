@@ -22,9 +22,9 @@ class User(TimestampMixin, Base):
     role: Mapped[UserRole] = mapped_column(
         SAEnum(UserRole, native_enum=False, length=20), default=UserRole.EMPLOYEE
     )
-    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"), index=True)
     designation: Mapped[str | None] = mapped_column(String(120))
-    reporting_to_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    reporting_to_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     date_of_joining: Mapped[date | None] = mapped_column(Date)
     date_of_birth: Mapped[date | None] = mapped_column(Date)
     gender: Mapped[str | None] = mapped_column(String(10))

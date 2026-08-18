@@ -24,7 +24,7 @@ class Meeting(TimestampMixin, Base):
     status: Mapped[MeetingStatus] = mapped_column(
         SAEnum(MeetingStatus, native_enum=False, length=15), default=MeetingStatus.SCHEDULED
     )
-    organizer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    organizer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
 
     organizer = relationship("User", foreign_keys=[organizer_id])
     attendees = relationship(

@@ -24,7 +24,7 @@ class SiteVisit(TimestampMixin, Base):
     location: Mapped[str | None] = mapped_column(String(255))
     weather: Mapped[str | None] = mapped_column(String(80))
     attendance_notes: Mapped[str | None] = mapped_column(Text)
-    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     project = relationship("Project", foreign_keys=[project_id])
@@ -44,7 +44,7 @@ class SiteVisitPhoto(Base):
     site_visit_id: Mapped[int] = mapped_column(ForeignKey("site_visits.id"), index=True)
     file_path: Mapped[str] = mapped_column(String(255))
     caption: Mapped[str | None] = mapped_column(String(255))
-    uploaded_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    uploaded_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     site_visit = relationship("SiteVisit", back_populates="photos")

@@ -197,7 +197,7 @@ async def add_checklist_item(
 
 
 async def toggle_checklist_item(
-    db: AsyncSession, task: Task, item_id: int, is_done: bool | None
+    db: AsyncSession, task: Task, item_id: int, is_done: bool | None = None
 ) -> TaskChecklist:
     item = await db.get(TaskChecklist, item_id)
     if item is None or item.task_id != task.id:

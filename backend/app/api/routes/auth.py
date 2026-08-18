@@ -100,6 +100,11 @@ async def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect",
         )
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from current password",
+        )
     current_user.password_hash = hash_password(payload.new_password)
     await db.commit()
     return MessageResponse(message="Password changed successfully")

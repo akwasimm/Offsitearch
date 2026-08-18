@@ -227,7 +227,7 @@ async def toggle_checklist_item(
     if not await _can_view_task(db, task, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
-        item = await task_service.toggle_checklist_item(db, task, item_id, None)
+        item = await task_service.toggle_checklist_item(db, task, item_id)
     except TaskError as exc:
         raise _task_error(exc) from exc
     return {

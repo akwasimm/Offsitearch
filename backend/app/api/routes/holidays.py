@@ -12,6 +12,7 @@ from app.schemas.auth import MessageResponse
 from app.schemas.settings import HolidayCreate, HolidayOut, HolidayUpdate
 from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
+from app.utils.shared import now_local
 
 router = APIRouter(prefix="/holidays", tags=["holidays"])
 
@@ -31,7 +32,7 @@ async def list_holidays(
     db: Annotated[AsyncSession, Depends(get_db)],
     year: int | None = Query(default=None, ge=2000, le=2100),
 ) -> list[Holiday]:
-    year = year or date.today().year
+    year = year or now_local().date().year
     result = await db.execute(
         select(Holiday)
         .where(Holiday.date >= date(year, 1, 1), Holiday.date <= date(year, 12, 31))

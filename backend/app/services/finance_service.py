@@ -330,10 +330,13 @@ async def list_expenses(
     status_: str | None = None,
     month: int | None = None,
     year: int | None = None,
+    paid_by: str | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[dict], int]:
     stmt = select(Expense).order_by(Expense.expense_date.desc().nullslast(), Expense.id.desc())
+    if paid_by is not None:
+        stmt = stmt.where(Expense.paid_by == paid_by)
     if category:
         stmt = stmt.where(Expense.category == category)
     if project_id is not None:

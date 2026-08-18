@@ -55,7 +55,7 @@ async def list_expenses(
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> dict:
     items, total = await finance_service.list_expenses(
-        db, category, project_id, status_, month, year, page, page_size
+        db, category, project_id, status_, month, year, page=page, page_size=page_size
     )
     return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 

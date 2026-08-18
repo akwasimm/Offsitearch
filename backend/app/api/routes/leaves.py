@@ -137,6 +137,6 @@ async def _notify_leave(db: AsyncSession, leave, decision: str) -> None:
         f"Leave {decision}",
         f"Your {leave.leave_type.value} leave for {leave.from_date.isoformat()} was {decision}.",
         "leave",
-        "/leaves/my",
+        "/leaves/mine",
     )
     await db.commit()

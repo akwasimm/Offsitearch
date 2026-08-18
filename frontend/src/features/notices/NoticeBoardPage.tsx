@@ -131,6 +131,7 @@ export default function NoticeBoardPage() {
                       </button>
                       <button
                         onClick={() => setDeleting(n)}
+                        aria-label="Delete notice"
                         className="rounded-lg p-1.5 text-muted transition hover:bg-dangerSoft hover:text-danger"
                       >
                         <X className="h-4 w-4" />
@@ -206,7 +207,7 @@ function NoticeModal({ notice, onClose }: { notice?: Notice; onClose: () => void
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink">{notice ? 'Edit notice' : 'Post notice'}</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>

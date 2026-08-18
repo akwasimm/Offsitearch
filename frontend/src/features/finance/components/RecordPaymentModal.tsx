@@ -45,7 +45,7 @@ export default function RecordPaymentModal({
       <div className="p-6">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-ink">Record payment</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>

@@ -91,7 +91,7 @@ export default function CreateInvoiceModal({ onClose }: { onClose: () => void })
       <div className="p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink">New Invoice</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>

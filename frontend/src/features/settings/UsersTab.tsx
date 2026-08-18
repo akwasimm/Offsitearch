@@ -262,7 +262,7 @@ function UserFormModal({ editing, onClose, onCreated }: { editing?: UserBrief; o
             </div>
             <h2 className="text-lg font-bold text-ink">{editing ? 'Edit user' : 'Add user'}</h2>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>

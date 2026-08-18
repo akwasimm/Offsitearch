@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { RequireAuth, RequireRole } from './components/RequireAuth';
 import { AppLayout } from './layouts/AppLayout';
 
@@ -37,7 +38,7 @@ const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 
 function PageLoader() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper">
+    <div className="flex min-h-screen items-center justify-center bg-paper" role="status" aria-label="Loading page">
       <Loader2 className="h-6 w-6 animate-spin text-orange" />
     </div>
   );
@@ -45,6 +46,7 @@ function PageLoader() {
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <Suspense fallback={<PageLoader />}>
       <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -114,5 +116,6 @@ export default function App() {
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   );
 }

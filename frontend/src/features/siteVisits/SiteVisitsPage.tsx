@@ -292,6 +292,7 @@ function SiteVisitCard({ visit, canCreate }: { visit: SiteVisit; canCreate: bool
         >
           <button
             onClick={() => setLightbox(null)}
+            aria-label="Close lightbox"
             className="absolute right-4 top-4 rounded-lg bg-surface/80 p-2 text-ink hover:bg-surface"
           >
             <X className="h-5 w-5" />
@@ -442,7 +443,7 @@ function SiteVisitFormModal({
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink">{isEdit ? 'Edit site visit' : 'Log site visit'}</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>

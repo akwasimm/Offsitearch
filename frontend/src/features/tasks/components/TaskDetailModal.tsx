@@ -99,7 +99,7 @@ export default function TaskDetailModal({
             </div>
             <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink">{data?.title ?? '…'}</h2>
           </div>
-          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
+          <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
             <X className="h-5 w-5" />
           </button>
         </div>

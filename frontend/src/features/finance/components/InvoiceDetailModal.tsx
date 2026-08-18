@@ -95,7 +95,7 @@ export default function InvoiceDetailModal({ id, onClose }: { id: number; onClos
               {inv.client_name ?? 'Client'} {inv.project_code ? `· ${inv.project_code}` : ''}
             </p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
             <X className="h-4 w-4" />
           </button>
         </div>

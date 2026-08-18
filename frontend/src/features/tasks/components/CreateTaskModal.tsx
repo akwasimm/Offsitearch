@@ -84,7 +84,7 @@ export default function CreateTaskModal({
       <div className="p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold tracking-tight text-ink">New Task</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
+          <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </div>

@@ -67,6 +67,7 @@ export function ConfirmDialog({
             <button
               onClick={onClose}
               disabled={pending}
+              aria-label="Close"
               className="mt-0.5 shrink-0 rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
               <X className="h-4 w-4" />

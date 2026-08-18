@@ -87,7 +87,7 @@ export default function EditProjectModal({
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold tracking-tight text-ink">Edit project</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
+          <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </div>

@@ -196,7 +196,7 @@ export default function PayrollPage() {
               <div className="w-full max-w-sm rounded-xl bg-surface p-6 shadow-overlay">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-ink">Process payroll</h3>
-                  <button onClick={() => setConfirmProcess(false)} className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+                  <button onClick={() => setConfirmProcess(false)} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
                     <X className="h-4 w-4" />
                   </button>
                 </div>

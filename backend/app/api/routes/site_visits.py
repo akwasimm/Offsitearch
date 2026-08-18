@@ -178,7 +178,8 @@ async def upload_photo(
     if not await _can_manage(db, visit, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not the creator")
     content = await file.read()
-    suffix = Path(file.filename or "").suffix.lower() or ".jpg"
+    from app.utils.upload import ALLOWED_IMAGE_EXTENSIONS, validate_upload
+    suffix = validate_upload(file, content, allowed=ALLOWED_IMAGE_EXTENSIONS, label="photo")
     return await site_visit_service.add_photo(db, visit, content, suffix, caption, current_user)
 
 
@@ -196,6 +197,9 @@ async def download_photo(
     if photo.site_visit_id != visit.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
     path = Path(settings.upload_dir) / photo.file_path
+    upload_root = Path(settings.upload_dir).resolve()
+    if not path.resolve().is_relative_to(upload_root):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path")
     if not path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo file missing")
     return Response(

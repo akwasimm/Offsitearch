@@ -72,7 +72,8 @@ async def create_expense(
     receipt_suffix = ""
     if file is not None:
         receipt_content = await file.read()
-        receipt_suffix = Path(file.filename or "").suffix.lower()
+        from app.utils.upload import ALLOWED_RECEIPT_EXTENSIONS, validate_upload
+        receipt_suffix = validate_upload(file, receipt_content, allowed=ALLOWED_RECEIPT_EXTENSIONS, label="receipt")
     payload = ExpenseCreate(
         category=category,
         description=description,
@@ -110,6 +111,9 @@ async def download_receipt(
     if not expense.receipt_path:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No receipt uploaded")
     path = Path(settings.upload_dir) / expense.receipt_path
+    upload_root = Path(settings.upload_dir).resolve()
+    if not path.resolve().is_relative_to(upload_root):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path")
     if not path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Receipt file missing")
     return Response(

@@ -212,6 +212,8 @@ async def upload_document(
     content = await file.read()
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Empty file")
+    from app.utils.upload import ALLOWED_DOCUMENT_EXTENSIONS, validate_upload
+    validate_upload(file, content, allowed=ALLOWED_DOCUMENT_EXTENSIONS, label="document")
     return await employee_service.store_document(
         db, user_id, current_user, doc_type, file.filename or "document", content
     )
@@ -244,6 +246,10 @@ async def download_document(
     if doc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
     path = employee_service.document_path(doc)
+    from app.core.config import settings as _cfg
+    upload_root = Path(_cfg.upload_dir).resolve()
+    if not path.resolve().is_relative_to(upload_root):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path")
     if not path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File missing on disk")
     return FileResponse(str(path), filename=doc.file_name)

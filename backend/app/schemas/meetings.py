@@ -1,11 +1,13 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.utils.enums import MeetingStatus, MeetingType, RsvpStatus
 
 
 class MeetingCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=1, max_length=200)
     description: str | None = None
     meeting_type: MeetingType = MeetingType.INTERNAL
@@ -17,6 +19,8 @@ class MeetingCreate(BaseModel):
 
 
 class MeetingUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
     meeting_type: MeetingType | None = None

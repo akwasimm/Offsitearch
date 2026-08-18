@@ -84,6 +84,11 @@ async def create_employee(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> EmployeeCreateOut:
+    if payload.role == UserRole.SUPER_ADMIN and current_user.role != UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a super admin can create super admin users",
+        )
     try:
         user, password = await employee_service.create_employee(db, payload)
     except EmployeeError as exc:
@@ -131,6 +136,11 @@ async def update_employee(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only a super admin or admin can change an employee's role",
+        )
+    if payload.role == UserRole.SUPER_ADMIN and current_user.role != UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a super admin can assign the super admin role",
         )
     try:
         updated = await employee_service.update_employee(

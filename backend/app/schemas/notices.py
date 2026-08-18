@@ -6,6 +6,8 @@ from app.utils.enums import NoticeImportance
 
 
 class NoticeCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=1, max_length=200)
     body: str | None = None
     importance: NoticeImportance = NoticeImportance.MEDIUM
@@ -15,6 +17,8 @@ class NoticeCreate(BaseModel):
 
 
 class NoticeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str | None = Field(default=None, min_length=1, max_length=200)
     body: str | None = None
     importance: NoticeImportance | None = None

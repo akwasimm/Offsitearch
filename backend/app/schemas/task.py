@@ -7,6 +7,8 @@ from app.utils.enums import TaskPriority, TaskStatus
 
 
 class TaskCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=2, max_length=255)
     description: str | None = None
     project_id: int | None = None
@@ -21,6 +23,8 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str | None = Field(default=None, min_length=2, max_length=255)
     description: str | None = None
     project_id: int | None = None
@@ -36,6 +40,8 @@ class TaskUpdate(BaseModel):
 
 
 class ChecklistItemIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     text: str = Field(min_length=1, max_length=255)
 
 

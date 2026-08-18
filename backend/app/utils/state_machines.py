@@ -2,11 +2,19 @@
 from app.utils.enums import (
     ExpenseStatus,
     LeaveStatus,
+    MeetingStatus,
     PhaseStatus,
     ProjectStatus,
+    SiteVisitStatus,
     TaskStatus,
 )
-from app.utils.errors import FinanceError, ProjectError, TaskError
+from app.utils.errors import (
+    FinanceError,
+    MeetingError,
+    ProjectError,
+    SiteVisitError,
+    TaskError,
+)
 
 # ── Allowed transitions: from_status → {set of valid target statuses} ──────
 
@@ -49,18 +57,32 @@ LEAVE_TRANSITIONS: dict[LeaveStatus, set[LeaveStatus]] = {
     LeaveStatus.CANCELLED: set(),
 }
 
+MEETING_TRANSITIONS: dict[MeetingStatus, set[MeetingStatus]] = {
+    MeetingStatus.SCHEDULED: {MeetingStatus.COMPLETED, MeetingStatus.CANCELLED},
+    MeetingStatus.COMPLETED: set(),
+    MeetingStatus.CANCELLED: set(),
+}
+
+SITE_VISIT_TRANSITIONS: dict[SiteVisitStatus, set[SiteVisitStatus]] = {
+    SiteVisitStatus.SCHEDULED: {SiteVisitStatus.COMPLETED, SiteVisitStatus.CANCELLED},
+    SiteVisitStatus.COMPLETED: set(),
+    SiteVisitStatus.CANCELLED: set(),
+}
+
 _ERROR_MAP = {
     TaskStatus: TaskError,
     PhaseStatus: ProjectError,
     ProjectStatus: ProjectError,
     ExpenseStatus: FinanceError,
     LeaveStatus: FinanceError,
+    MeetingStatus: MeetingError,
+    SiteVisitStatus: SiteVisitError,
 }
 
 
 def assert_transition(
-    current: TaskStatus | PhaseStatus | ProjectStatus | ExpenseStatus | LeaveStatus,
-    target: TaskStatus | PhaseStatus | ProjectStatus | ExpenseStatus | LeaveStatus,
+    current: TaskStatus | PhaseStatus | ProjectStatus | ExpenseStatus | LeaveStatus | MeetingStatus | SiteVisitStatus,
+    target: TaskStatus | PhaseStatus | ProjectStatus | ExpenseStatus | LeaveStatus | MeetingStatus | SiteVisitStatus,
     model_name: str = "record",
 ) -> None:
     """Raise if current → target is not a valid transition.
@@ -73,6 +95,8 @@ def assert_transition(
         ProjectStatus: PROJECT_TRANSITIONS,
         ExpenseStatus: EXPENSE_TRANSITIONS,
         LeaveStatus: LEAVE_TRANSITIONS,
+        MeetingStatus: MEETING_TRANSITIONS,
+        SiteVisitStatus: SITE_VISIT_TRANSITIONS,
     }
     table = transitions.get(type(current))
     if table is None:

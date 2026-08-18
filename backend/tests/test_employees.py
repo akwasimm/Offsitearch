@@ -123,8 +123,6 @@ async def test_create_employee_via_api(hr_admin: User) -> None:
             "/api/v1/employees",
             json={
                 "name": "Alice Johnson",
-                "email": "alice.johnson@studioerp.dev",
-                "password": "new-hire-pass-123",
                 "designation": "Architect",
                 "role": "employee",
             },
@@ -137,7 +135,6 @@ async def test_create_employee_via_api(hr_admin: User) -> None:
             "/api/v1/employees",
             json={
                 "name": "Alice Johnson",
-                "password": "new-hire-pass-123",
             },
             headers=headers,
         )

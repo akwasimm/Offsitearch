@@ -208,6 +208,8 @@ async def update_meeting(
     if payload.meeting_link is not None:
         meeting.meeting_link = payload.meeting_link
     if payload.status is not None:
+        from app.utils.state_machines import assert_transition
+        assert_transition(meeting.status, payload.status, "meeting")
         meeting.status = payload.status
     await _sync_attendees(db, meeting, payload.attendee_ids)
     await db.commit()

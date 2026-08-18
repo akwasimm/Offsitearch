@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class VendorProjectLink(BaseModel):
@@ -11,6 +11,8 @@ class VendorProjectLink(BaseModel):
 
 
 class VendorCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1, max_length=200)
     category: str = Field(default="other", min_length=1, max_length=30)
     contact_person: str | None = Field(default=None, max_length=120)
@@ -25,6 +27,8 @@ class VendorCreate(BaseModel):
 
 
 class VendorUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, max_length=200)
     category: str | None = Field(default=None, max_length=30)
     contact_person: str | None = Field(default=None, max_length=120)

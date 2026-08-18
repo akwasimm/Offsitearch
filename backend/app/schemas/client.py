@@ -7,6 +7,8 @@ from app.utils.enums import ClientType, CommunicationType, DealStage
 
 
 class ClientCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=2, max_length=200)
     client_type: ClientType = ClientType.INDIVIDUAL
     company_name: str | None = Field(default=None, max_length=200)
@@ -28,6 +30,8 @@ class ClientCreate(BaseModel):
 
 
 class ClientUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, min_length=2, max_length=200)
     client_type: ClientType | None = None
     company_name: str | None = Field(default=None, max_length=200)
@@ -112,6 +116,8 @@ class ClientProjectSummary(BaseModel):
 
 
 class CommunicationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     type: CommunicationType
     subject: str | None = Field(default=None, max_length=200)
     notes: str | None = None

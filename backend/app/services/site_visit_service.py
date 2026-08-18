@@ -182,6 +182,8 @@ async def update_visit(db: AsyncSession, visit: SiteVisit, payload: SiteVisitUpd
     if payload.end_time is not None:
         visit.end_time = payload.end_time
     if payload.status is not None:
+        from app.utils.state_machines import assert_transition
+        assert_transition(visit.status, payload.status, "site_visit")
         visit.status = payload.status
     if payload.purpose is not None:
         visit.purpose = payload.purpose

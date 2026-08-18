@@ -67,7 +67,6 @@ async def test_super_admin_can_create_and_update_user(adm_admin: User) -> None:
             headers=headers,
             json={
                 "name": "New Hire",
-                "email": TARGET_EMAIL,
                 "password": TARGET_PASSWORD,
                 "role": "employee",
                 "designation": "Architect",

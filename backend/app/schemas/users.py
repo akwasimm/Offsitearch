@@ -15,6 +15,8 @@ def _validate_password(value: str) -> str:
 
 
 class UserCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1, max_length=120)
     contact_email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=6, max_length=128)
@@ -27,6 +29,8 @@ class UserCreateIn(BaseModel):
 
 
 class UserUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, min_length=1, max_length=120)
     contact_email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=6, max_length=128)

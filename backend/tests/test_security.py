@@ -122,12 +122,12 @@ async def test_create_user_requires_strong_password() -> None:
         weak = await client.post(
             "/api/v1/users",
             headers={"Authorization": f"Bearer {token}"},
-            json={"name": "Weak Pass", "email": "weak@studioerp.dev", "password": "abcdefgh"},
+            json={"name": "Weak Pass", "password": "abcdefgh"},
         )
         letters_only = await client.post(
             "/api/v1/users",
             headers={"Authorization": f"Bearer {token}"},
-            json={"name": "Letters", "email": "letters@studioerp.dev", "password": "abcdefghij"},
+            json={"name": "Letters", "password": "abcdefghij"},
         )
     assert weak.status_code == 201
     assert letters_only.status_code == 201

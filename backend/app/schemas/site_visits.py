@@ -6,6 +6,8 @@ from app.utils.enums import SiteVisitStatus
 
 
 class SiteVisitCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: int
     visit_date: date
     start_time: time | None = None
@@ -19,6 +21,8 @@ class SiteVisitCreate(BaseModel):
 
 
 class SiteVisitUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: int | None = None
     visit_date: date | None = None
     start_time: time | None = None

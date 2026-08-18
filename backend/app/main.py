@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -17,13 +18,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
+is_production = os.getenv("ENVIRONMENT", "development").lower() == "production"
+
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     lifespan=lifespan,
-    docs_url="/docs",
+    docs_url=None if is_production else "/docs",
     redoc_url=None,
-    openapi_url="/openapi.json",
+    openapi_url=None if is_production else "/openapi.json",
 )
 
 app.add_middleware(
@@ -35,8 +38,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)

@@ -7,11 +7,15 @@ from app.utils.enums import PhaseStatus, ProjectStatus, ProjectType
 
 
 class ProjectTeamIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     user_id: int
     role: str | None = Field(default=None, max_length=80)
 
 
 class ProjectCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=2, max_length=200)
     description: str | None = None
     project_type: ProjectType
@@ -35,6 +39,8 @@ class ProjectCreate(BaseModel):
 
 
 class ProjectUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = None
     project_type: ProjectType | None = None
@@ -65,6 +71,8 @@ class ProjectTeamOut(BaseModel):
 
 
 class PhaseCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=2, max_length=150)
     start_date: date | None = None
     end_date: date | None = None
@@ -74,6 +82,8 @@ class PhaseCreate(BaseModel):
 
 
 class PhaseUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, min_length=2, max_length=150)
     start_date: date | None = None
     end_date: date | None = None

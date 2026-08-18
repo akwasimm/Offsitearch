@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class InvoiceItemIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     description: str = Field(min_length=1, max_length=255)
     quantity: Decimal = Field(default=Decimal("1"), ge=0)
     rate: Decimal = Field(default=Decimal("0"), ge=0)
@@ -22,6 +24,8 @@ class InvoiceItemOut(BaseModel):
 
 
 class InvoiceCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     client_id: int
     project_id: int | None = None
     invoice_date: date
@@ -33,6 +37,8 @@ class InvoiceCreate(BaseModel):
 
 
 class InvoiceUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     client_id: int | None = None
     project_id: int | None = None
     invoice_date: date | None = None
@@ -67,12 +73,16 @@ class InvoiceOut(BaseModel):
 
 
 class InvoicePaymentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     amount: Decimal = Field(gt=0)
     method: str = Field(default="bank_transfer")
     payment_date: date | None = None
 
 
 class ExpenseCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     category: str = Field(min_length=1, max_length=80)
     description: str | None = None
     amount: Decimal = Field(gt=0)
@@ -97,5 +107,7 @@ class ExpenseOut(BaseModel):
 
 
 class ExpenseDecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     approve: bool
     note: str | None = None

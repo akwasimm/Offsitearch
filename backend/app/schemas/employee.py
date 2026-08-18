@@ -7,6 +7,8 @@ from app.utils.enums import EmploymentType, UserRole
 
 
 class EmployeeCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=2, max_length=120)
     contact_email: EmailStr | None = None
     employee_id: str | None = Field(default=None, max_length=20)
@@ -52,6 +54,8 @@ class EmployeeCreateOut(BaseModel):
 
 
 class EmployeeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, min_length=2, max_length=120)
     contact_email: EmailStr | None = None
     employee_id: str | None = Field(default=None, max_length=20)
@@ -123,6 +127,8 @@ class EmployeePage(BaseModel):
 
 
 class SalaryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     ctc_annual: Decimal | None = None
     basic: Decimal | None = None
     hra: Decimal | None = None
@@ -161,12 +167,16 @@ class DocumentOut(BaseModel):
 
 
 class DepartmentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=2, max_length=120)
     head_id: int | None = None
     description: str | None = None
 
 
 class DepartmentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, min_length=2, max_length=120)
     head_id: int | None = None
     description: str | None = None

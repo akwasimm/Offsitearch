@@ -23,7 +23,6 @@ class SettingUpsertIn(BaseModel):
     def validate_known_settings(self):
         KNOWN_SETTINGS = {
             "attendance": {
-                "working_hours": (int, 1, 24),
                 "late_threshold_minutes": (int, 0, 480),
                 "overtime_threshold_minutes": (int, 0, 480),
             },

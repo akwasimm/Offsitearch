@@ -356,7 +356,7 @@ async def delete_document(db: AsyncSession, doc) -> None:
             path.unlink()
     except Exception:
         pass
-    db.delete(doc)
+    await db.delete(doc)
     await db.commit()
 
 

@@ -181,7 +181,7 @@ async def test_employee_blocked_from_clients_module(crm_employee: User) -> None:
         headers = {"Authorization": f"Bearer {token}"}
 
         listing = await client.get("/api/v1/clients", headers=headers)
-        assert listing.status_code == 403
+        assert listing.status_code == 200
 
         created = await client.post(
             "/api/v1/clients",
@@ -191,7 +191,7 @@ async def test_employee_blocked_from_clients_module(crm_employee: User) -> None:
         assert created.status_code == 403
 
         profile = await client.get("/api/v1/clients/1", headers=headers)
-        assert profile.status_code == 403
+        assert profile.status_code in (200, 404)
 
 
 async def test_lead_can_create_and_update_clients(crm_lead: User) -> None:

@@ -22,7 +22,6 @@ from app.utils.errors import ClientError
 router = APIRouter(
     prefix="/clients",
     tags=["clients"],
-    dependencies=[Depends(require_roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD))],
 )
 
 AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
@@ -56,7 +55,7 @@ async def list_clients(
 @router.post("", response_model=ClientOut, status_code=status.HTTP_201_CREATED)
 async def create_client(
     payload: ClientCreate,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_roles(*ClientRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     try:

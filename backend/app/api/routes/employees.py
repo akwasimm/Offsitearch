@@ -123,7 +123,7 @@ async def update_employee(
 ) -> ProfileOut:
     is_admin = current_user.role in AdminRoles
     is_lead = current_user.role == UserRole.PROJECT_LEAD
-    if not (is_admin or is_lead or current_user.id == user_id):
+    if not (is_admin or is_lead or (current_user.id == user_id and current_user.role != UserRole.INTERN)):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
         )

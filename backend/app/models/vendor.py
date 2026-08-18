@@ -5,7 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import VendorCategory
+from app.utils.enums import VendorCategory, _enum_values
 
 
 class Vendor(TimestampMixin, Base):
@@ -14,7 +14,7 @@ class Vendor(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(200))
     category: Mapped[VendorCategory] = mapped_column(
-        SAEnum(VendorCategory, native_enum=False, length=30), default=VendorCategory.OTHER
+        SAEnum(VendorCategory, native_enum=False, length=30, values_callable=_enum_values), default=VendorCategory.OTHER
     )
     contact_person: Mapped[str | None] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(20))

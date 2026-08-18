@@ -251,7 +251,7 @@ async def test_pending_queue_and_team_availability(leave_employee: User, approve
                 reason="Queue test",
             ),
         )
-        queue = await leave_service.pending_queue(db)
+        queue, _total = await leave_service.pending_queue(db)
         assert any(row["id"] == leave.id for row in queue)
 
         availability = await leave_service.team_availability(db, start, start + timedelta(days=2))
@@ -304,7 +304,7 @@ async def test_lead_approves_employee_via_api_and_employee_blocked(
         lead_headers = {"Authorization": f"Bearer {lead_token}"}
         pending = await client.get("/api/v1/leaves/pending", headers=lead_headers)
         assert pending.status_code == 200
-        assert any(row["id"] == leave_id for row in pending.json())
+        assert any(row["id"] == leave_id for row in pending.json()["items"])
 
         approved = await client.post(f"/api/v1/leaves/{leave_id}/approve", headers=lead_headers)
         assert approved.status_code == 200
@@ -342,7 +342,7 @@ async def test_leave_api_endpoints(leave_employee: User, approver: User) -> None
         assert float(casual["remaining"]) == float(casual["allocated"]) - float(casual["used"])
 
         mine = await client.get("/api/v1/leaves/mine", headers=headers)
-        assert any(entry["id"] == leave_id for entry in mine.json())
+        assert any(entry["id"] == leave_id for entry in mine.json()["items"])
 
         # cancel own pending leave
         cancelled = await client.patch(f"/api/v1/leaves/{leave_id}", headers=headers)

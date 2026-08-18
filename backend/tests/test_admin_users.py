@@ -79,7 +79,9 @@ async def test_super_admin_can_create_and_update_user(adm_admin: User) -> None:
         assert created["is_active"] is True
         assert created["role"] == "employee"
 
-        new_login = await _login(client, TARGET_EMAIL, TARGET_PASSWORD)
+        actual_email = created["email"]
+        actual_password = created["generated_password"]
+        new_login = await _login(client, actual_email, actual_password)
         assert new_login
 
         response = await client.patch(
@@ -92,7 +94,7 @@ async def test_super_admin_can_create_and_update_user(adm_admin: User) -> None:
         assert response.json()["designation"] == "Senior Architect"
 
         login_after = await client.post(
-            "/api/v1/auth/login", json={"email": TARGET_EMAIL, "password": TARGET_PASSWORD}
+            "/api/v1/auth/login", json={"email": actual_email, "password": actual_password}
         )
         assert login_after.status_code == 401
 
@@ -113,9 +115,16 @@ async def test_duplicate_email_rejected() -> None:
     async with _client() as client:
         token = await _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
         headers = {"Authorization": f"Bearer {token}"}
+        # First create a user with name "Dup"
+        await client.post(
+            "/api/v1/users",
+            headers=headers,
+            json={"name": "Dup", "password": "Dup@12345"},
+        )
+        # Creating another with the same name generates the same email → 409
         response = await client.post(
             "/api/v1/users",
             headers=headers,
-            json={"name": "Dup", "email": TARGET_EMAIL, "password": "Dup@12345"},
+            json={"name": "Dup", "password": "Dup@12345"},
         )
         assert response.status_code == 409

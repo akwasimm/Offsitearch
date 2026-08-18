@@ -135,7 +135,7 @@ async def test_holiday_crud(cfg_admin: User) -> None:
     async with _client() as client:
         token = await _login(client, ADMIN_EMAIL, ADMIN_PASSWORD)
         headers = {"Authorization": f"Bearer {token}"}
-        future = (date.today() + timedelta(days=45)).isoformat()
+        future = (date.today() + timedelta(days=90)).isoformat()
         response = await client.post(
             "/api/v1/holidays",
             headers=headers,

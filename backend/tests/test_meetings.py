@@ -120,11 +120,11 @@ async def test_employee_sees_only_invited_meetings(
         emp_headers = {"Authorization": f"Bearer {emp_token}"}
         listing = await client.get("/api/v1/meetings", headers=emp_headers)
         assert listing.status_code == 200
-        titles = [m["title"] for m in listing.json()]
+        titles = [m["title"] for m in listing.json()["items"]]
         assert "Design review" in titles
         assert "Private catch-up" not in titles
 
-        invited_listing = next(m for m in listing.json() if m["title"] == "Design review")
+        invited_listing = next(m for m in listing.json()["items"] if m["title"] == "Design review")
         assert invited_listing["my_rsvp"] == "pending"
 
 

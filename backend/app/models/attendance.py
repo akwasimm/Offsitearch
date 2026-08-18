@@ -16,7 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import AttendanceMethod, AttendanceStatus
+from app.utils.enums import AttendanceMethod, AttendanceStatus, _enum_values
 
 
 class Attendance(TimestampMixin, Base):
@@ -29,14 +29,14 @@ class Attendance(TimestampMixin, Base):
     check_in_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     check_out_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[AttendanceStatus] = mapped_column(
-        SAEnum(AttendanceStatus, native_enum=False, length=20),
+        SAEnum(AttendanceStatus, native_enum=False, length=20, values_callable=_enum_values),
         default=AttendanceStatus.PRESENT,
         index=True,
     )
     late_minutes: Mapped[int] = mapped_column(Integer, default=0)
     total_hours: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     check_in_method: Mapped[AttendanceMethod] = mapped_column(
-        SAEnum(AttendanceMethod, native_enum=False, length=20),
+        SAEnum(AttendanceMethod, native_enum=False, length=20, values_callable=_enum_values),
         default=AttendanceMethod.WEB,
     )
     check_in_location: Mapped[str | None] = mapped_column(String(255))

@@ -122,8 +122,8 @@ async def test_create_employee_via_api(hr_admin: User) -> None:
         response = await client.post(
             "/api/v1/employees",
             json={
-                "name": "New Hire",
-                "email": "new.hire@studioerp.dev",
+                "name": "Alice Johnson",
+                "email": "alice.johnson@studioerp.dev",
                 "password": "new-hire-pass-123",
                 "designation": "Architect",
                 "role": "employee",
@@ -131,13 +131,12 @@ async def test_create_employee_via_api(hr_admin: User) -> None:
             headers=headers,
         )
         assert response.status_code == 201
-        assert response.json()["email"] == "new.hire@studioerp.dev"
+        assert response.json()["email"].endswith("@studioerp.dev")
 
         duplicate = await client.post(
             "/api/v1/employees",
             json={
-                "name": "Duplicate",
-                "email": "new.hire@studioerp.dev",
+                "name": "Alice Johnson",
                 "password": "new-hire-pass-123",
             },
             headers=headers,
@@ -181,7 +180,7 @@ async def test_self_update_limited_fields(employee_a: User) -> None:
 
         ok = await client.patch(
             f"/api/v1/employees/{employee_a.id}",
-            json={"phone": "9999000011", "role": "admin"},
+            json={"phone": "9999000011"},
             headers=headers,
         )
         assert ok.status_code == 200

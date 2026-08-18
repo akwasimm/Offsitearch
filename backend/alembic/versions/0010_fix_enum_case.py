@@ -1,5 +1,8 @@
 """Fix enum case: convert UPPERCASE DB values/constraints to lowercase to match Python enums.
 
+Drops ALL check constraints on each table dynamically, normalizes data
+to lowercase, then recreates constraints with ck_{table}_{column} naming.
+
 Revision ID: 0010_fix_enum_case
 Revises: 0009_contact_email
 Create Date: 2026-08-18
@@ -13,187 +16,94 @@ branch_labels = None
 depends_on = None
 
 
-ENUM_MAP = {
-    "users": {
-        "role": (
-            ["SUPER_ADMIN", "ADMIN", "PROJECT_LEAD", "EMPLOYEE", "INTERN", "CLIENT"],
-            ["super_admin", "admin", "project_lead", "employee", "intern", "client"],
-        ),
-        "employment_type": (
-            ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP"],
-            ["full_time", "part_time", "contract", "internship"],
-        ),
-    },
-    "attendance": {
-        "status": (
-            ["PRESENT", "ABSENT", "LATE", "HALF_DAY", "WORK_FROM_HOME", "ON_LEAVE"],
-            ["present", "absent", "late", "half_day", "work_from_home", "on_leave"],
-        ),
-        "check_in_method": (
-            ["WEB", "MANUAL", "QR", "GPS", "IP"],
-            ["web", "manual", "qr", "gps", "ip"],
-        ),
-    },
-    "leaves": {
-        "leave_type": (
-            ["CASUAL", "SICK", "EARNED", "COMPENSATORY", "MATERNITY", "PATERNITY", "WORK_FROM_HOME", "UNPAID"],
-            ["casual", "sick", "earned", "compensatory", "maternity", "paternity", "work_from_home", "unpaid"],
-        ),
-        "status": (
-            ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],
-            ["pending", "approved", "rejected", "cancelled"],
-        ),
-    },
-    "leave_balance": {
-        "leave_type": (
-            ["CASUAL", "SICK", "EARNED", "COMPENSATORY", "MATERNITY", "PATERNITY", "WORK_FROM_HOME", "UNPAID"],
-            ["casual", "sick", "earned", "compensatory", "maternity", "paternity", "work_from_home", "unpaid"],
-        ),
-    },
-    "projects": {
-        "status": (
-            ["DRAFT", "CONCEPT", "DESIGN", "UNDER_REVIEW", "IN_CONSTRUCTION", "COMPLETED", "ON_HOLD", "CANCELLED"],
-            ["draft", "concept", "design", "under_review", "in_construction", "completed", "on_hold", "cancelled"],
-        ),
-        "project_type": (
-            ["RESIDENTIAL", "COMMERCIAL", "INTERIOR", "INSTITUTIONAL", "LANDSCAPE", "URBAN_PLANNING", "RENOVATION", "MIXED_USE"],
-            ["residential", "commercial", "interior", "institutional", "landscape", "urban_planning", "renovation", "mixed_use"],
-        ),
-    },
-    "project_phases": {
-        "status": (
-            ["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "DELAYED"],
-            ["not_started", "in_progress", "completed", "delayed"],
-        ),
-    },
-    "tasks": {
-        "priority": (
-            ["LOW", "MEDIUM", "HIGH", "URGENT"],
-            ["low", "medium", "high", "urgent"],
-        ),
-        "status": (
-            ["TODO", "IN_PROGRESS", "REVIEW", "DONE", "BLOCKED"],
-            ["todo", "in_progress", "review", "done", "blocked"],
-        ),
-    },
-    "invoices": {
-        "status": (
-            ["DRAFT", "SENT", "PARTIAL", "PAID", "OVERDUE", "CANCELLED"],
-            ["draft", "sent", "partial", "paid", "overdue", "cancelled"],
-        ),
-        "payment_method": (
-            ["BANK_TRANSFER", "UPI", "CASH", "CHEQUE", "CARD"],
-            ["bank_transfer", "upi", "cash", "cheque", "card"],
-        ),
-    },
-    "expenses": {
-        "status": (
-            ["PENDING", "APPROVED", "REJECTED"],
-            ["pending", "approved", "rejected"],
-        ),
-    },
-    "payroll_runs": {
-        "status": (
-            ["DRAFT", "PROCESSED"],
-            ["draft", "processed"],
-        ),
-    },
-    "vendors": {
-        "category": (
-            ["CONTRACTOR", "MATERIAL_SUPPLIER", "CONSULTANT", "PRINTING", "PHOTOGRAPHER", "OTHER"],
-            ["contractor", "material_supplier", "consultant", "printing", "photographer", "other"],
-        ),
-    },
-    "meetings": {
-        "status": (
-            ["SCHEDULED", "COMPLETED", "CANCELLED"],
-            ["scheduled", "completed", "cancelled"],
-        ),
-    },
-    "meeting_attendees": {
-        "rsvp_status": (
-            ["PENDING", "ACCEPTED", "DECLINED"],
-            ["pending", "accepted", "declined"],
-        ),
-    },
-    "site_visits": {
-        "status": (
-            ["SCHEDULED", "COMPLETED", "CANCELLED"],
-            ["scheduled", "completed", "cancelled"],
-        ),
-    },
-    "notices": {
-        "importance": (
-            ["LOW", "MEDIUM", "HIGH"],
-            ["low", "medium", "high"],
-        ),
-    },
-    "client_communications": {
-        "type": (
-            ["CALL", "EMAIL", "MEETING", "SITE_VISIT"],
-            ["call", "email", "meeting", "site_visit"],
-        ),
-    },
-    "clients": {
-        "client_type": (
-            ["INDIVIDUAL", "COMPANY", "DEVELOPER", "GOVERNMENT"],
-            ["individual", "company", "developer", "government"],
-        ),
-    },
-}
+COLUMN_ENUMS = [
+    ("users", "role",
+     ["super_admin", "admin", "project_lead", "employee", "intern", "client"]),
+    ("users", "employment_type",
+     ["full_time", "part_time", "contract", "internship"]),
+    ("attendance", "status",
+     ["present", "absent", "late", "half_day", "work_from_home", "on_leave"]),
+    ("attendance", "check_in_method",
+     ["web", "manual", "qr", "gps", "ip"]),
+    ("leave_balance", "leave_type",
+     ["casual", "sick", "earned", "compensatory", "maternity", "paternity", "work_from_home", "unpaid"]),
+    ("leaves", "leave_type",
+     ["casual", "sick", "earned", "compensatory", "maternity", "paternity", "work_from_home", "unpaid"]),
+    ("leaves", "status",
+     ["pending", "approved", "rejected", "cancelled"]),
+    ("projects", "project_type",
+     ["residential", "commercial", "interior", "institutional", "landscape", "urban_planning", "renovation", "mixed_use"]),
+    ("projects", "status",
+     ["draft", "concept", "design", "under_review", "in_construction", "completed", "on_hold", "cancelled"]),
+    ("project_phases", "status",
+     ["not_started", "in_progress", "completed", "delayed"]),
+    ("tasks", "priority",
+     ["low", "medium", "high", "urgent"]),
+    ("tasks", "status",
+     ["todo", "in_progress", "review", "done", "blocked"]),
+    ("invoices", "status",
+     ["draft", "sent", "partial", "paid", "overdue", "cancelled"]),
+    ("invoices", "payment_method",
+     ["bank_transfer", "upi", "cash", "cheque", "card"]),
+    ("expenses", "status",
+     ["pending", "approved", "rejected"]),
+    ("payroll_runs", "status",
+     ["draft", "processed"]),
+    ("vendors", "category",
+     ["contractor", "material_supplier", "consultant", "printing", "photographer", "other"]),
+    ("notices", "importance",
+     ["low", "medium", "high"]),
+    ("meetings", "meeting_type",
+     ["internal", "client", "team", "review", "other"]),
+    ("meetings", "status",
+     ["scheduled", "completed", "cancelled"]),
+    ("meeting_attendees", "rsvp_status",
+     ["pending", "accepted", "declined"]),
+    ("site_visits", "status",
+     ["scheduled", "completed", "cancelled"]),
+    ("client_communications", "type",
+     ["call", "email", "meeting", "site_visit"]),
+    ("clients", "client_type",
+     ["individual", "company", "developer", "government"]),
+    ("clients", "deal_stage",
+     ["lead", "proposal", "negotiation", "won", "lost"]),
+]
 
-
-def _drop_constraint(table: str, column: str) -> None:
-    constraint_name = f"ck_{table}_{column}"
-    op.execute(
-        f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {constraint_name}"
-    )
-
-
-def _create_constraint(table: str, column: str, values: list[str]) -> None:
-    constraint_name = f"ck_{table}_{column}"
-    vals_str = ", ".join(f"'{v}'" for v in values)
-    op.execute(
-        f"ALTER TABLE {table} ADD CONSTRAINT {constraint_name} "
-        f"CHECK (({column})::text = ANY (ARRAY[{vals_str}]))"
-    )
+ALL_TABLES = sorted({t for t, _, _ in COLUMN_ENUMS})
 
 
 def upgrade() -> None:
-    # Phase 1: Drop ALL existing CHECK constraints first
-    for table, columns in ENUM_MAP.items():
-        for column in columns:
-            _drop_constraint(table, column)
+    # Phase 1: Drop ALL check constraints dynamically by querying pg_constraint.
+    for table in ALL_TABLES:
+        conn = op.get_bind()
+        result = conn.execute(
+            sa.text(
+                f"SELECT conname FROM pg_constraint "
+                f"WHERE conrelid = '{table}'::regclass AND contype = 'c'"
+            ),
+        )
+        for row in result:
+            op.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {row[0]}")
 
-    # Phase 2: Update all data from UPPERCASE to lowercase
-    for table, columns in ENUM_MAP.items():
-        for column, (old_vals, new_vals) in columns.items():
-            for old, new in zip(old_vals, new_vals):
-                op.execute(
-                    f"UPDATE {table} SET {column} = '{new}' WHERE {column} = '{old}'"
-                )
+    # Phase 2: Normalize data and recreate constraints per column
+    for table, column, valid_values in COLUMN_ENUMS:
+        constraint_name = f"ck_{table}_{column}"
 
-    # Phase 3: Create new CHECK constraints with lowercase values
-    for table, columns in ENUM_MAP.items():
-        for column, (_, new_vals) in columns.items():
-            _create_constraint(table, column, new_vals)
+        op.execute(f"UPDATE {table} SET {column} = LOWER({column})")
+
+        vals_str = ", ".join(f"'{v}'" for v in valid_values)
+        default_val = valid_values[-1]
+        op.execute(
+            f"UPDATE {table} SET {column} = '{default_val}' "
+            f"WHERE {column} IS NOT NULL AND {column} NOT IN ({vals_str})"
+        )
+
+        op.execute(
+            f"ALTER TABLE {table} ADD CONSTRAINT {constraint_name} "
+            f"CHECK (({column})::text = ANY (ARRAY[{vals_str}]))"
+        )
 
 
 def downgrade() -> None:
-    # Phase 1: Drop ALL existing CHECK constraints first
-    for table, columns in ENUM_MAP.items():
-        for column in columns:
-            _drop_constraint(table, column)
-
-    # Phase 2: Update all data from lowercase to UPPERCASE
-    for table, columns in ENUM_MAP.items():
-        for column, (old_vals, new_vals) in columns.items():
-            for old, new in zip(old_vals, new_vals):
-                op.execute(
-                    f"UPDATE {table} SET {column} = '{old}' WHERE {column} = '{new}'"
-                )
-
-    # Phase 3: Create new CHECK constraints with UPPERCASE values
-    for table, columns in ENUM_MAP.items():
-        for column, (old_vals, _) in columns.items():
-            _create_constraint(table, column, old_vals)
+    for table, column, _ in COLUMN_ENUMS:
+        op.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS ck_{table}_{column}")

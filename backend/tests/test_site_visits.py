@@ -93,7 +93,7 @@ async def test_site_visit_crud_and_pdf(sv_lead: User) -> None:
         response = await client.get(
             "/api/v1/site-visits", headers=headers, params={"project_id": project_id}
         )
-        assert any(v["id"] == visit["id"] for v in response.json())
+        assert any(v["id"] == visit["id"] for v in response.json()["items"])
 
         response = await client.patch(
             f"/api/v1/site-visits/{visit['id']}",
@@ -203,7 +203,7 @@ async def test_employee_reads_project_visits_but_cannot_manage(
 
         response = await client.get("/api/v1/site-visits", headers=headers)
         assert response.status_code == 200
-        assert any(v["id"] == visit_id for v in response.json())
+        assert any(v["id"] == visit_id for v in response.json()["items"])
 
         response = await client.get(f"/api/v1/site-visits/{visit_id}", headers=headers)
         assert response.status_code == 200
@@ -247,7 +247,7 @@ async def test_employee_hidden_from_unrelated_project_visits(
 
         response = await client.get("/api/v1/site-visits", headers=headers)
         assert response.status_code == 200
-        assert not any(v["id"] == visit_id for v in response.json())
+        assert not any(v["id"] == visit_id for v in response.json()["items"])
 
         response = await client.get(f"/api/v1/site-visits/{visit_id}", headers=headers)
         assert response.status_code == 403

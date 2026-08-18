@@ -165,6 +165,13 @@ async def test_phase_update_recomputes_progress(project_lead: User) -> None:
         project = await _make_project(token)
         first_phase = project["phases"][0]
 
+        resp = await client.patch(
+            f"/api/v1/projects/{project['id']}/phases/{first_phase['id']}",
+            json={"status": "in_progress"},
+            headers=headers,
+        )
+        assert resp.status_code == 200
+
         updated = await client.patch(
             f"/api/v1/projects/{project['id']}/phases/{first_phase['id']}",
             json={"status": "completed", "completion_pct": 100},
@@ -184,6 +191,12 @@ async def test_delete_phase_reorders_and_recomputes(project_lead: User) -> None:
         project = await _make_project(token)
         phases = project["phases"]
         first, second, third = phases[0], phases[1], phases[2]
+
+        await client.patch(
+            f"/api/v1/projects/{project['id']}/phases/{third['id']}",
+            json={"status": "in_progress"},
+            headers=headers,
+        )
 
         await client.patch(
             f"/api/v1/projects/{project['id']}/phases/{third['id']}",

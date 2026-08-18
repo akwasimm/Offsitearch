@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import ExpenseStatus, InvoiceStatus, PaymentMethod
+from app.utils.enums import ExpenseStatus, InvoiceStatus, PaymentMethod, _enum_values
 
 
 class Invoice(TimestampMixin, Base):
@@ -30,13 +30,13 @@ class Invoice(TimestampMixin, Base):
     tax_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     total: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     status: Mapped[InvoiceStatus] = mapped_column(
-        SAEnum(InvoiceStatus, native_enum=False, length=15), default=InvoiceStatus.DRAFT, index=True
+        SAEnum(InvoiceStatus, native_enum=False, length=15, values_callable=_enum_values), default=InvoiceStatus.DRAFT, index=True
     )
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     payment_date: Mapped[date | None] = mapped_column(Date)
     payment_method: Mapped[PaymentMethod | None] = mapped_column(
-        SAEnum(PaymentMethod, native_enum=False, length=15)
+        SAEnum(PaymentMethod, native_enum=False, length=15, values_callable=_enum_values)
     )
     notes: Mapped[str | None] = mapped_column(Text)
     terms: Mapped[str | None] = mapped_column(Text)
@@ -76,7 +76,7 @@ class Expense(TimestampMixin, Base):
     paid_by: Mapped[str | None] = mapped_column(String(80))
     receipt_path: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[ExpenseStatus] = mapped_column(
-        SAEnum(ExpenseStatus, native_enum=False, length=15), default=ExpenseStatus.PENDING, index=True
+        SAEnum(ExpenseStatus, native_enum=False, length=15, values_callable=_enum_values), default=ExpenseStatus.PENDING, index=True
     )
     approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

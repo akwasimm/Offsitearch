@@ -85,7 +85,7 @@ async def test_notice_create_and_publish_gating(comm_admin: User, comm_employee:
         emp_headers = {"Authorization": f"Bearer {emp_token}"}
         response = await client.get("/api/v1/notices", headers=emp_headers)
         assert response.status_code == 200
-        assert any(n["title"] == "Policy update" for n in response.json())
+        assert any(n["title"] == "Policy update" for n in response.json()["items"])
 
         response = await client.patch(
             f"/api/v1/notices/{notice['id']}", headers=emp_headers, json={"is_active": False}
@@ -123,12 +123,12 @@ async def test_notice_future_publish_hidden_from_employees(
         emp_token = await _login(client, EMP_EMAIL, EMP_PASSWORD)
         emp_headers = {"Authorization": f"Bearer {emp_token}"}
         response = await client.get("/api/v1/notices", headers=emp_headers)
-        assert not any(n["id"] == notice_id for n in response.json())
+        assert not any(n["id"] == notice_id for n in response.json()["items"])
 
         response = await client.get(
             "/api/v1/notices?include_inactive=true", headers=emp_headers
         )
-        assert not any(n["id"] == notice_id for n in response.json())
+        assert not any(n["id"] == notice_id for n in response.json()["items"])
 
 
 async def test_meeting_create_invite_notify_and_rsvp(
@@ -159,7 +159,7 @@ async def test_meeting_create_invite_notify_and_rsvp(
         response = await client.get("/api/v1/notifications", headers=emp_headers)
         assert any(
             n["type"] == "meeting" and n["link"] == f"/meetings/{meeting['id']}"
-            for n in response.json()
+            for n in response.json()["items"]
         )
 
         response = await client.post(
@@ -170,7 +170,7 @@ async def test_meeting_create_invite_notify_and_rsvp(
         assert response.json()["my_rsvp"] == "accepted"
 
         response = await client.get("/api/v1/meetings", headers=emp_headers)
-        assert any(m["id"] == meeting["id"] and m["my_rsvp"] == "accepted" for m in response.json())
+        assert any(m["id"] == meeting["id"] and m["my_rsvp"] == "accepted" for m in response.json()["items"])
 
 
 async def test_meeting_requires_lead(comm_employee: User) -> None:
@@ -196,7 +196,7 @@ async def test_notifications_workflow(comm_lead: User, comm_employee: User) -> N
         assert response.status_code == 200
         unread_before = response.json()["count"]
 
-        items = (await client.get("/api/v1/notifications", headers=emp_headers)).json()
+        items = (await client.get("/api/v1/notifications", headers=emp_headers)).json()["items"]
         unread_ids = [n["id"] for n in items if n["read_at"] is None]
 
         response = await client.post("/api/v1/notifications/read-all", headers=emp_headers)

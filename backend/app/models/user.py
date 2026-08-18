@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import EmploymentType, UserRole
+from app.utils.enums import EmploymentType, UserRole, _enum_values
 
 
 class User(TimestampMixin, Base):
@@ -20,7 +20,7 @@ class User(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(
-        SAEnum(UserRole, native_enum=False, length=20), default=UserRole.EMPLOYEE, index=True
+        SAEnum(UserRole, native_enum=False, length=20, values_callable=_enum_values), default=UserRole.EMPLOYEE, index=True
     )
     department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"), index=True)
     designation: Mapped[str | None] = mapped_column(String(120))
@@ -35,7 +35,7 @@ class User(TimestampMixin, Base):
     profile_photo: Mapped[str | None] = mapped_column(String(255))
     skills: Mapped[list[str] | None] = mapped_column(ARRAY(String))
     employment_type: Mapped[EmploymentType] = mapped_column(
-        SAEnum(EmploymentType, native_enum=False, length=20), default=EmploymentType.FULL_TIME
+        SAEnum(EmploymentType, native_enum=False, length=20, values_callable=_enum_values), default=EmploymentType.FULL_TIME
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
 

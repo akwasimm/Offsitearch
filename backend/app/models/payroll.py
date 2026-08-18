@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import PayrollStatus
+from app.utils.enums import PayrollStatus, _enum_values
 
 
 class PayrollRun(TimestampMixin, Base):
@@ -16,7 +16,7 @@ class PayrollRun(TimestampMixin, Base):
     month: Mapped[int] = mapped_column(Integer)
     year: Mapped[int] = mapped_column(Integer)
     status: Mapped[PayrollStatus] = mapped_column(
-        SAEnum(PayrollStatus, native_enum=False, length=20), default=PayrollStatus.DRAFT
+        SAEnum(PayrollStatus, native_enum=False, length=20, values_callable=_enum_values), default=PayrollStatus.DRAFT
     )
     processed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

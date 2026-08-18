@@ -93,7 +93,7 @@ class PhaseOut(BaseModel):
     end_date: date | None
     status: str
     completion_pct: Decimal
-    studio_fee: Decimal | None
+    studio_fee: Decimal | None = None
 
 
 class ProjectListItem(BaseModel):
@@ -101,44 +101,44 @@ class ProjectListItem(BaseModel):
     project_code: str
     name: str
     project_type: str
-    client_id: int | None
-    client_name: str | None
-    location: str | None
+    client_id: int | None = None
+    client_name: str | None = None
+    location: str | None = None
     status: str
-    project_lead_id: int | None
-    lead_name: str | None
+    project_lead_id: int | None = None
+    lead_name: str | None = None
     priority: str
-    start_date: date | None
-    end_date: date | None
+    start_date: date | None = None
+    end_date: date | None = None
     progress_pct: Decimal
     hours_logged: Decimal = Decimal("0")
-    budget: Decimal | None
-    studio_fee: Decimal | None
+    budget: Decimal | None = None
+    studio_fee: Decimal | None = None
 
 
 class ProjectOut(BaseModel):
     id: int
     project_code: str
     name: str
-    description: str | None
+    description: str | None = None
     project_type: str
-    category: str | None
-    client_id: int | None
-    client_name: str | None
-    location: str | None
-    plot_area: Decimal | None
-    built_up_area: Decimal | None
-    no_of_floors: str | None
-    coordinates: str | None
-    budget: Decimal | None
-    studio_fee: Decimal | None
-    fee_type: str | None
-    fee_percent: Decimal | None
-    start_date: date | None
-    end_date: date | None
+    category: str | None = None
+    client_id: int | None = None
+    client_name: str | None = None
+    location: str | None = None
+    plot_area: Decimal | None = None
+    built_up_area: Decimal | None = None
+    no_of_floors: str | None = None
+    coordinates: str | None = None
+    budget: Decimal | None = None
+    studio_fee: Decimal | None = None
+    fee_type: str | None = None
+    fee_percent: Decimal | None = None
+    start_date: date | None = None
+    end_date: date | None = None
     status: str
-    project_lead_id: int | None
-    lead_name: str | None
+    project_lead_id: int | None = None
+    lead_name: str | None = None
     priority: str
     progress_pct: Decimal
     hours_logged: Decimal = Decimal("0")

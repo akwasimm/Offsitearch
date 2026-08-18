@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import PhaseStatus, ProjectStatus, ProjectType
+from app.utils.enums import PhaseStatus, ProjectStatus, ProjectType, _enum_values
 
 
 class Project(TimestampMixin, Base):
@@ -17,7 +17,7 @@ class Project(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     project_type: Mapped[ProjectType] = mapped_column(
-        SAEnum(ProjectType, native_enum=False, length=20)
+        SAEnum(ProjectType, native_enum=False, length=20, values_callable=_enum_values)
     )
     category: Mapped[str | None] = mapped_column(String(80))
     client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id"), index=True)
@@ -33,7 +33,7 @@ class Project(TimestampMixin, Base):
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[ProjectStatus] = mapped_column(
-        SAEnum(ProjectStatus, native_enum=False, length=20), default=ProjectStatus.DRAFT, index=True
+        SAEnum(ProjectStatus, native_enum=False, length=20, values_callable=_enum_values), default=ProjectStatus.DRAFT, index=True
     )
     project_lead_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     priority: Mapped[str] = mapped_column(String(10), default="medium")
@@ -80,7 +80,7 @@ class ProjectPhase(TimestampMixin, Base):
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[PhaseStatus] = mapped_column(
-        SAEnum(PhaseStatus, native_enum=False, length=20), default=PhaseStatus.NOT_STARTED
+        SAEnum(PhaseStatus, native_enum=False, length=20, values_callable=_enum_values), default=PhaseStatus.NOT_STARTED
     )
     completion_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0)
     studio_fee: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))

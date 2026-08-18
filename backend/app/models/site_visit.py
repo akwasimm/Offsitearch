@@ -5,7 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import SiteVisitStatus
+from app.utils.enums import SiteVisitStatus, _enum_values
 
 
 class SiteVisit(TimestampMixin, Base):
@@ -17,7 +17,7 @@ class SiteVisit(TimestampMixin, Base):
     start_time: Mapped[Time | None] = mapped_column(Time)
     end_time: Mapped[Time | None] = mapped_column(Time)
     status: Mapped[SiteVisitStatus] = mapped_column(
-        SAEnum(SiteVisitStatus, native_enum=False, length=15), default=SiteVisitStatus.SCHEDULED
+        SAEnum(SiteVisitStatus, native_enum=False, length=15, values_callable=_enum_values), default=SiteVisitStatus.SCHEDULED
     )
     purpose: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)

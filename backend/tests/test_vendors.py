@@ -93,7 +93,7 @@ async def test_vendor_crud_and_permissions(ven_admin: User, ven_employee: User) 
 
         listing = await client.get("/api/v1/vendors?category=contractor", headers=admin_headers)
         assert listing.status_code == 200
-        row = next(v for v in listing.json() if v["id"] == vendor_id)
+        row = next(v for v in listing.json()["items"] if v["id"] == vendor_id)
         assert row["project_count"] == 1
 
         profile = await client.get(f"/api/v1/vendors/{vendor_id}", headers=admin_headers)
@@ -127,4 +127,4 @@ async def test_vendor_crud_and_permissions(ven_admin: User, ven_employee: User) 
         assert after.json()["is_active"] is False
 
         listing_after = await client.get("/api/v1/vendors", headers=admin_headers)
-        assert all(v["id"] != vendor_id for v in listing_after.json())
+        assert all(v["id"] != vendor_id for v in listing_after.json()["items"])

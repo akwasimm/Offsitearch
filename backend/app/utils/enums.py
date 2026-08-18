@@ -1,6 +1,11 @@
 from enum import Enum
 
 
+def _enum_values(enum_class: type[Enum]) -> list[str]:
+    """Return lowercase string values for a str Enum, used by SAEnum columns."""
+    return [e.value for e in enum_class]
+
+
 class UserRole(str, Enum):
     SUPER_ADMIN = "super_admin"
     ADMIN = "admin"

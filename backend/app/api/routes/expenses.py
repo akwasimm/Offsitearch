@@ -102,7 +102,10 @@ async def decide_expense(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     expense = await _get_expense_or_404(db, expense_id)
-    return await finance_service.decide_expense(db, expense, payload.approve, current_user)
+    try:
+        return await finance_service.decide_expense(db, expense, payload.approve, current_user)
+    except FinanceError as exc:
+        raise _finance_error(exc) from exc
 
 
 @router.get("/{expense_id}/receipt")

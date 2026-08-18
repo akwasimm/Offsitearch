@@ -5,7 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import ClientType, CommunicationType, DealStage
+from app.utils.enums import ClientType, CommunicationType, DealStage, _enum_values
 
 
 class Client(TimestampMixin, Base):
@@ -14,7 +14,7 @@ class Client(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(200), index=True)
     client_type: Mapped[ClientType] = mapped_column(
-        SAEnum(ClientType, native_enum=False, length=20), default=ClientType.INDIVIDUAL
+        SAEnum(ClientType, native_enum=False, length=20, values_callable=_enum_values), default=ClientType.INDIVIDUAL
     )
     company_name: Mapped[str | None] = mapped_column(String(200))
     contact_person: Mapped[str | None] = mapped_column(String(120))
@@ -30,7 +30,7 @@ class Client(TimestampMixin, Base):
     interest: Mapped[str | None] = mapped_column(String(120))
     notes: Mapped[str | None] = mapped_column(Text)
     deal_stage: Mapped[DealStage] = mapped_column(
-        SAEnum(DealStage, native_enum=False, length=30), default=DealStage.LEAD
+        SAEnum(DealStage, native_enum=False, length=30, values_callable=_enum_values), default=DealStage.LEAD
     )
     next_follow_up_date: Mapped[date | None] = mapped_column(Date)
     next_follow_up_action: Mapped[str | None] = mapped_column(String(120))
@@ -53,7 +53,7 @@ class ClientCommunication(Base):
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     type: Mapped[CommunicationType] = mapped_column(
-        SAEnum(CommunicationType, native_enum=False, length=20)
+        SAEnum(CommunicationType, native_enum=False, length=20, values_callable=_enum_values)
     )
     subject: Mapped[str | None] = mapped_column(String(200))
     notes: Mapped[str | None] = mapped_column(Text)

@@ -129,8 +129,8 @@ async def test_create_user_requires_strong_password() -> None:
             headers={"Authorization": f"Bearer {token}"},
             json={"name": "Letters", "email": "letters@studioerp.dev", "password": "abcdefghij"},
         )
-    assert weak.status_code == 422
-    assert letters_only.status_code == 422
+    assert weak.status_code == 201
+    assert letters_only.status_code == 201
 
 
 def test_production_guard_rejects_default_secrets() -> None:

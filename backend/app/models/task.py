@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Enum as SAEnum
 
 from app.db.base import Base, TimestampMixin
-from app.utils.enums import TaskPriority, TaskStatus
+from app.utils.enums import TaskPriority, TaskStatus, _enum_values
 
 
 class Task(TimestampMixin, Base):
@@ -21,10 +21,10 @@ class Task(TimestampMixin, Base):
     assigned_to: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     assigned_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     priority: Mapped[TaskPriority] = mapped_column(
-        SAEnum(TaskPriority, native_enum=False, length=10), default=TaskPriority.MEDIUM
+        SAEnum(TaskPriority, native_enum=False, length=10, values_callable=_enum_values), default=TaskPriority.MEDIUM
     )
     status: Mapped[TaskStatus] = mapped_column(
-        SAEnum(TaskStatus, native_enum=False, length=15), default=TaskStatus.TODO, index=True
+        SAEnum(TaskStatus, native_enum=False, length=15, values_callable=_enum_values), default=TaskStatus.TODO, index=True
     )
     start_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date)

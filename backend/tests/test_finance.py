@@ -443,20 +443,20 @@ async def test_overdue_and_list_filters(fin_admin: User) -> None:
         )
 
         listing = await client.get("/api/v1/invoices", headers=headers)
-        all_ids = [row["id"] for row in listing.json()]
+        all_ids = [row["id"] for row in listing.json()["items"]]
         assert invoice_id in all_ids and paid_id in all_ids
         by_status = await client.get(
             f"/api/v1/invoices?status={overdue.json()['invoice_number']}", headers=headers
         )
         assert by_status.status_code == 200
         by_status = await client.get("/api/v1/invoices?status=overdue", headers=headers)
-        assert invoice_id in [row["id"] for row in by_status.json()]
+        assert invoice_id in [row["id"] for row in by_status.json()["items"]]
         by_client = await client.get(f"/api/v1/invoices?client_id={client_id}", headers=headers)
-        assert invoice_id in [row["id"] for row in by_client.json()]
+        assert invoice_id in [row["id"] for row in by_client.json()["items"]]
         by_search = await client.get(
             f"/api/v1/invoices?search={overdue.json()['invoice_number']}", headers=headers
         )
-        assert [row["id"] for row in by_search.json()] == [invoice_id]
+        assert [row["id"] for row in by_search.json()["items"]] == [invoice_id]
 
 
 async def test_get_invoice_and_pdf_404(fin_admin: User) -> None:
@@ -495,11 +495,11 @@ async def test_expense_project_and_month_filters(fin_admin: User) -> None:
         filtered = await client.get(
             f"/api/v1/expenses?project_id={project_id}&month=1&year=2025", headers=headers
         )
-        assert old_id in [row["id"] for row in filtered.json()]
+        assert old_id in [row["id"] for row in filtered.json()["items"]]
         filtered_other_month = await client.get(
             "/api/v1/expenses?month=6&year=2025", headers=headers
         )
-        assert old_id not in [row["id"] for row in filtered_other_month.json()]
+        assert old_id not in [row["id"] for row in filtered_other_month.json()["items"]]
 
         bad_project = await client.post(
             "/api/v1/expenses",

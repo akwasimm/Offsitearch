@@ -181,8 +181,21 @@ async def bulk_mark(
     entries: list,
 ) -> None:
     deduped = {entry.user_id: entry for entry in entries}
+    user_ids = list(deduped.keys())
+
+    # Batch-fetch existing records for all users on this date (eliminates N+1)
+    existing_stmt = select(Attendance).where(
+        Attendance.user_id.in_(user_ids),
+        Attendance.date == date_,
+    )
+    existing_records = (await db.execute(existing_stmt)).scalars().all()
+    existing_map = {r.user_id: r for r in existing_records}
+
+    # Load settings once (eliminates repeated per-iteration load)
+    cfg = await load_attendance_settings(db)
+
     for user_id, entry in deduped.items():
-        record = await attendance_repository.get_by_user_date(db, user_id, date_)
+        record = existing_map.get(user_id)
         if record is None:
             record = Attendance(
                 user_id=user_id,
@@ -203,9 +216,12 @@ async def bulk_mark(
         if entry.check_out_time is not None:
             record.check_out_time = entry.check_out_time
             if entry.check_in_time is not None:
-                cfg = await load_attendance_settings(db)
                 record.total_hours = compute_total_hours(
                     entry.check_in_time, entry.check_out_time, cfg["working_hours"]
+                )
+            elif record.check_in_time is not None:
+                record.total_hours = compute_total_hours(
+                    record.check_in_time, entry.check_out_time, cfg["working_hours"]
                 )
     await db.commit()
 

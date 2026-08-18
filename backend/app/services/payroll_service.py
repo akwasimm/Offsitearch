@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -73,9 +73,33 @@ async def _compute_entries(db: AsyncSession, month: int, year: int) -> list[dict
         .order_by(User.name)
     )
     rows = (await db.execute(stmt)).all()
+
+    # Batch-fetch working days for all staff in one query (eliminates N+1)
+    start = date(year, month, 1)
+    end = date(year, month + 1, 1) if month < 12 else date(year + 1, 1, 1)
+    user_ids = [user.id for user, _, _ in rows]
+    attendance_stmt = (
+        select(Attendance.user_id, Attendance.date)
+        .where(
+            Attendance.user_id.in_(user_ids),
+            Attendance.date >= start,
+            Attendance.date < end,
+            Attendance.status.in_(_WORK_DAY_STATUSES),
+        )
+    )
+    attendance_rows = (await db.execute(attendance_stmt)).all()
+    # Group dates by user_id, exclude holidays
+    user_dates: dict[int, set[date]] = {}
+    for uid, dt in attendance_rows:
+        user_dates.setdefault(uid, set()).add(dt)
+    working_days_map = {
+        uid: sum(1 for d in dates if d not in holidays)
+        for uid, dates in user_dates.items()
+    }
+
     entries: list[dict] = []
     for user, salary, department_name in rows:
-        working_days = await _working_days_for(db, user.id, month, year, holidays)
+        working_days = working_days_map.get(user.id, 0)
         ratio = (Decimal(working_days) / Decimal(payable)) if payable else Decimal("0")
         monthly_gross = (salary.basic or 0) + (salary.hra or 0) + (salary.special_allowance or 0)
         gross = _q(Decimal(monthly_gross) * ratio)

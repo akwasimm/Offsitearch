@@ -293,8 +293,11 @@ def build_invoice_pdf(data: dict) -> bytes:
     )
 
 
-async def _expense_dict(db: AsyncSession, expense: Expense) -> dict:
-    project = await db.get(Project, expense.project_id) if expense.project_id else None
+async def _expense_dict(db: AsyncSession, expense: Expense, projects: dict[int, "Project"] | None = None) -> dict:
+    if projects is not None:
+        project = projects.get(expense.project_id) if expense.project_id else None
+    else:
+        project = await db.get(Project, expense.project_id) if expense.project_id else None
     return {
         "id": expense.id,
         "category": expense.category,
@@ -331,7 +334,15 @@ async def list_expenses(
         end = date(year, month + 1, 1) if month < 12 else date(year + 1, 1, 1)
         stmt = stmt.where(Expense.expense_date >= start, Expense.expense_date < end)
     rows = (await db.execute(stmt)).scalars().all()
-    return [await _expense_dict(db, expense) for expense in rows]
+    # Batch-fetch all referenced projects (eliminates N+1)
+    project_ids = {e.project_id for e in rows if e.project_id}
+    projects_map: dict[int, Project] = {}
+    if project_ids:
+        proj_rows = (
+            await db.execute(select(Project).where(Project.id.in_(project_ids)))
+        ).scalars().all()
+        projects_map = {p.id: p for p in proj_rows}
+    return [await _expense_dict(db, expense, projects_map) for expense in rows]
 
 
 async def create_expense(

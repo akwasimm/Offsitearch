@@ -244,21 +244,22 @@ async def cancel_leave(db: AsyncSession, user: User, leave_id: int) -> Leave:
 async def _mark_attendance_on_leave(db: AsyncSession, leave: Leave) -> None:
     """Write ON_LEAVE attendance rows for each working day of an approved leave."""
     holidays = await get_holiday_dates(db, leave.from_date, leave.to_date)
-    for day in _iter_days(leave.from_date, leave.to_date):
-        if day.weekday() >= 5 or day in holidays:
-            continue
-        existing = (
-            (
-                await db.execute(
-                    select(Attendance).where(
-                        Attendance.user_id == leave.user_id, Attendance.date == day
-                    )
-                )
-            )
-            .scalars()
-            .first()
-        )
-        if existing is not None:
+    working_days = [
+        day for day in _iter_days(leave.from_date, leave.to_date)
+        if day.weekday() < 5 and day not in holidays
+    ]
+    if not working_days:
+        return
+
+    # Batch-fetch existing attendance for the entire leave range (eliminates N+1)
+    existing_stmt = select(Attendance.date).where(
+        Attendance.user_id == leave.user_id,
+        Attendance.date.in_(working_days),
+    )
+    existing_dates = set((await db.execute(existing_stmt)).scalars().all())
+
+    for day in working_days:
+        if day in existing_dates:
             continue
         db.add(
             Attendance(

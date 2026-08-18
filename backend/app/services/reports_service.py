@@ -276,34 +276,47 @@ async def hr_report(db: AsyncSession, month: int, year: int) -> dict:
         AttendanceStatus.HALF_DAY,
         AttendanceStatus.WORK_FROM_HOME,
     )
+
+    # Batch-fetch all attendance records for the month (eliminates N+1)
+    user_ids = [user.id for user, _ in user_rows]
+    att_stmt = (
+        select(Attendance.user_id, Attendance.status)
+        .where(
+            Attendance.user_id.in_(user_ids),
+            Attendance.date >= date(year, month, 1),
+            Attendance.date <= _month_end(year, month),
+        )
+    )
+    att_rows = (await db.execute(att_stmt)).all()
+    att_by_user: dict[int, list] = {}
+    for uid, status in att_rows:
+        att_by_user.setdefault(uid, []).append(status)
+
+    # Batch-fetch leave totals for all users (eliminates N+1)
+    leave_stmt = (
+        select(Leave.user_id, func.coalesce(func.sum(Leave.total_days), 0))
+        .where(
+            Leave.user_id.in_(user_ids),
+            Leave.status == LeaveStatus.APPROVED,
+            Leave.from_date >= date(year, 1, 1),
+            Leave.from_date <= date(year, 12, 31),
+        )
+        .group_by(Leave.user_id)
+    )
+    leave_rows = (await db.execute(leave_stmt)).all()
+    leave_map = {uid: total for uid, total in leave_rows}
+
     detail: list[dict] = []
     total_present = 0
     total_absent = 0
     for user, department_name in user_rows:
-        records = (
-            await db.execute(
-                select(Attendance).where(
-                    Attendance.user_id == user.id,
-                    Attendance.date >= date(year, month, 1),
-                    Attendance.date <= _month_end(year, month),
-                )
-            )
-        ).scalars().all()
-        present = sum(1 for record in records if record.status in present_statuses)
-        absent = sum(1 for record in records if record.status == AttendanceStatus.ABSENT)
+        statuses = att_by_user.get(user.id, [])
+        present = sum(1 for s in statuses if s in present_statuses)
+        absent = sum(1 for s in statuses if s == AttendanceStatus.ABSENT)
         marked = present + absent
         total_present += present
         total_absent += absent
-        leaves_year = (
-            await db.execute(
-                select(func.coalesce(func.sum(Leave.total_days), 0)).where(
-                    Leave.user_id == user.id,
-                    Leave.status == LeaveStatus.APPROVED,
-                    Leave.from_date >= date(year, 1, 1),
-                    Leave.from_date <= date(year, 12, 31),
-                )
-            )
-        ).scalar_one()
+        leaves_year = leave_map.get(user.id, 0)
         detail.append(
             {
                 "employee_id": user.employee_id,

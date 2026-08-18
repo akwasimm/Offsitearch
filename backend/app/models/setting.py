@@ -10,6 +10,6 @@ class Setting(TimestampMixin, Base):
     __table_args__ = (UniqueConstraint("group", "key", name="uq_settings_group_key"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    group: Mapped[str] = mapped_column(String(60))
+    group: Mapped[str] = mapped_column(String(60), index=True)
     key: Mapped[str] = mapped_column(String(120))
     value: Mapped[dict] = mapped_column(JSONB)

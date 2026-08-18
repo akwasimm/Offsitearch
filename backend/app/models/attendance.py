@@ -31,6 +31,7 @@ class Attendance(TimestampMixin, Base):
     status: Mapped[AttendanceStatus] = mapped_column(
         SAEnum(AttendanceStatus, native_enum=False, length=20),
         default=AttendanceStatus.PRESENT,
+        index=True,
     )
     late_minutes: Mapped[int] = mapped_column(Integer, default=0)
     total_hours: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))

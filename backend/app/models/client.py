@@ -34,7 +34,7 @@ class Client(TimestampMixin, Base):
     )
     next_follow_up_date: Mapped[date | None] = mapped_column(Date)
     next_follow_up_action: Mapped[str | None] = mapped_column(String(120))
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
 
     referred_client = relationship("Client", remote_side=[id], foreign_keys=[referred_by])
     projects = relationship("Project", back_populates="client")

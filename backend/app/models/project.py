@@ -33,13 +33,13 @@ class Project(TimestampMixin, Base):
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[ProjectStatus] = mapped_column(
-        SAEnum(ProjectStatus, native_enum=False, length=20), default=ProjectStatus.DRAFT
+        SAEnum(ProjectStatus, native_enum=False, length=20), default=ProjectStatus.DRAFT, index=True
     )
     project_lead_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     priority: Mapped[str] = mapped_column(String(10), default="medium")
     progress_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0)
     hours_logged: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
 
     client = relationship("Client", back_populates="projects")
     lead = relationship("User", foreign_keys=[project_lead_id])

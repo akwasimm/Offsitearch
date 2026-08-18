@@ -24,7 +24,7 @@ class Task(TimestampMixin, Base):
         SAEnum(TaskPriority, native_enum=False, length=10), default=TaskPriority.MEDIUM
     )
     status: Mapped[TaskStatus] = mapped_column(
-        SAEnum(TaskStatus, native_enum=False, length=15), default=TaskStatus.TODO
+        SAEnum(TaskStatus, native_enum=False, length=15), default=TaskStatus.TODO, index=True
     )
     start_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date)

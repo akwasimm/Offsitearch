@@ -18,7 +18,7 @@ class Notice(TimestampMixin, Base):
         SAEnum(NoticeImportance, native_enum=False, length=10), default=NoticeImportance.MEDIUM
     )
     is_pinned: Mapped[bool] = mapped_column(Boolean, default=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     publish_date: Mapped[date | None] = mapped_column(Date)
     expiry_date: Mapped[date | None] = mapped_column(Date)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)

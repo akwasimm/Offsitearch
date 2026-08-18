@@ -6,6 +6,10 @@ from app.db.base import Base, TimestampMixin
 
 class Notification(TimestampMixin, Base):
     __tablename__ = "notifications"
+    __table_args__ = (
+        # Composite index for unread_count: WHERE user_id = ? AND read_at IS NULL
+        # Handled via Alembic migration (index name: ix_notifications_user_read).
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)

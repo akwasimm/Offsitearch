@@ -23,14 +23,14 @@ class Invoice(TimestampMixin, Base):
     invoice_number: Mapped[str] = mapped_column(String(30), unique=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"), index=True)
     project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
-    invoice_date: Mapped[date] = mapped_column(Date)
-    due_date: Mapped[date] = mapped_column(Date)
+    invoice_date: Mapped[date] = mapped_column(Date, index=True)
+    due_date: Mapped[date] = mapped_column(Date, index=True)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     tax_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0)
     tax_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     total: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     status: Mapped[InvoiceStatus] = mapped_column(
-        SAEnum(InvoiceStatus, native_enum=False, length=15), default=InvoiceStatus.DRAFT
+        SAEnum(InvoiceStatus, native_enum=False, length=15), default=InvoiceStatus.DRAFT, index=True
     )
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
@@ -68,15 +68,15 @@ class Expense(TimestampMixin, Base):
     __tablename__ = "expenses"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    category: Mapped[str] = mapped_column(String(80))
+    category: Mapped[str] = mapped_column(String(80), index=True)
     description: Mapped[str | None] = mapped_column(Text)
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
-    expense_date: Mapped[date | None] = mapped_column(Date)
+    expense_date: Mapped[date | None] = mapped_column(Date, index=True)
     project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     paid_by: Mapped[str | None] = mapped_column(String(80))
     receipt_path: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[ExpenseStatus] = mapped_column(
-        SAEnum(ExpenseStatus, native_enum=False, length=15), default=ExpenseStatus.PENDING
+        SAEnum(ExpenseStatus, native_enum=False, length=15), default=ExpenseStatus.PENDING, index=True
     )
     approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -16,6 +16,7 @@ from app.schemas.client import (
     CommunicationOut,
 )
 from app.services import client_service
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import ClientError
 
@@ -62,6 +63,7 @@ async def create_client(
         client = await client_service.create_client(db, payload)
     except ClientError as exc:
         raise _client_error(exc) from exc
+    await log_audit(db, current_user, "create", "client", entity_id=str(client.id))
     return client_service._client_dict(client)
 
 
@@ -89,6 +91,7 @@ async def update_client(
         updated = await client_service.update_client(db, client, payload)
     except ClientError as exc:
         raise _client_error(exc) from exc
+    await log_audit(db, current_user, "update", "client", entity_id=str(client_id))
     return client_service._client_dict(updated)
 
 
@@ -100,6 +103,7 @@ async def delete_client(
 ):
     client = await _get_or_404(db, client_id)
     await client_service.soft_delete(db, client)
+    await log_audit(db, current_user, "delete", "client", entity_id=str(client_id))
 
 
 @router.get("/{client_id}/communications", response_model=list[CommunicationOut])
@@ -126,6 +130,8 @@ async def add_communication(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     try:
-        return await client_service.add_communication(db, client_id, current_user, payload)
+        result = await client_service.add_communication(db, client_id, current_user, payload)
     except ClientError as exc:
         raise _client_error(exc) from exc
+    await log_audit(db, current_user, "create", "client_communication", entity_id=str(client_id))
+    return result

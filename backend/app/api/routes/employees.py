@@ -1,8 +1,6 @@
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -94,6 +92,9 @@ async def create_employee(
         user, password = await employee_service.create_employee(db, payload)
     except EmployeeError as exc:
         raise _employee_error(exc) from exc
+    await log_audit(db, current_user, "create", "employee", entity_id=str(user.id))
+    from app.services.email_service import send_welcome_email
+    await send_welcome_email(user.email, user.name, password)
     profile = await employee_service.get_profile(db, user.id)
     return EmployeeCreateOut(**profile, generated_password=password)
 
@@ -149,6 +150,7 @@ async def update_employee(
         )
     except EmployeeError as exc:
         raise _employee_error(exc) from exc
+    await log_audit(db, current_user, "update", "employee", entity_id=str(user_id))
     return ProfileOut.model_validate(await employee_service.get_profile(db, updated.id))
 
 
@@ -160,6 +162,7 @@ async def delete_employee(
 ):
     target = await _get_or_404(db, user_id)
     await employee_service.soft_delete(db, target)
+    await log_audit(db, current_user, "delete", "employee", entity_id=str(user_id))
 
 
 @router.get("/{user_id}/attendance-summary")
@@ -195,7 +198,9 @@ async def put_salary(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    return await employee_service.upsert_salary(db, user_id, payload)
+    result = await employee_service.upsert_salary(db, user_id, payload)
+    await log_audit(db, current_user, "upsert", "salary", entity_id=str(user_id))
+    return result
 
 
 @router.get("/{user_id}/documents", response_model=PaginatedResponse[DocumentOut])
@@ -229,9 +234,11 @@ async def upload_document(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Empty file")
     from app.utils.upload import ALLOWED_DOCUMENT_EXTENSIONS, validate_upload
     validate_upload(file, content, allowed=ALLOWED_DOCUMENT_EXTENSIONS, label="document")
-    return await employee_service.store_document(
+    result = await employee_service.store_document(
         db, user_id, current_user, doc_type, file.filename or "document", content
     )
+    await log_audit(db, current_user, "create", "employee_document", entity_id=str(user_id))
+    return result
 
 
 @router.get("/{user_id}/documents/{doc_id}/download")
@@ -260,14 +267,18 @@ async def download_document(
     )
     if doc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
-    path = employee_service.document_path(doc)
-    from app.core.config import settings as _cfg
-    upload_root = Path(_cfg.upload_dir).resolve()
-    if not path.resolve().is_relative_to(upload_root):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path")
-    if not path.exists():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File missing on disk")
-    return FileResponse(str(path), filename=doc.file_name)
+    from app.core.storage import get_storage
+
+    storage = get_storage()
+    try:
+        content = await storage.download(doc.file_path)
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File missing from storage")
+    return Response(
+        content=content,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{doc.file_name}"'},
+    )
 
 
 @router.delete(

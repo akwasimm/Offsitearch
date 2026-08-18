@@ -16,6 +16,7 @@ from app.schemas.task import (
     TaskUpdate,
 )
 from app.services import project_service, task_service
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import TaskError
 
@@ -105,6 +106,7 @@ async def create_task(
     except TaskError as exc:
         raise _task_error(exc) from exc
     await _notify_assignment(db, task.assigned_to, task, current_user)
+    await log_audit(db, current_user, "create", "task", entity_id=str(task.id))
     return await task_service.get_task(db, task.id)
 
 
@@ -177,6 +179,7 @@ async def update_task(
         raise _task_error(exc) from exc
     if payload.assigned_to is not None and payload.assigned_to != old_assignee:
         await _notify_assignment(db, payload.assigned_to, updated, current_user)
+    await log_audit(db, current_user, "update", "task", entity_id=str(task_id))
     return await task_service.get_task(db, updated.id)
 
 
@@ -193,6 +196,7 @@ async def delete_task(
     if not can_manage:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     await task_service.soft_delete(db, task)
+    await log_audit(db, current_user, "delete", "task", entity_id=str(task_id))
 
 
 @router.post(
@@ -208,6 +212,7 @@ async def add_checklist_item(
     if not await _can_view_task(db, task, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     item = await task_service.add_checklist_item(db, task, payload)
+    await log_audit(db, current_user, "create", "task_checklist", entity_id=str(item.id))
     return {
         "id": item.id,
         "task_id": item.task_id,
@@ -230,6 +235,7 @@ async def toggle_checklist_item(
         item = await task_service.toggle_checklist_item(db, task, item_id)
     except TaskError as exc:
         raise _task_error(exc) from exc
+    await log_audit(db, current_user, "update", "task_checklist", entity_id=str(item_id))
     return {
         "id": item.id,
         "task_id": item.task_id,

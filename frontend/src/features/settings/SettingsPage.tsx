@@ -1,23 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Save, Settings as SettingsIcon } from 'lucide-react';
+import { Loader2, Save, Settings as SettingsIcon, Globe } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { getSettings, upsertSettings } from '../../api/settings';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
+import { useAuthStore } from '../../store/authStore';
+import { canAccess } from '../../lib/constants';
 import type { Setting } from '../../lib/types';
 import { HolidaysTab } from './HolidaysTab';
 import { SecurityTab } from './SecurityTab';
 import { UsersTab } from './UsersTab';
+import RateLimitDashboard from './RateLimitDashboard';
 
-type TabKey = 'company' | 'attendance' | 'leave' | 'holidays' | 'users' | 'security';
+type TabKey = 'company' | 'attendance' | 'leave' | 'holidays' | 'users' | 'security' | 'language' | 'api-monitor';
 
-const TABS: { key: TabKey; label: string }[] = [
+const BASE_TABS: { key: TabKey; label: string }[] = [
   { key: 'company', label: 'Company' },
   { key: 'attendance', label: 'Attendance' },
   { key: 'leave', label: 'Leave Policy' },
   { key: 'holidays', label: 'Holidays' },
   { key: 'users', label: 'Users' },
   { key: 'security', label: 'Security' },
+  { key: 'language', label: 'Language' },
 ];
 
 const inputClass =
@@ -28,6 +34,12 @@ const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function SettingsPage() {
   const [tab, setTab] = useState<TabKey>('company');
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = !!user && canAccess(user.role, 'admin');
+
+  const tabs = isAdmin
+    ? [...BASE_TABS, { key: 'api-monitor' as TabKey, label: 'API Monitor' }]
+    : BASE_TABS;
 
   return (
     <div className="space-y-6">
@@ -39,7 +51,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-surface p-1">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
@@ -58,6 +70,8 @@ export default function SettingsPage() {
       {tab === 'holidays' && <HolidaysTab />}
       {tab === 'users' && <UsersTab />}
       {tab === 'security' && <SecurityTab />}
+      {tab === 'language' && <LanguageTab />}
+      {tab === 'api-monitor' && isAdmin && <RateLimitDashboard />}
     </div>
   );
 }
@@ -365,6 +379,54 @@ function LeaveTab() {
         </Field>
       </div>
     </SettingsForm>
+  );
+}
+
+function LanguageTab() {
+  const { t } = useTranslation();
+  const currentLang = i18n.language?.startsWith('hi') ? 'hi' : 'en';
+
+  function changeLang(lang: string) {
+    i18n.changeLanguage(lang);
+  }
+
+  return (
+    <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy/10 text-navy">
+          <Globe className="h-5 w-5" />
+        </div>
+        <div>
+          <h2 className="text-base font-bold text-ink">{t('settings.language')}</h2>
+          <p className="text-sm text-muted">{t('settings.languageDescription')}</p>
+        </div>
+      </div>
+      <div className="mt-5 flex flex-col gap-3">
+        {[
+          { value: 'en', label: t('language.en') },
+          { value: 'hi', label: t('language.hi') },
+        ].map((opt) => (
+          <label
+            key={opt.value}
+            className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition ${
+              currentLang === opt.value
+                ? 'border-orange bg-orange/5 text-ink'
+                : 'border-border text-graphite hover:border-orange/30'
+            }`}
+          >
+            <input
+              type="radio"
+              name="language"
+              value={opt.value}
+              checked={currentLang === opt.value}
+              onChange={() => changeLang(opt.value)}
+              className="accent-orange"
+            />
+            <span className="text-sm font-medium">{opt.label}</span>
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 

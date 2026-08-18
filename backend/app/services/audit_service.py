@@ -12,6 +12,8 @@ async def log_audit(
     entity_type: str,
     entity_id: str | None = None,
     details: dict[str, Any] | None = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
 ) -> None:
     db.add(
         AuditLog(
@@ -20,5 +22,7 @@ async def log_audit(
             entity_type=entity_type,
             entity_id=str(entity_id) if entity_id is not None else None,
             details=details,
+            ip_address=ip_address,
+            user_agent=user_agent,
         )
     )

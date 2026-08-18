@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   ArrowRight,
@@ -21,9 +22,10 @@ const REMEMBER_EMAIL_KEY = 'offsite-remember-email';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const inputClass =
-  'h-10 w-full rounded-md border bg-surface pl-10 text-sm text-ink placeholder:text-muted outline-none transition focus:ring-2 focus:ring-navy/15';
+  'h-10 w-full rounded-md border border-border bg-surface pl-10 text-sm text-ink placeholder:text-muted outline-none transition focus:ring-2 focus:ring-navy/15';
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState(() => localStorage.getItem(REMEMBER_EMAIL_KEY) ?? '');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(() => Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY)));
@@ -47,17 +49,17 @@ export default function LoginPage() {
     let valid = true;
 
     if (!value) {
-      setEmailError('Enter your studio email.');
+      setEmailError(t('auth.emailRequired'));
       valid = false;
     } else if (!EMAIL_RE.test(value)) {
-      setEmailError('Enter a valid email address.');
+      setEmailError(t('auth.emailInvalid'));
       valid = false;
     } else {
       setEmailError(null);
     }
 
     if (!password) {
-      setPasswordError('Enter your password.');
+      setPasswordError(t('auth.passwordRequired'));
       valid = false;
     } else {
       setPasswordError(null);
@@ -81,7 +83,7 @@ export default function LoginPage() {
       { email: email.trim(), password },
       {
         onSuccess: () => navigate(from, { replace: true }),
-        onError: () => setFormError('Incorrect email or password.'),
+        onError: () => setFormError(t('auth.loginError')),
       },
     );
   }
@@ -106,19 +108,17 @@ export default function LoginPage() {
         <div className="relative z-10 max-w-md">
           <div className="mb-6 h-px w-12 bg-orange" aria-hidden="true" />
           <h1 className="text-display font-semibold tracking-tight text-white">
-            Your studio, off the whiteboard.
+            {t('auth.sidebarTagline')}
           </h1>
           <p className="mt-4 text-sm leading-6 text-white/70">
-            People, projects, documents, and finance —
-            <br />
-            one quiet, precise workspace.
+            {t('auth.sidebarDescription')}
           </p>
 
           <ul className="mt-8 space-y-2.5">
             {[
-              { icon: FolderKanban, label: 'Projects & timelines' },
-              { icon: CalendarCheck, label: 'Team attendance & leaves' },
-              { icon: FileText, label: 'Documents & finance' },
+              { icon: FolderKanban, label: t('auth.featureProjects') },
+              { icon: CalendarCheck, label: t('auth.featureAttendance') },
+              { icon: FileText, label: t('auth.featureDocuments') },
             ].map((item) => (
               <li
                 key={item.label}
@@ -135,7 +135,7 @@ export default function LoginPage() {
 
         <div className="relative z-10 flex items-center gap-3 text-xs text-white/50">
           <OffsiteMark className="h-4 w-4" />
-          OFFSITE · Internal studio workspace
+          {t('auth.internalWorkspace')}
         </div>
       </aside>
 
@@ -153,9 +153,9 @@ export default function LoginPage() {
             </span>
 
             <h2 className="text-2xl font-bold leading-9 tracking-tight text-ink">
-              Welcome back
+              {t('auth.loginTitle')}
             </h2>
-            <p className="mt-1 text-sm text-muted">Sign in with your studio account to continue.</p>
+            <p className="mt-1 text-sm text-muted">{t('auth.loginSubtitle')}</p>
 
             {formError && (
               <div className="mt-5">
@@ -166,7 +166,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink">
-                  Email
+                  {t('auth.email')}
                 </label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -181,7 +181,7 @@ export default function LoginPage() {
                       if (emailError) setEmailError(null);
                       if (formError) setFormError(null);
                     }}
-                    placeholder="Enter your studio email"
+                    placeholder={t('auth.enterEmail')}
                     aria-invalid={Boolean(emailError)}
                     aria-describedby={emailError ? 'email-error' : undefined}
                     className={`${inputClass} ${emailError ? 'border-danger/60 focus:border-danger/60' : 'border-border focus:border-navy/50'}`}
@@ -197,7 +197,7 @@ export default function LoginPage() {
 
               <div>
                 <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink">
-                  Password
+                  {t('auth.password')}
                 </label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -212,7 +212,7 @@ export default function LoginPage() {
                       if (passwordError) setPasswordError(null);
                       if (formError) setFormError(null);
                     }}
-                    placeholder="Enter your password"
+                    placeholder={t('auth.enterPassword')}
                     aria-invalid={Boolean(passwordError)}
                     aria-describedby={passwordError ? 'password-error' : undefined}
                     className={`${inputClass} pr-10 ${passwordError ? 'border-danger/60 focus:border-danger/60' : 'border-border focus:border-navy/50'}`}
@@ -220,7 +220,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                     className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-muted transition hover:text-ink"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -242,7 +242,7 @@ export default function LoginPage() {
                     onChange={(e) => setRemember(e.target.checked)}
                     className="h-4 w-4 rounded border-border accent-orange"
                   />
-                  Remember me
+                  {t('auth.rememberMe')}
                 </label>
               </div>
 
@@ -253,13 +253,13 @@ export default function LoginPage() {
                 rightIcon={<ArrowRight className="h-4 w-4" />}
                 className="w-full"
               >
-                {login.isPending ? 'Signing in…' : 'Sign in'}
+                {login.isPending ? t('auth.signingIn') : t('auth.signIn')}
               </Button>
             </form>
           </div>
 
           <p className="mt-6 text-center text-xs text-muted">
-            Access is managed by your studio administrator.
+            {t('auth.accessManaged')}
           </p>
         </div>
       </main>

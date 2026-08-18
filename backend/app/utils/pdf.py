@@ -59,6 +59,8 @@ class PdfBuilder:
     def __init__(self) -> None:
         self.pages: list[list[str]] = [[]]
         self.y = MARGIN
+        self._fill_color = "0 0 0"
+        self._stroke_color = "0 0 0"
 
     def _new_page(self) -> None:
         self.pages.append([])
@@ -68,9 +70,45 @@ class PdfBuilder:
         if self.y + needed > PAGE_H - MARGIN:
             self._new_page()
 
+    def set_fill_color(self, r: int, g: int, b: int) -> None:
+        """Set fill color (0-255 range)."""
+        self._fill_color = f"{r/255:.3f} {g/255:.3f} {b/255:.3f}"
+
+    def set_stroke_color(self, r: int, g: int, b: int) -> None:
+        """Set stroke color."""
+        self._stroke_color = f"{r/255:.3f} {g/255:.3f} {b/255:.3f}"
+
+    def draw_rect(self, x: float, y: float, w: float, h: float, fill: bool = True, stroke: bool = False) -> None:
+        """Draw a rectangle. Coordinates are top-left origin."""
+        op = ""
+        if fill:
+            self.pages[-1].append(f"{self._fill_color} rg")
+            op += "f"
+        if stroke:
+            self.pages[-1].append(f"{self._stroke_color} RG")
+            op += "S" if not fill else "B"
+        y_pdf = PAGE_H - y - h
+        self.pages[-1].append(f"{x:.2f} {y_pdf:.2f} {w:.2f} {h:.2f} re {op}")
+
+    def draw_line(self, x1: float, y1: float, x2: float, y2: float) -> None:
+        """Draw a line using the current stroke color."""
+        self.pages[-1].append(f"{self._stroke_color} RG")
+        self.pages[-1].append(f"{x1:.2f} {PAGE_H - y1:.2f} m {x2:.2f} {PAGE_H - y2:.2f} l S")
+
     def fixed(self, x: float, y_top: float, value: str, size: float = 10, bold: bool = False) -> None:
         font = "F2" if bold else "F1"
         y_pdf = PAGE_H - y_top
+        self.pages[-1].append(
+            f"BT /{font} {size:.1f} Tf {x:.1f} {y_pdf:.1f} Td ({_escape_text(value)}) Tj ET"
+        )
+
+    def fixed_color(self, x: float, y_top: float, value: str, size: float = 10, bold: bool = False,
+                    r: int = 0, g: int = 0, b: int = 0) -> None:
+        """Draw text with a specific color."""
+        font = "F2" if bold else "F1"
+        y_pdf = PAGE_H - y_top
+        color = f"{r/255:.3f} {g/255:.3f} {b/255:.3f}"
+        self.pages[-1].append(f"{color} rg")
         self.pages[-1].append(
             f"BT /{font} {size:.1f} Tf {x:.1f} {y_pdf:.1f} Td ({_escape_text(value)}) Tj ET"
         )
@@ -86,6 +124,19 @@ class PdfBuilder:
             )
             self.y += size * 1.45
 
+    def text_color(self, x: float, value: str, size: float = 10, bold: bool = False, width: float | None = None,
+                   r: int = 0, g: int = 0, b: int = 0) -> None:
+        """Draw text with a specific color. Does NOT advance pdf.y (use text() for that)."""
+        font = "F2" if bold else "F1"
+        color = f"{r/255:.3f} {g/255:.3f} {b/255:.3f}"
+        lines = _wrap(value, width, size) if width else [value]
+        for line in lines:
+            y_pdf = PAGE_H - self.y
+            self.pages[-1].append(f"{color} rg")
+            self.pages[-1].append(
+                f"BT /{font} {size:.1f} Tf {x:.1f} {y_pdf:.1f} Td ({_escape_text(line)}) Tj ET"
+            )
+
     def line(self, x1: float, y1: float, x2: float, y2: float, width: float = 0.7) -> None:
         self.pages[-1].append(
             f"{width:.2f} w {x1:.1f} {PAGE_H - y1:.1f} m {x2:.1f} {PAGE_H - y2:.1f} l S"
@@ -97,7 +148,19 @@ class PdfBuilder:
     def money(self, value: Decimal | float) -> str:
         return f"{Decimal(value):,.2f}"
 
+    def _render_page_numbers(self) -> None:
+        """Add 'Page X of Y' to every page footer."""
+        total = len(self.pages)
+        for i in range(total):
+            self.pages[i].append(f"{self._fill_color} rg")
+            y_pdf = PAGE_H - (PAGE_H - 24)
+            self.pages[i].append(
+                f"BT /F1 8.0 Tf {PAGE_W / 2:.1f} {y_pdf:.1f} Td "
+                f"({_escape_text(f'Page {i + 1} of {total}')}) Tj ET"
+            )
+
     def render(self) -> bytes:
+        self._render_page_numbers()
         n_pages = len(self.pages)
         kids = " ".join(f"{6 + 2 * i} 0 R" for i in range(n_pages))
         objects: list[bytes] = []
@@ -137,6 +200,30 @@ class PdfBuilder:
         return buf.getvalue()
 
 
+async def _get_studio_info(db) -> dict:
+    """Read studio/company profile from the settings table."""
+    from app.models import Setting
+    from sqlalchemy import select
+    result = await db.execute(
+        select(Setting).where(Setting.group == "company", Setting.key == "profile")
+    )
+    setting = result.scalar_one_or_none()
+    return setting.value if setting else {
+        "name": STUDIO_NAME,
+        "address": list(STUDIO_ADDRESS_LINES),
+        "gstin": "29AAAAA0000A1Z5",
+    }
+
+
+# -- Color palette (matches frontend design system) -----------------------------------
+_NAVY = (0x26, 0x3B, 0x4D)
+_ORANGE = (0xD9, 0x82, 0x2B)
+_ROW_ALT = (0xF8, 0xF9, 0xFA)
+_WHITE = (0xFF, 0xFF, 0xFF)
+_DARK_TEXT = (0x1A, 0x1A, 0x1A)
+_MUTED_TEXT = (0x66, 0x66, 0x66)
+
+
 def invoice_pdf(
     invoice_number: str,
     client_name: str,
@@ -151,70 +238,142 @@ def invoice_pdf(
     paid_amount: Decimal,
     notes: str | None = None,
     terms: str | None = None,
+    studio_info: dict | None = None,
 ) -> bytes:
+    # Resolve studio info ---------------------------------------------------------
+    info = studio_info or {}
+    studio_name = info.get("name", STUDIO_NAME)
+    address_lines = info.get("address", list(STUDIO_ADDRESS_LINES))
+    gstin = info.get("gstin", "29AAAAA0000A1Z5")
+
     pdf = PdfBuilder()
-    pdf.fixed(MARGIN, MARGIN, STUDIO_NAME, 16, bold=True)
-    y = MARGIN + 20
-    for line in STUDIO_ADDRESS_LINES:
-        pdf.fixed(MARGIN, y, line, 9)
-        y += 13
-    pdf.fixed(PAGE_W - MARGIN - 120, MARGIN, "INVOICE", 20, bold=True)
-    pdf.fixed(PAGE_W - MARGIN - 120, MARGIN + 26, f"No: {invoice_number}", 10, bold=True)
-    pdf.fixed(PAGE_W - MARGIN - 120, MARGIN + 39, f"Date: {invoice_date.isoformat()}", 10)
-    pdf.fixed(PAGE_W - MARGIN - 120, MARGIN + 52, f"Due: {due_date.isoformat()}", 10)
-    pdf.fixed(PAGE_W - MARGIN - 120, MARGIN + 65, f"Status: {status.upper()}", 10, bold=True)
 
-    y += 8
-    pdf.hline(y)
-    y += 24
-    pdf.text(MARGIN, "BILLED TO", 9, bold=True)
+    # -- Header bar (navy background) ---------------------------------------------
+    pdf.set_fill_color(*_NAVY)
+    pdf.draw_rect(0, 0, PAGE_W, 72, fill=True)
+    pdf.set_fill_color(*_WHITE)
+    pdf.fixed_color(MARGIN, 16, "INVOICE", 22, bold=True, r=255, g=255, b=255)
+    pdf.fixed_color(PAGE_W - MARGIN - 160, 16, invoice_number, 12, bold=True, r=255, g=255, b=255)
+    pdf.fixed_color(PAGE_W - MARGIN - 160, 34, f"Date: {invoice_date.isoformat()}", 9, r=255, g=255, b=255)
+    pdf.fixed_color(PAGE_W - MARGIN - 160, 48, f"Due: {due_date.isoformat()}", 9, r=255, g=255, b=255)
+    pdf.y = 82
+
+    # -- Company info + status badge ----------------------------------------------
+    pdf.set_fill_color(*_DARK_TEXT)
+    pdf.fixed(MARGIN, pdf.y, studio_name, 13, bold=True)
+    y_addr = pdf.y + 16
+    for line in address_lines:
+        pdf.fixed(MARGIN, y_addr, line, 8)
+        y_addr += 11
+    pdf.fixed(MARGIN, y_addr, f"GSTIN: {gstin}", 8)
+
+    # Status badge (right-aligned)
+    pdf.set_fill_color(*_NAVY)
+    badge_x = PAGE_W - MARGIN - 80
+    pdf.draw_rect(badge_x, pdf.y - 2, 80, 20, fill=True)
+    pdf.fixed_color(badge_x + 8, pdf.y, status.upper(), 9, bold=True, r=255, g=255, b=255)
+
+    pdf.y = max(y_addr + 16, pdf.y + 28)
+
+    # -- Billed To ----------------------------------------------------------------
+    pdf.text(MARGIN, "BILL TO", 8, bold=True)
+    pdf.set_fill_color(*_DARK_TEXT)
     pdf.text(MARGIN, client_name, 11, bold=True)
-    y = pdf.y + 12
+    pdf.y += 16
 
-    header_y = y
-    pdf.fixed(MARGIN, header_y, "DESCRIPTION", 9, bold=True)
-    pdf.fixed(MARGIN + 300, header_y, "QTY", 9, bold=True)
-    pdf.fixed(MARGIN + 360, header_y, "RATE", 9, bold=True)
-    pdf.fixed(MARGIN + 440, header_y, "AMOUNT", 9, bold=True)
-    pdf.hline(header_y + 16)
-    pdf.y = header_y + 28
-    for item in items:
-        pdf.text(MARGIN, str(item.get("description", "")), 9, width=280)
-        pdf.fixed(MARGIN + 300, pdf.y, f"{item.get('quantity', 0):.2f}", 9)
-        pdf.fixed(MARGIN + 360, pdf.y, f"{item.get('rate', 0):,.2f}", 9)
-        pdf.fixed(MARGIN + 440, pdf.y, f"{item.get('amount', 0):,.2f}", 9)
-        pdf.y += 16
+    # -- Table header (navy bar) --------------------------------------------------
+    table_x = MARGIN
+    col_desc = MARGIN
+    col_qty = MARGIN + 300
+    col_rate = MARGIN + 370
+    col_amount = MARGIN + 440
+    table_w = PAGE_W - 2 * MARGIN
+    row_h = 22
 
-    pdf.hline(pdf.y)
+    pdf.set_fill_color(*_NAVY)
+    pdf.draw_rect(table_x, pdf.y - 4, table_w, row_h, fill=True)
+    pdf.fixed_color(col_desc + 4, pdf.y, "DESCRIPTION", 8, bold=True, r=255, g=255, b=255)
+    pdf.fixed_color(col_qty, pdf.y, "QTY", 8, bold=True, r=255, g=255, b=255)
+    pdf.fixed_color(col_rate, pdf.y, "RATE", 8, bold=True, r=255, g=255, b=255)
+    pdf.fixed_color(col_amount, pdf.y, "AMOUNT", 8, bold=True, r=255, g=255, b=255)
+    pdf.y += row_h + 4
+
+    # -- Line items (alternating rows) -------------------------------------------
+    for idx, item in enumerate(items):
+        line_start_y = pdf.y
+        # Measure height by drawing description text
+        pdf.text(col_desc + 4, str(item.get("description", "")), 9, width=280)
+        line_end_y = pdf.y
+        row_height = max(line_end_y - line_start_y, 18)
+
+        # Draw alternating row background
+        if idx % 2 == 0:
+            pdf.set_fill_color(*_ROW_ALT)
+            pdf.draw_rect(table_x, line_start_y - 4, table_w, row_height + 8, fill=True)
+
+        # Re-draw description on top of background
+        pdf.text_color(col_desc + 4, str(item.get("description", "")), 9, r=0x1A, g=0x1A, b=0x1A, width=280)
+        pdf.fixed_color(col_qty, line_start_y, f"{item.get('quantity', 0):.2f}", 9, r=0x1A, g=0x1A, b=0x1A)
+        pdf.fixed_color(col_rate, line_start_y, f"{item.get('rate', 0):,.2f}", 9, r=0x1A, g=0x1A, b=0x1A)
+        pdf.fixed_color(col_amount, line_start_y, f"{item.get('amount', 0):,.2f}", 9, r=0x1A, g=0x1A, b=0x1A)
+        pdf.y = line_end_y + 4
+
+    # Table bottom border
+    pdf.set_stroke_color(*_NAVY)
+    pdf.draw_line(table_x, pdf.y, table_x + table_w, pdf.y)
+    pdf.y += 16
+
+    # -- Totals section (right-aligned) ------------------------------------------
+    totals_x = MARGIN + 280
+    label_x = totals_x
+    value_x = PAGE_W - MARGIN
+
+    pdf.set_fill_color(*_DARK_TEXT)
+    pdf.fixed(label_x, pdf.y, "Subtotal", 9)
+    pdf.fixed_color(value_x - 60, pdf.y, f"{subtotal:,.2f}", 9, bold=True, r=0x1A, g=0x1A, b=0x1A)
+    pdf.y += 16
+
+    pdf.fixed(label_x, pdf.y, f"Tax ({tax_percent:g}%)", 9)
+    pdf.fixed_color(value_x - 60, pdf.y, f"{tax_amount:,.2f}", 9, bold=True, r=0x1A, g=0x1A, b=0x1A)
+    pdf.y += 16
+
+    # Total line
+    pdf.set_stroke_color(*_NAVY)
+    pdf.draw_line(label_x, pdf.y, value_x, pdf.y)
     pdf.y += 8
-    pdf.fixed(MARGIN + 360, pdf.y, "Subtotal", 9)
-    pdf.fixed(MARGIN + 440, pdf.y, f"{subtotal:,.2f}", 9, bold=True)
-    pdf.y += 16
-    pdf.fixed(MARGIN + 360, pdf.y, f"Tax ({tax_percent:g}%)", 9)
-    pdf.fixed(MARGIN + 440, pdf.y, f"{tax_amount:,.2f}", 9, bold=True)
-    pdf.y += 16
-    pdf.fixed(MARGIN + 360, pdf.y, "Total", 10, bold=True)
-    pdf.fixed(MARGIN + 440, pdf.y, f"{total:,.2f}", 10, bold=True)
-    pdf.y += 16
-    pdf.fixed(MARGIN + 360, pdf.y, "Paid", 9)
-    pdf.fixed(MARGIN + 440, pdf.y, f"{paid_amount:,.2f}", 9)
-    pdf.y += 16
-    pdf.fixed(MARGIN + 360, pdf.y, "Balance Due", 10, bold=True)
-    pdf.fixed(MARGIN + 440, pdf.y, f"{total - paid_amount:,.2f}", 10, bold=True)
+    pdf.fixed(label_x, pdf.y, "Total", 10, bold=True)
+    pdf.fixed_color(value_x - 60, pdf.y, f"{total:,.2f}", 10, bold=True, r=0x1A, g=0x1A, b=0x1A)
+    pdf.y += 18
 
+    pdf.fixed(label_x, pdf.y, "Paid", 9)
+    pdf.fixed_color(value_x - 60, pdf.y, f"{paid_amount:,.2f}", 9, r=0x1A, g=0x1A, b=0x1A)
+    pdf.y += 18
+
+    # -- Balance Due (orange highlight) -------------------------------------------
+    balance = total - paid_amount
+    pdf.set_fill_color(*_ORANGE)
+    pdf.draw_rect(label_x - 8, pdf.y - 4, table_w - 260, 26, fill=True)
+    pdf.fixed_color(label_x, pdf.y, "BALANCE DUE", 10, bold=True, r=255, g=255, b=255)
+    pdf.fixed_color(value_x - 60, pdf.y, f"{balance:,.2f}", 10, bold=True, r=255, g=255, b=255)
+    pdf.y += 30
+
+    # -- Notes / Terms ------------------------------------------------------------
     if notes or terms:
-        pdf.y += 24
+        pdf.y += 12
         if notes:
-            pdf.text(MARGIN, "NOTES", 9, bold=True)
+            pdf.text_color(MARGIN, "NOTES", 8, bold=True, r=0x66, g=0x66, b=0x66)
             pdf.text(MARGIN, notes, 9, width=PAGE_W - 2 * MARGIN)
         if terms:
-            pdf.text(MARGIN, "TERMS", 9, bold=True)
+            pdf.text_color(MARGIN, "TERMS", 8, bold=True, r=0x66, g=0x66, b=0x66)
             pdf.text(MARGIN, terms, 9, width=PAGE_W - 2 * MARGIN)
 
-    pdf.y = PAGE_H - MARGIN - 16
-    pdf.hline(pdf.y)
-    pdf.fixed(MARGIN, pdf.y + 8, "Thank you for your business.", 8)
-    pdf.fixed(MARGIN, pdf.y + 20, "Generated by StudioERP", 8)
+    # -- Footer -------------------------------------------------------------------
+    footer_y = PAGE_H - MARGIN - 20
+    pdf.set_stroke_color(*_NAVY)
+    pdf.draw_line(MARGIN, footer_y, PAGE_W - MARGIN, footer_y)
+    pdf.fixed_color(MARGIN, footer_y + 6, "Thank you for your business.", 8, r=0x66, g=0x66, b=0x66)
+    pdf.fixed_color(MARGIN, footer_y + 18, "Generated by StudioERP", 8, r=0x66, g=0x66, b=0x66)
+
     return pdf.render()
 
 

@@ -16,7 +16,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
-from app.core.config import settings
 from app.db.session import get_db
 from app.models import Project, SiteVisit, User
 from app.schemas.auth import MessageResponse
@@ -202,16 +201,18 @@ async def download_photo(
     photo = await site_visit_service.get_photo(db, photo_id)
     if photo.site_visit_id != visit.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    path = Path(settings.upload_dir) / photo.file_path
-    upload_root = Path(settings.upload_dir).resolve()
-    if not path.resolve().is_relative_to(upload_root):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path")
-    if not path.exists():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo file missing")
+    from app.core.storage import get_storage
+
+    storage = get_storage()
+    try:
+        content = await storage.download(photo.file_path)
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo file missing from storage")
+    filename = Path(photo.file_path).name
     return Response(
-        content=path.read_bytes(),
+        content=content,
         media_type="application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="{path.name}"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

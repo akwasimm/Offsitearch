@@ -17,12 +17,12 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_roles
-from app.core.config import settings
 from app.db.session import get_db
 from app.models import Expense, User
 from app.schemas.common import PaginatedResponse
 from app.schemas.finance import ExpenseCreate, ExpenseDecisionIn, ExpenseOut
 from app.services import finance_service
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import FinanceError
 
@@ -87,11 +87,13 @@ async def create_expense(
         paid_by=paid_by,
     )
     try:
-        return await finance_service.create_expense(
+        result = await finance_service.create_expense(
             db, payload, receipt_content, receipt_suffix
         )
     except FinanceError as exc:
         raise _finance_error(exc) from exc
+    await log_audit(db, current_user, "create", "expense", entity_id=str(result["id"]))
+    return result
 
 
 @router.patch("/{expense_id}/approve", response_model=ExpenseOut)
@@ -103,9 +105,12 @@ async def decide_expense(
 ) -> dict:
     expense = await _get_expense_or_404(db, expense_id)
     try:
-        return await finance_service.decide_expense(db, expense, payload.approve, current_user)
+        result = await finance_service.decide_expense(db, expense, payload.approve, current_user)
     except FinanceError as exc:
         raise _finance_error(exc) from exc
+    action = "approve" if payload.approve else "reject"
+    await log_audit(db, current_user, action, "expense", entity_id=str(expense_id))
+    return result
 
 
 @router.get("/{expense_id}/receipt")
@@ -117,14 +122,16 @@ async def download_receipt(
     expense = await _get_expense_or_404(db, expense_id)
     if not expense.receipt_path:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No receipt uploaded")
-    path = Path(settings.upload_dir) / expense.receipt_path
-    upload_root = Path(settings.upload_dir).resolve()
-    if not path.resolve().is_relative_to(upload_root):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path")
-    if not path.exists():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Receipt file missing")
+    from app.core.storage import get_storage
+
+    storage = get_storage()
+    try:
+        content = await storage.download(expense.receipt_path)
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Receipt file missing from storage")
+    filename = Path(expense.receipt_path).name
     return Response(
-        content=path.read_bytes(),
+        content=content,
         media_type="application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="{path.name}"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

@@ -13,3 +13,5 @@ class AuditLog(TimestampMixin, Base):
     entity_type: Mapped[str] = mapped_column(String(60), index=True)
     entity_id: Mapped[str | None] = mapped_column(String(40))
     details: Mapped[dict | None] = mapped_column(JSON)
+    ip_address: Mapped[str | None] = mapped_column(String(45))
+    user_agent: Mapped[str | None] = mapped_column(String(255))

@@ -42,9 +42,8 @@ def database_setup():
     async def prepare() -> None:
         conn = await asyncpg.connect(base_dsn)
         try:
-            exists = await conn.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", TEST_DB)
-            if not exists:
-                await conn.execute(f'CREATE DATABASE "{TEST_DB}"')
+            await conn.execute(f'DROP DATABASE IF EXISTS "{TEST_DB}" WITH (FORCE)')
+            await conn.execute(f'CREATE DATABASE "{TEST_DB}"')
         finally:
             await conn.close()
 

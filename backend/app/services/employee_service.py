@@ -5,7 +5,6 @@ from pathlib import Path
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.core.security import generate_email, generate_numeric_password, hash_password
 from app.models import Attendance, Department, SalaryComponent, User
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate, SalaryUpdate
@@ -290,20 +289,19 @@ async def store_document(
     file_name: str,
     content: bytes,
 ) -> dict:
+    from app.core.storage import get_storage
     from app.models import EmployeeDocument
 
-    root = Path(settings.upload_dir)
-    root.mkdir(parents=True, exist_ok=True)
     safe_name = _sanitize_filename(file_name)
     stored_name = f"user_{user_id}_{doc_type}_{safe_name}"
-    path = root / stored_name
-    path.write_bytes(content)
+    storage = get_storage()
+    await storage.upload(stored_name, content)
 
     doc = EmployeeDocument(
         user_id=user_id,
         doc_type=doc_type,
         file_name=safe_name,
-        file_path=str(path),
+        file_path=stored_name,
         uploaded_by=uploader.id,
     )
     db.add(doc)
@@ -349,22 +347,16 @@ async def list_documents(db: AsyncSession, user_id: int, page: int = 1, page_siz
 
 
 async def delete_document(db: AsyncSession, doc) -> None:
-    """Delete document file from disk and DB record."""
+    """Delete document file from storage and DB record."""
+    from app.core.storage import get_storage
+
     try:
-        path = document_path(doc)
-        if path and path.is_file():
-            path.unlink()
+        storage = get_storage()
+        await storage.delete(doc.file_path)
     except Exception:
         pass
     await db.delete(doc)
     await db.commit()
-
-
-def document_path(doc) -> Path:
-    path = Path(doc.file_path)
-    if not path.is_absolute():
-        path = Path(settings.upload_dir) / path
-    return path
 
 
 async def list_departments(db: AsyncSession) -> list[dict]:

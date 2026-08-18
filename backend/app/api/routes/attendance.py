@@ -20,6 +20,7 @@ from app.schemas.attendance import (
 )
 from app.schemas.auth import MessageResponse
 from app.services import attendance_service
+from app.services.audit_service import log_audit
 from app.utils.enums import AttendanceStatus, UserRole
 from app.utils.errors import AttendanceError
 
@@ -54,6 +55,7 @@ async def check_in(
         record = await attendance_service.check_in(db, current_user, payload)
     except AttendanceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    await log_audit(db, current_user, "check_in", "attendance", entity_id=str(record.id))
     return _record_out(record)
 
 
@@ -67,6 +69,7 @@ async def check_out(
         record = await attendance_service.check_out(db, current_user, payload)
     except AttendanceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    await log_audit(db, current_user, "check_out", "attendance", entity_id=str(record.id))
     return _record_out(record)
 
 
@@ -157,6 +160,7 @@ async def bulk(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
     await attendance_service.bulk_mark(db, current_user, payload.date, payload.entries)
+    await log_audit(db, current_user, "bulk_mark", "attendance")
     return MessageResponse(
         message=f"Marked attendance for {len({e.user_id for e in payload.entries})} employee(s) on {payload.date}"
     )
@@ -173,6 +177,7 @@ async def patch_record(
         record = await attendance_service.update_record(db, record_id, payload)
     except AttendanceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    await log_audit(db, current_user, "update", "attendance", entity_id=str(record_id))
     return _record_out(record)
 
 

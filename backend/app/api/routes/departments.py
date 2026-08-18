@@ -12,6 +12,7 @@ from app.schemas.employee import (
     DepartmentUpdate,
 )
 from app.services import employee_service
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 
 router = APIRouter(prefix="/departments", tags=["departments"])
@@ -42,6 +43,7 @@ async def create_department(
     db.add(dept)
     await db.commit()
     await db.refresh(dept)
+    await log_audit(db, current_user, "create", "department", entity_id=str(dept.id))
     return dept
 
 
@@ -62,6 +64,7 @@ async def update_department(
             setattr(dept, field, value)
     await db.commit()
     await db.refresh(dept)
+    await log_audit(db, current_user, "update", "department", entity_id=str(department_id))
     return dept
 
 
@@ -88,3 +91,4 @@ async def delete_department(
         )
     await db.delete(dept)
     await db.commit()
+    await log_audit(db, current_user, "delete", "department", entity_id=str(department_id))

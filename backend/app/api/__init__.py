@@ -18,6 +18,7 @@ from app.api.routes import (
     notifications,
     payroll,
     projects,
+    rate_limit,
     reports,
     settings,
     site_visits,
@@ -52,3 +53,4 @@ api_router.include_router(notifications.router)
 api_router.include_router(site_visits.router)
 api_router.include_router(audit_logs.router)
 api_router.include_router(reports.router)
+api_router.include_router(rate_limit.router)

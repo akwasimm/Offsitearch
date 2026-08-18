@@ -1,3 +1,4 @@
+from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.seeds.data import (
     seed_clients,
@@ -20,3 +21,7 @@ async def init_db() -> None:
         await seed_leave_balances(db)
         await seed_clients(db)
         await seed_projects(db)
+        if settings.seed_demo:
+            from app.seeds.demo import seed_demo
+
+            await seed_demo(db)

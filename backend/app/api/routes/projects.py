@@ -21,6 +21,7 @@ from app.schemas.project import (
     TimelineOut,
 )
 from app.services import project_service
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import ProjectError
 
@@ -80,6 +81,7 @@ async def create_project(
         project = await project_service.create_project(db, payload)
     except ProjectError as exc:
         raise _project_error(exc) from exc
+    await log_audit(db, current_user, "create", "project", entity_id=str(project.id))
     return await project_service.get_project(db, project.id)
 
 
@@ -122,6 +124,7 @@ async def update_project(
         updated = await project_service.update_project(db, project, payload)
     except ProjectError as exc:
         raise _project_error(exc) from exc
+    await log_audit(db, current_user, "update", "project", entity_id=str(project_id))
     return await project_service.get_project(db, updated.id)
 
 
@@ -133,6 +136,7 @@ async def delete_project(
 ):
     project = await _get_or_404(db, project_id)
     await project_service.soft_delete(db, project)
+    await log_audit(db, current_user, "delete", "project", entity_id=str(project_id))
 
 
 @router.post("/{project_id}/team", response_model=ProjectTeamOut)
@@ -152,6 +156,7 @@ async def add_team_member(
     from app.models import User
 
     user = await db.get(User, payload.user_id)
+    await log_audit(db, current_user, "add", "project_team", entity_id=str(project_id))
     return {
         "id": payload.user_id,
         "user_id": user.id,
@@ -175,6 +180,7 @@ async def remove_team_member(
         await project_service.remove_team_member(db, project, user_id)
     except ProjectError as exc:
         raise _project_error(exc) from exc
+    await log_audit(db, current_user, "remove", "project_team", entity_id=str(project_id))
 
 
 @router.get("/{project_id}/board", response_model=BoardOut)
@@ -211,6 +217,7 @@ async def add_phase(
         phase = await project_service.add_phase(db, project, payload)
     except ProjectError as exc:
         raise _project_error(exc) from exc
+    await log_audit(db, current_user, "create", "project_phase", entity_id=str(phase.id))
     return {
         "id": phase.id,
         "project_id": phase.project_id,
@@ -241,6 +248,7 @@ async def update_phase(
         updated = await project_service.update_phase(db, project, phase, payload)
     except ProjectError as exc:
         raise _project_error(exc) from exc
+    await log_audit(db, current_user, "update", "project_phase", entity_id=str(phase_id))
     return {
         "id": updated.id,
         "project_id": updated.project_id,
@@ -267,3 +275,4 @@ async def delete_phase(
     if phase is None or phase.project_id != project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phase not found")
     await project_service.delete_phase(db, project, phase)
+    await log_audit(db, current_user, "delete", "project_phase", entity_id=str(phase_id))

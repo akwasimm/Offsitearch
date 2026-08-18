@@ -9,6 +9,7 @@ from app.models import Vendor, User
 from app.schemas.common import PaginatedResponse
 from app.schemas.vendor import VendorCreate, VendorListItem, VendorOut, VendorUpdate
 from app.services import vendor_service
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import VendorError
 
@@ -49,9 +50,11 @@ async def create_vendor(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     try:
-        return await vendor_service.create_vendor(db, payload)
+        result = await vendor_service.create_vendor(db, payload)
     except VendorError as exc:
         raise _vendor_error(exc) from exc
+    await log_audit(db, current_user, "create", "vendor", entity_id=str(result["id"]))
+    return result
 
 
 @router.get("/{vendor_id}", response_model=VendorOut)
@@ -75,9 +78,11 @@ async def update_vendor(
 ) -> dict:
     vendor = await _get_vendor_or_404(db, vendor_id)
     try:
-        return await vendor_service.update_vendor(db, vendor, payload)
+        result = await vendor_service.update_vendor(db, vendor, payload)
     except VendorError as exc:
         raise _vendor_error(exc) from exc
+    await log_audit(db, current_user, "update", "vendor", entity_id=str(vendor_id))
+    return result
 
 
 @router.delete("/{vendor_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -88,4 +93,5 @@ async def delete_vendor(
 ) -> Response:
     vendor = await _get_vendor_or_404(db, vendor_id)
     await vendor_service.soft_delete(db, vendor)
+    await log_audit(db, current_user, "delete", "vendor", entity_id=str(vendor_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

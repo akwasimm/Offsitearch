@@ -1,16 +1,14 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.models import Client, Expense, Invoice, InvoiceItem, Project, User
 from app.schemas.finance import ExpenseCreate, InvoiceCreate, InvoiceUpdate
 from app.utils.enums import ExpenseStatus, InvoiceStatus, PaymentMethod
 from app.utils.errors import FinanceError
-from app.utils.pdf import invoice_pdf
+from app.utils.pdf import invoice_pdf, _get_studio_info
 from app.utils.shared import q as _q, utc_now
 
 _PENNY = Decimal("0.01")
@@ -284,7 +282,9 @@ async def record_payment(
     return await get_invoice(db, invoice.id)
 
 
-def build_invoice_pdf(data: dict) -> bytes:
+async def build_invoice_pdf(db: AsyncSession, data: dict, studio_info: dict | None = None) -> bytes:
+    if studio_info is None:
+        studio_info = await _get_studio_info(db)
     return invoice_pdf(
         invoice_number=data["invoice_number"],
         client_name=data["client_name"] or f"Client #{data['client_id']}",
@@ -299,6 +299,7 @@ def build_invoice_pdf(data: dict) -> bytes:
         paid_amount=data["paid_amount"],
         notes=data.get("notes"),
         terms=data.get("terms"),
+        studio_info=studio_info,
     )
 
 
@@ -378,12 +379,13 @@ async def create_expense(
             raise FinanceError("Project not found", 404)
     receipt_path = None
     if receipt_content is not None:
-        folder = Path(settings.upload_dir) / "expenses"
-        folder.mkdir(parents=True, exist_ok=True)
+        from app.core.storage import get_storage
+
         filename = f"exp_{payload.expense_date or _today()}_{len(receipt_content)}{receipt_suffix}"
-        target = folder / filename
-        target.write_bytes(receipt_content)
-        receipt_path = f"expenses/{filename}"
+        storage_path = f"expenses/{filename}"
+        storage = get_storage()
+        await storage.upload(storage_path, receipt_content)
+        receipt_path = storage_path
     expense = Expense(
         category=payload.category,
         description=payload.description,

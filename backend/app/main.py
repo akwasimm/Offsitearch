@@ -96,6 +96,10 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
+from app.middleware.rate_limit_tracker import RateLimitTrackerMiddleware
+
+app.add_middleware(RateLimitTrackerMiddleware)
+
 
 # ── Request logging & request_id middleware ──────────────────────────────
 @app.middleware("http")

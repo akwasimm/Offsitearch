@@ -18,6 +18,7 @@ from app.schemas.auth import (
     UserOut,
 )
 from app.services import auth_service
+from app.services.audit_service import log_audit
 from app.utils.errors import AuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -55,6 +56,7 @@ async def login(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=exc.message) from exc
 
     record_success(key)
+    await log_audit(db, user, "login", "auth", entity_id=str(user.id))
     tokens = await auth_service.issue_tokens(db, user)
     return TokenResponse(**tokens, user=UserOut.model_validate(user))
 
@@ -79,6 +81,7 @@ async def logout(
     payload: LogoutRequest, db: Annotated[AsyncSession, Depends(get_db)]
 ) -> MessageResponse:
     await auth_service.revoke_refresh(db, payload.refresh_token)
+    await log_audit(db, None, "logout", "auth")
     return MessageResponse(message="Logged out successfully")
 
 
@@ -107,4 +110,5 @@ async def change_password(
         )
     current_user.password_hash = hash_password(payload.new_password)
     await db.commit()
+    await log_audit(db, current_user, "change_password", "auth", entity_id=str(current_user.id))
     return MessageResponse(message="Password changed successfully")

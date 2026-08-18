@@ -17,6 +17,7 @@ from app.schemas.leave import (
     TeamAvailabilityRow,
 )
 from app.services import leave_service
+from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import LeaveError
 
@@ -83,6 +84,7 @@ async def apply(
         leave = await leave_service.apply_leave(db, current_user, payload)
     except LeaveError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    await log_audit(db, current_user, "create", "leave", entity_id=str(leave.id))
     return _leave_out(leave)
 
 
@@ -96,6 +98,7 @@ async def cancel(
         leave = await leave_service.cancel_leave(db, current_user, leave_id)
     except LeaveError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    await log_audit(db, current_user, "cancel", "leave", entity_id=str(leave_id))
     return _leave_out(leave)
 
 
@@ -110,6 +113,16 @@ async def approve(
     except LeaveError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     await _notify_leave(db, leave, "approved")
+    from app.services.email_service import send_leave_status_email
+    target_user = await db.get(User, leave.user_id)
+    if target_user and target_user.email:
+        await send_leave_status_email(
+            target_user.email, target_user.name,
+            leave.leave_type.value,
+            leave.from_date.isoformat(), leave.to_date.isoformat(),
+            "approved",
+        )
+    await log_audit(db, current_user, "approve", "leave", entity_id=str(leave_id))
     return _leave_out(leave)
 
 
@@ -125,6 +138,16 @@ async def reject(
     except LeaveError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     await _notify_leave(db, leave, "rejected")
+    from app.services.email_service import send_leave_status_email
+    target_user = await db.get(User, leave.user_id)
+    if target_user and target_user.email:
+        await send_leave_status_email(
+            target_user.email, target_user.name,
+            leave.leave_type.value,
+            leave.from_date.isoformat(), leave.to_date.isoformat(),
+            "rejected", payload.reason,
+        )
+    await log_audit(db, current_user, "reject", "leave", entity_id=str(leave_id))
     return _leave_out(leave)
 
 

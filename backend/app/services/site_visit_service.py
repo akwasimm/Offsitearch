@@ -1,10 +1,8 @@
 import uuid
-from pathlib import Path
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.models import Project, SiteVisit, SiteVisitPhoto, User
 from app.schemas.site_visits import SiteVisitCreate, SiteVisitUpdate
 from app.utils.errors import SiteVisitError
@@ -203,15 +201,16 @@ async def update_visit(db: AsyncSession, visit: SiteVisit, payload: SiteVisitUpd
 
 
 async def delete_visit(db: AsyncSession, visit: SiteVisit) -> None:
+    from app.core.storage import get_storage
+
     photos = (
         await db.execute(
             select(SiteVisitPhoto).where(SiteVisitPhoto.site_visit_id == visit.id)
         )
     ).scalars().all()
+    storage = get_storage()
     for photo in photos:
-        path = Path(settings.upload_dir) / photo.file_path
-        if path.exists():
-            path.unlink()
+        await storage.delete(photo.file_path)
     await db.delete(visit)
     await db.commit()
 
@@ -224,13 +223,15 @@ async def add_photo(
     caption: str | None,
     user: User,
 ) -> dict:
-    folder = Path(settings.upload_dir) / "site_visits"
-    folder.mkdir(parents=True, exist_ok=True)
+    from app.core.storage import get_storage
+
     filename = f"sv_{visit.id}_{uuid.uuid4().hex[:8]}{suffix}"
-    (folder / filename).write_bytes(content)
+    storage_path = f"site_visits/{filename}"
+    storage = get_storage()
+    await storage.upload(storage_path, content)
     photo = SiteVisitPhoto(
         site_visit_id=visit.id,
-        file_path=f"site_visits/{filename}",
+        file_path=storage_path,
         caption=caption,
         uploaded_by=user.id,
     )

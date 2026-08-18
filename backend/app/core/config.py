@@ -38,7 +38,19 @@ class Settings(BaseSettings):
 
     login_max_attempts: int = 5
     login_rate_window_seconds: int = 300
+    seed_demo: bool = False
     gzip_min_size: int = 1024
+
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    email_from: str = "noreply@studioerp.dev"
+    email_enabled: bool = False
+
+    supabase_url: str = ""
+    supabase_key: str = ""
+    supabase_storage_bucket: str = "studio-erp-uploads"
 
     @model_validator(mode="after")
     def _guard_production(self) -> "Settings":

@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { DashboardSummary, TokenResponse, User } from '../lib/types';
+import type { DashboardSummary, TokenResponse } from '../lib/types';
 
 export async function login(email: string, password: string): Promise<TokenResponse> {
   const { data } = await api.post<TokenResponse>('/auth/login', { email, password });
@@ -8,11 +8,6 @@ export async function login(email: string, password: string): Promise<TokenRespo
 
 export async function logout(refreshToken: string): Promise<void> {
   await api.post('/auth/logout', { refresh_token: refreshToken });
-}
-
-export async function fetchMe(): Promise<User> {
-  const { data } = await api.get<User>('/auth/me');
-  return data;
 }
 
 export async function fetchDashboardSummary(): Promise<DashboardSummary> {

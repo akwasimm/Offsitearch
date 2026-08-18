@@ -15,7 +15,6 @@ import type {
   PhaseStatus,
   ProjectStatus,
   ProjectType,
-  RsvpStatus,
   SiteVisitStatus,
   TaskPriority,
   TaskStatus,
@@ -309,10 +308,6 @@ export const TASK_STATUS_META: Record<TaskStatus, StatusMeta> = {
   blocked: { label: 'Blocked', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
 };
 
-export const TASK_STATUS_ORDER: TaskStatus[] = ['todo', 'in_progress', 'review', 'done'];
-
-export const TASK_STATUS_OPTIONS: TaskStatus[] = ['todo', 'in_progress', 'review', 'done', 'blocked'];
-
 export function taskStatusMeta(status: TaskStatus) {
   return TASK_STATUS_META[status] ?? TASK_STATUS_META.todo;
 }
@@ -329,15 +324,6 @@ export const INVOICE_STATUS_META: Record<InvoiceStatus, StatusMeta> = {
   overdue: { label: 'Overdue', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
   cancelled: { label: 'Cancelled', dot: 'bg-graphite/40', cell: 'bg-graphite/10', badge: 'bg-graphite/10 text-muted' },
 };
-
-export const INVOICE_STATUS_ORDER: InvoiceStatus[] = [
-  'draft',
-  'sent',
-  'partial',
-  'paid',
-  'overdue',
-  'cancelled',
-];
 
 export function invoiceStatusMeta(status: InvoiceStatus) {
   return INVOICE_STATUS_META[status] ?? INVOICE_STATUS_META.draft;
@@ -433,15 +419,6 @@ export function vendorCategoryLabel(category: VendorCategory): string {
   return VENDOR_CATEGORY_LABELS[category] ?? category;
 }
 
-export const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-export function formatFileSize(bytes: number | null): string {
-  if (bytes === null || bytes === undefined) return '—';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export function formatINR(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
   const num = Number(value);
@@ -483,16 +460,6 @@ export const MEETING_STATUS_META: Record<MeetingStatus, StatusMeta> = {
 
 export function meetingStatusMeta(status: MeetingStatus) {
   return MEETING_STATUS_META[status] ?? MEETING_STATUS_META.scheduled;
-}
-
-export const RSVP_STATUS_META: Record<RsvpStatus, StatusMeta> = {
-  pending: { label: 'Pending', dot: 'bg-warning', cell: 'bg-warningSoft', badge: 'bg-warningSoft text-warning' },
-  accepted: { label: 'Accepted', dot: 'bg-success', cell: 'bg-successSoft', badge: 'bg-successSoft text-success' },
-  declined: { label: 'Declined', dot: 'bg-danger', cell: 'bg-dangerSoft', badge: 'bg-dangerSoft text-danger' },
-};
-
-export function rsvpStatusMeta(status: RsvpStatus | null | undefined) {
-  return RSVP_STATUS_META[status ?? 'pending'] ?? RSVP_STATUS_META.pending;
 }
 
 export const SITE_VISIT_STATUS_META: Record<SiteVisitStatus, StatusMeta> = {

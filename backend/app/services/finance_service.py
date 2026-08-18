@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,20 +11,13 @@ from app.schemas.finance import ExpenseCreate, InvoiceCreate, InvoiceUpdate
 from app.utils.enums import ExpenseStatus, InvoiceStatus, PaymentMethod
 from app.utils.errors import FinanceError
 from app.utils.pdf import invoice_pdf
+from app.utils.shared import q as _q, utc_now
 
 _PENNY = Decimal("0.01")
 
 
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 def _today() -> date:
     return date.today()
-
-
-def _q(value: Decimal) -> Decimal:
-    return value.quantize(_PENNY)
 
 
 def _status_for(invoice: Invoice, today: date) -> InvoiceStatus:

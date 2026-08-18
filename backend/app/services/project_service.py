@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
@@ -16,14 +16,9 @@ from app.schemas.project import (
 from app.seeds.data import PROJECT_TYPE_TEMPLATES
 from app.utils.enums import PhaseStatus, ProjectType
 from app.utils.errors import ProjectError
+from app.utils.shared import now_local
 
 _PCT = Decimal("0.01")
-
-
-def now_local() -> datetime:
-    from app.services.leave_service import now_local as _now_local
-
-    return _now_local()
 
 
 def _label(project_type: str) -> str:

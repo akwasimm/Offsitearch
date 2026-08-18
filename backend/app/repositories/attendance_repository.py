@@ -3,7 +3,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Attendance, User
+from app.models import Attendance
 
 
 class AttendanceRepository:
@@ -32,23 +32,6 @@ class AttendanceRepository:
             )
             .order_by(Attendance.date)
         )
-        return list(result.scalars().all())
-
-    async def list_for_date(
-        self,
-        db: AsyncSession,
-        date_: date,
-        department_id: int | None = None,
-        status: str | None = None,
-    ) -> list[Attendance]:
-        stmt = select(Attendance).where(Attendance.date == date_)
-        if department_id is not None:
-            stmt = stmt.join(User, User.id == Attendance.user_id).where(
-                User.department_id == department_id
-            )
-        if status is not None:
-            stmt = stmt.where(Attendance.status == status)
-        result = await db.execute(stmt.order_by(Attendance.check_in_time))
         return list(result.scalars().all())
 
     async def add(self, db: AsyncSession, attendance: Attendance) -> Attendance:

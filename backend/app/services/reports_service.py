@@ -23,8 +23,8 @@ from app.utils.enums import (
     STAFF_ROLES,
 )
 from app.utils.xlsx import write_xlsx
+from app.utils.shared import q as _q
 
-_PENNY = Decimal("0.01")
 _ACTIVE_PROJECT_STATUSES = (
     "concept",
     "design",
@@ -32,10 +32,6 @@ _ACTIVE_PROJECT_STATUSES = (
     "in_construction",
     "on_hold",
 )
-
-
-def _q(value) -> Decimal:
-    return Decimal(value or 0).quantize(_PENNY)
 
 
 def _month_end(year: int, month: int) -> date:
@@ -100,16 +96,6 @@ def _to_csv(columns: list[str], rows: list[list]) -> str:
         writer.writerow(row)
     buffer.seek(0)
     return buffer.getvalue()
-
-
-def _as_text(value) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, Decimal):
-        return f"{value:,.2f}"
-    if isinstance(value, date):
-        return value.isoformat()
-    return str(value)
 
 
 async def projects_report(

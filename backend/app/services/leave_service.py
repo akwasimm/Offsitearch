@@ -1,6 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,20 +9,11 @@ from app.schemas.leave import LeaveApplyRequest
 from app.seeds.data import LEAVE_SETTINGS
 from app.utils.enums import AttendanceMethod, AttendanceStatus, LeaveStatus, LeaveType
 from app.utils.errors import LeaveError
-
-APP_TZ = ZoneInfo("Asia/Kolkata")
+from app.utils.shared import APP_TZ, now_local, utc_now
 
 _ZERO = Decimal("0.00")
 _HALF = Decimal("0.50")
 _ONE = Decimal("1.00")
-
-
-def now_local() -> datetime:
-    return datetime.now(APP_TZ)
-
-
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 async def load_leave_policy(db: AsyncSession) -> dict:

@@ -6,11 +6,6 @@ export async function getSiteVisits(params: { project_id?: number; status?: Site
   return data;
 }
 
-export async function getSiteVisit(id: number): Promise<SiteVisit> {
-  const { data } = await api.get<SiteVisit>(`/site-visits/${id}`);
-  return data;
-}
-
 export async function createSiteVisit(payload: SiteVisitInput): Promise<SiteVisit> {
   const { data } = await api.post<SiteVisit>('/site-visits', payload);
   return data;

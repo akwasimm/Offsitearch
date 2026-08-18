@@ -20,10 +20,6 @@ class LeaveRejectRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
 
 
-class LeaveCancelRequest(BaseModel):
-    action: str = "cancel"
-
-
 class LeaveBalanceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

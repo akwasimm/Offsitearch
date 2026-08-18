@@ -4,7 +4,6 @@ import type {
   PhaseTemplate,
   ProjectCreateInput,
   ProjectDetail,
-  ProjectListItem,
   ProjectPage,
   ProjectPhase,
   ProjectTeamMember,
@@ -95,8 +94,4 @@ export async function addPhase(
 
 export async function deletePhase(projectId: number, phaseId: number): Promise<void> {
   await api.delete(`/projects/${projectId}/phases/${phaseId}`);
-}
-
-export function listProjectItemLabel(item: ProjectListItem): string {
-  return item.project_code;
 }

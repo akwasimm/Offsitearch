@@ -1,7 +1,6 @@
 from collections import Counter
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,19 +11,7 @@ from app.schemas.attendance import CheckInRequest, CheckOutRequest
 from app.seeds.data import ATTENDANCE_SETTINGS
 from app.utils.enums import AttendanceMethod, AttendanceStatus
 from app.utils.errors import AttendanceError
-
-APP_TZ = ZoneInfo("Asia/Kolkata")
-
-
-def now_local() -> datetime:
-    """Current datetime in the studio's business timezone (Asia/Kolkata)."""
-    return datetime.now(APP_TZ)
-
-
-def to_local(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(APP_TZ)
+from app.utils.shared import APP_TZ, now_local, to_local
 
 
 def _minutes_between(after: time, before: time) -> int:

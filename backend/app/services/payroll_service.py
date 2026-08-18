@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -19,8 +19,7 @@ from app.models import (
 from app.utils.enums import AttendanceStatus, PayrollStatus, STAFF_ROLES
 from app.utils.errors import PayrollError
 from app.utils.pdf import payslip_pdf
-
-_PENNY = Decimal("0.01")
+from app.utils.shared import q as _q, utc_now
 
 _WORK_DAY_STATUSES = (
     AttendanceStatus.PRESENT,
@@ -29,14 +28,6 @@ _WORK_DAY_STATUSES = (
     AttendanceStatus.WORK_FROM_HOME,
     AttendanceStatus.ON_LEAVE,
 )
-
-
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _q(value: Decimal) -> Decimal:
-    return value.quantize(_PENNY)
 
 
 def _month_weekdays(month: int, year: int) -> int:

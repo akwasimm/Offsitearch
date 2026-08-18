@@ -1,114 +1,65 @@
-class AuthError(Exception):
+"""Domain error classes.
+
+All domain errors share the same shape: a message and an HTTP status code.
+"""
+
+
+class DomainError(Exception):
+    """Base for all domain-specific errors."""
+
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+class AuthError(DomainError):
     """Raised when authentication/authorization fails."""
 
-    def __init__(self, message: str) -> None:
-        self.message = message
-        super().__init__(message)
 
-
-class AttendanceError(Exception):
+class AttendanceError(DomainError):
     """Raised when an attendance operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class LeaveError(Exception):
+class LeaveError(DomainError):
     """Raised when a leave operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class EmployeeError(Exception):
+class EmployeeError(DomainError):
     """Raised when an HR/employee operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class ProjectError(Exception):
+class ProjectError(DomainError):
     """Raised when a project operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class ClientError(Exception):
+class ClientError(DomainError):
     """Raised when a client/CRM operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class TaskError(Exception):
+class TaskError(DomainError):
     """Raised when a task operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class FinanceError(Exception):
+class FinanceError(DomainError):
     """Raised when a finance operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class PayrollError(Exception):
+class PayrollError(DomainError):
     """Raised when a payroll operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class VendorError(Exception):
+class VendorError(DomainError):
     """Raised when a vendor/procurement operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class SettingsError(Exception):
+class SettingsError(DomainError):
     """Raised when a settings/admin operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class MeetingError(Exception):
+class MeetingError(DomainError):
     """Raised when a meeting/scheduling operation violates business rules."""
 
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
-
-class SiteVisitError(Exception):
+class SiteVisitError(DomainError):
     """Raised when a site-visit operation violates business rules."""
-
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)

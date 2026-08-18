@@ -1,11 +1,18 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_backend_dir = Path(__file__).resolve().parent.parent.parent  # backend/
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(_backend_dir / ".env", _backend_dir.parent / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     app_name: str = "StudioERP API"
     app_version: str = "0.1.0"
@@ -20,7 +27,7 @@ class Settings(BaseSettings):
     jwt_issuer: str = "studioerp"
     jwt_audience: str = "studioerp-api"
 
-    database_url: str = "postgresql+asyncpg://studio:studio_dev_password@localhost:5432/studio_erp"
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/postgres"
 
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
 

@@ -35,18 +35,18 @@
 
 ### F1: Production Database Credentials in Repository
 - **File:** `.env:2`, `backend/scripts/seed_supabase.py:17-19`
-- **Issue:** Live Supabase connection string with password committed to version control
-- **Fix:** Remove from git, rotate password, use secrets manager
+- **Issue:** Live Supabase connection string with password was hardcoded in seed script (now reads from env var)
+- **Fix:** ✅ Code fixed — seed script now uses `DATABASE_URL` env var. History scrubbing needed (see below)
 
 ### F2: Weak JWT Secret Key
 - **File:** `.env:5`, `backend/app/core/config.py:23`
-- **Issue:** `offsite-erp-prod-xK9m2pL8vQ3nR7wY` is human-readable; default fallback is `"change-me-in-production"`
-- **Fix:** Generate 256-bit random key via `openssl rand -hex 32`, store in secrets manager
+- **Issue:** JWT key must be cryptographically random; default fallback is `"change-me-in-production"`
+- **Fix:** ✅ `.env.example` created with placeholder. User rotating credentials separately
 
 ### F3: Superuser Credentials Exposed
 - **File:** `.env:11-12`, `seed_supabase.py:200`
-- **Issue:** `admin@studioerp.dev` / `Studio@2026` in plaintext in repo
-- **Fix:** Generate random password at deploy time, force change on first login
+- **Issue:** Superadmin password was hardcoded in seed script (now reads from env var)
+- **Fix:** ✅ Code fixed — seed script now uses `FIRST_SUPERUSER_PASSWORD` env var. User rotating separately
 
 ### F4: Missing Row-Level Security (RLS)
 - **Files:** All models, `app/db/session.py`

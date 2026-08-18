@@ -2,9 +2,13 @@
 
 Run:  python scripts/seed_supabase.py
 Idempotent: skips records that already exist.
+
+Requires DATABASE_URL environment variable (or .env file).
+Superadmin password read from FIRST_SUPERUSER_PASSWORD env var.
 """
 import asyncio
 import json
+import os
 import random
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -14,10 +18,11 @@ sys.path.insert(0, ".")
 import asyncpg
 import bcrypt
 
-DSN = (
-    "postgresql://postgres.znlxavwfmpewggrfmkjn:Akwasimm%4072"
-    "@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
-)
+DSN = os.environ.get("DATABASE_URL", "")
+if not DSN:
+    print("ERROR: DATABASE_URL environment variable is required.")
+    print("  Set it in your shell or in the backend/.env file.")
+    sys.exit(1)
 
 IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = date.today()
@@ -197,7 +202,11 @@ async def seed_departments(conn):
 
 async def seed_employees(conn):
     dept_ids = {r["name"]: r["id"] for r in await conn.fetch("SELECT id, name FROM departments")}
-    pw_super = hp("Studio@2026")
+    superadmin_pw = os.environ.get("FIRST_SUPERUSER_PASSWORD", "")
+    if not superadmin_pw:
+        print("ERROR: FIRST_SUPERUSER_PASSWORD environment variable is required.")
+        sys.exit(1)
+    pw_super = hp(superadmin_pw)
     pw_demo = hp("demo-pass-123")
 
     for email, name, eid, dept, desig, role, doj, dob, gender, blood, rpt in EMPLOYEES:

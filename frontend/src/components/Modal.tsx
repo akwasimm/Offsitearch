@@ -24,7 +24,7 @@ export function Modal({ children, onClose, maxWidth = 'max-w-lg' }: ModalProps) 
         onClose();
         return;
       }
-      if (e.key !== 'Tab') return;
+      if (e.key !== 'Tab' || !dialog) return;
 
       const focusable = dialog.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -62,7 +62,9 @@ async def list_visits(
     project_id: int | None = None,
     status: str | None = None,
     scope_project_ids: list[int] | None = None,
-) -> list[dict]:
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[list[dict], int]:
     stmt = select(SiteVisit).order_by(SiteVisit.visit_date.desc(), SiteVisit.id.desc())
     if not include_all:
         if scope_project_ids:
@@ -78,9 +80,11 @@ async def list_visits(
         stmt = stmt.where(SiteVisit.project_id == project_id)
     if status:
         stmt = stmt.where(SiteVisit.status == status)
-    visits = (await db.execute(stmt)).scalars().all()
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar_one()
+    visits = (await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))).scalars().all()
     if not visits:
-        return []
+        return [], total
     visit_ids = [visit.id for visit in visits]
     photos_by_visit: dict[int, list[SiteVisitPhoto]] = {}
     photo_rows = (
@@ -112,7 +116,7 @@ async def list_visits(
             ).scalars().all()
         }
 
-    return [
+    items = [
         {
             "id": visit.id,
             "project_id": visit.project_id,
@@ -143,6 +147,7 @@ async def list_visits(
         }
         for visit in visits
     ]
+    return items, total
 
 
 async def create_visit(db: AsyncSession, payload: SiteVisitCreate, user: User) -> dict:

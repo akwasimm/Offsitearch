@@ -20,7 +20,9 @@ async def list_vendors(
     search: str | None = None,
     rating: float | None = None,
     include_inactive: bool = False,
-) -> list[dict]:
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[list[dict], int]:
     count_rows = await db.execute(
         select(VendorProject.vendor_id, func.count(VendorProject.id)).group_by(
             VendorProject.vendor_id
@@ -38,8 +40,10 @@ async def list_vendors(
         like = f"%{search}%"
         stmt = stmt.where(Vendor.name.ilike(like))
     stmt = stmt.order_by(Vendor.name)
-    rows = (await db.execute(stmt)).scalars().all()
-    return [
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar_one()
+    rows = (await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))).scalars().all()
+    items = [
         {
             "id": vendor.id,
             "name": vendor.name,
@@ -56,6 +60,7 @@ async def list_vendors(
         }
         for vendor in rows
     ]
+    return items, total
 
 
 async def _sync_projects(db: AsyncSession, vendor: Vendor, project_ids: list[int]) -> None:

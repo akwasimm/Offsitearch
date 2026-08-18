@@ -345,13 +345,14 @@ async def reject_leave(db: AsyncSession, admin: User, leave_id: int, reason: str
     return leave
 
 
-async def list_mine(db: AsyncSession, user_id: int) -> list[Leave]:
+async def list_mine(db: AsyncSession, user_id: int, page: int = 1, page_size: int = 20) -> tuple[list[Leave], int]:
+    base = select(Leave).where(Leave.user_id == user_id)
+    total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
     result = await db.execute(
-        select(Leave)
-        .where(Leave.user_id == user_id)
-        .order_by(Leave.from_date.desc(), Leave.created_at.desc())
+        base.order_by(Leave.from_date.desc(), Leave.created_at.desc())
+        .offset((page - 1) * page_size).limit(page_size)
     )
-    return list(result.scalars().all())
+    return list(result.scalars().all()), total
 
 
 async def _leave_row(leave: Leave, user: User, department_name: str | None) -> dict:
@@ -377,7 +378,7 @@ async def _leave_row(leave: Leave, user: User, department_name: str | None) -> d
     }
 
 
-async def pending_queue(db: AsyncSession) -> list[dict]:
+async def pending_queue(db: AsyncSession, page: int = 1, page_size: int = 20) -> tuple[list[dict], int]:
     stmt = (
         select(Leave, User, Department.name)
         .join(User, User.id == Leave.user_id)
@@ -385,8 +386,10 @@ async def pending_queue(db: AsyncSession) -> list[dict]:
         .where(Leave.status == LeaveStatus.PENDING)
         .order_by(Leave.from_date, Leave.created_at)
     )
-    result = await db.execute(stmt)
-    return [await _leave_row(leave, user, dept) for leave, user, dept in result.all()]
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar_one()
+    result = await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))
+    return [await _leave_row(leave, user, dept) for leave, user, dept in result.all()], total
 
 
 async def team_availability(db: AsyncSession, from_date: date, to_date: date) -> list[dict]:

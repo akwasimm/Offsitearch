@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Notice, User
@@ -15,8 +15,9 @@ def _parse_importance(value: NoticeImportance | None) -> NoticeImportance:
 
 
 async def list_notices(
-    db: AsyncSession, include_inactive: bool = False, only_active_now: bool = False
-) -> list[dict]:
+    db: AsyncSession, include_inactive: bool = False, only_active_now: bool = False,
+    page: int = 1, page_size: int = 20,
+) -> tuple[list[dict], int]:
     stmt = (
         select(Notice, User.name)
         .outerjoin(User, User.id == Notice.created_by)
@@ -24,7 +25,9 @@ async def list_notices(
     )
     if not include_inactive:
         stmt = stmt.where(Notice.is_active.is_(True))
-    rows = (await db.execute(stmt)).all()
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar_one()
+    rows = (await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))).all()
     today = date.today()
     result: list[dict] = []
     for notice, author_name in rows:
@@ -34,7 +37,7 @@ async def list_notices(
             if notice.expiry_date and notice.expiry_date < today:
                 continue
         result.append(_profile(notice, author_name))
-    return result
+    return result, total
 
 
 def _profile(notice: Notice, author_name: str | None = None) -> dict:

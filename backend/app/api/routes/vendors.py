@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models import Vendor, User
+from app.schemas.common import PaginatedResponse
 from app.schemas.vendor import VendorCreate, VendorListItem, VendorOut, VendorUpdate
 from app.services import vendor_service
 from app.utils.enums import UserRole
@@ -27,15 +28,18 @@ async def _get_vendor_or_404(db: AsyncSession, vendor_id: int) -> Vendor:
     return vendor
 
 
-@router.get("", response_model=list[VendorListItem])
+@router.get("", response_model=PaginatedResponse[VendorListItem])
 async def list_vendors(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     category: str | None = Query(default=None),
     search: str | None = Query(default=None),
     rating: float | None = Query(default=None, ge=0, le=5),
-) -> list[dict]:
-    return await vendor_service.list_vendors(db, category, search, rating)
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
+    items, total = await vendor_service.list_vendors(db, category, search, rating, page=page, page_size=page_size)
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.post("", response_model=VendorOut, status_code=status.HTTP_201_CREATED)

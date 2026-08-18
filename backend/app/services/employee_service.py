@@ -319,21 +319,22 @@ async def store_document(
     }
 
 
-async def list_documents(db: AsyncSession, user_id: int) -> list[dict]:
+async def list_documents(db: AsyncSession, user_id: int, page: int = 1, page_size: int = 20) -> tuple[list[dict], int]:
     from app.models import EmployeeDocument
 
+    base = select(EmployeeDocument).where(EmployeeDocument.user_id == user_id)
+    total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
     rows = (
         (
             await db.execute(
-                select(EmployeeDocument)
-                .where(EmployeeDocument.user_id == user_id)
-                .order_by(EmployeeDocument.uploaded_at.desc())
+                base.order_by(EmployeeDocument.uploaded_at.desc())
+                .offset((page - 1) * page_size).limit(page_size)
             )
         )
         .scalars()
         .all()
     )
-    return [
+    items = [
         {
             "id": doc.id,
             "user_id": doc.user_id,
@@ -344,6 +345,7 @@ async def list_documents(db: AsyncSession, user_id: int) -> list[dict]:
         }
         for doc in rows
     ]
+    return items, total
 
 
 async def delete_document(db: AsyncSession, doc) -> None:

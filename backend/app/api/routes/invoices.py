@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models import Invoice, User
+from app.schemas.common import PaginatedResponse
 from app.schemas.finance import (
     InvoiceCreate,
     InvoiceOut,
@@ -32,15 +33,18 @@ async def _get_invoice_or_404(db: AsyncSession, invoice_id: int) -> Invoice:
     return invoice
 
 
-@router.get("", response_model=list[InvoiceOut])
+@router.get("", response_model=PaginatedResponse[InvoiceOut])
 async def list_invoices(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
     status_: str | None = Query(default=None, alias="status"),
     client_id: int | None = Query(default=None),
     search: str | None = Query(default=None),
-) -> list[dict]:
-    return await finance_service.list_invoices(db, status_, client_id, search)
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
+    items, total = await finance_service.list_invoices(db, status_, client_id, search, page, page_size)
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.post("", response_model=InvoiceOut, status_code=status.HTTP_201_CREATED)

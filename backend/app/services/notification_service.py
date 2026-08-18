@@ -19,14 +19,16 @@ async def notify(
     return notification
 
 
-async def list_mine(db: AsyncSession, user_id: int, limit: int = 50) -> list[Notification]:
+async def list_mine(db: AsyncSession, user_id: int, limit: int = 50, page: int = 1, page_size: int = 20) -> tuple[list[Notification], int]:
+    count_stmt = select(func.count()).where(Notification.user_id == user_id)
+    total = (await db.execute(count_stmt)).scalar_one()
     result = await db.execute(
         select(Notification)
         .where(Notification.user_id == user_id)
         .order_by(Notification.created_at.desc())
-        .limit(limit)
+        .offset((page - 1) * page_size).limit(page_size)
     )
-    return list(result.scalars().all())
+    return list(result.scalars().all()), total
 
 
 async def unread_count(db: AsyncSession, user_id: int) -> int:

@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models import Project, SiteVisit, User
 from app.schemas.auth import MessageResponse
+from app.schemas.common import PaginatedResponse
 from app.schemas.site_visits import SiteVisitCreate, SiteVisitOut, SiteVisitPhotoOut, SiteVisitUpdate
 from app.services import project_service, site_visit_service
 from app.services.audit_service import log_audit
@@ -60,13 +61,15 @@ async def _can_view(db: AsyncSession, visit: SiteVisit, user: User) -> bool:
     return False
 
 
-@router.get("", response_model=list[SiteVisitOut])
+@router.get("", response_model=PaginatedResponse[SiteVisitOut])
 async def list_visits(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
     project_id: int | None = None,
     status_: str | None = Query(default=None, alias="status"),
-) -> list[dict]:
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
     scope_project_ids: list[int] | None = None
     if current_user.role == UserRole.PROJECT_LEAD:
         include_all = False
@@ -77,14 +80,17 @@ async def list_visits(
         scope_project_ids = await project_service.user_project_ids(db, current_user.id)
     else:
         include_all = current_user.role in AdminRoles
-    return await site_visit_service.list_visits(
+    items, total = await site_visit_service.list_visits(
         db,
         include_all=include_all,
         current_user_id=current_user.id,
         project_id=project_id,
         status=status_,
         scope_project_ids=scope_project_ids,
+        page=page,
+        page_size=page_size,
     )
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.post("", response_model=SiteVisitOut, status_code=status.HTTP_201_CREATED)

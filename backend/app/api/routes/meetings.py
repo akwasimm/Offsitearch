@@ -1,12 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
 from app.models import Meeting, User
 from app.schemas.auth import MessageResponse
+from app.schemas.common import PaginatedResponse
 from app.schemas.meetings import MeetingCreate, MeetingOut, MeetingUpdate
 from app.services import meeting_service
 from app.services.audit_service import log_audit
@@ -30,13 +31,16 @@ def _can_manage(meeting: Meeting, user: User) -> bool:
     return user.role in AdminRoles or meeting.organizer_id == user.id
 
 
-@router.get("", response_model=list[MeetingOut])
+@router.get("", response_model=PaginatedResponse[MeetingOut])
 async def list_meetings(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[dict]:
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
     include_all = current_user.role in LeadRoles
-    return await meeting_service.list_meetings(db, current_user, include_all)
+    items, total = await meeting_service.list_meetings(db, current_user, include_all, page, page_size)
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.post("", response_model=MeetingOut, status_code=status.HTTP_201_CREATED)

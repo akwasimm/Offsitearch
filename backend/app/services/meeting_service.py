@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Meeting, MeetingAttendee, User
@@ -58,8 +58,9 @@ async def _profile(db: AsyncSession, meeting: Meeting, current_user_id: int | No
 
 
 async def list_meetings(
-    db: AsyncSession, user: User, include_all: bool = False
-) -> list[dict]:
+    db: AsyncSession, user: User, include_all: bool = False,
+    page: int = 1, page_size: int = 20,
+) -> tuple[list[dict], int]:
     stmt = select(Meeting).order_by(Meeting.scheduled_at.desc())
     if not include_all:
         attendee_sub = select(MeetingAttendee.meeting_id).where(
@@ -68,9 +69,11 @@ async def list_meetings(
         stmt = stmt.where(
             (Meeting.organizer_id == user.id) | (Meeting.id.in_(attendee_sub))
         )
-    meetings = (await db.execute(stmt)).scalars().all()
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar_one()
+    meetings = (await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))).scalars().all()
     if not meetings:
-        return []
+        return [], total
     meeting_ids = [meeting.id for meeting in meetings]
     attendee_rows = (
         await db.execute(
@@ -102,7 +105,7 @@ async def list_meetings(
             meeting_id: rsvp_status.value for meeting_id, rsvp_status in mine.all()
         }
 
-    return [
+    items = [
         {
             "id": meeting.id,
             "title": meeting.title,
@@ -128,6 +131,7 @@ async def list_meetings(
         }
         for meeting in meetings
     ]
+    return items, total
 
 
 async def _sync_attendees(

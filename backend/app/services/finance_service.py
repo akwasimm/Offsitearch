@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -149,7 +149,9 @@ async def list_invoices(
     status_: str | None = None,
     client_id: int | None = None,
     search: str | None = None,
-) -> list[dict]:
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[list[dict], int]:
     stmt = (
         select(Invoice, Client.name, Project.project_code)
         .join(Client, Client.id == Invoice.client_id)
@@ -163,8 +165,18 @@ async def list_invoices(
         stmt = stmt.where(Invoice.invoice_number.ilike(like))
     rows = (await db.execute(stmt)).all()
     today = _today()
-    result = []
-    invoice_ids = [invoice.id for invoice, _, _ in rows]
+    # Pre-filter by status in Python (effective status requires due_date logic)
+    filtered = []
+    for invoice, client_name, project_code in rows:
+        effective = _status_for(invoice, today)
+        if status_ and effective.value != status_:
+            continue
+        filtered.append((invoice, client_name, project_code))
+    total = len(filtered)
+    # Apply pagination after Python-side filtering
+    start = (page - 1) * page_size
+    page_rows = filtered[start : start + page_size]
+    invoice_ids = [invoice.id for invoice, _, _ in page_rows]
     items_by_invoice: dict[int, list[InvoiceItem]] = {}
     if invoice_ids:
         item_rows = (
@@ -176,14 +188,11 @@ async def list_invoices(
         ).scalars().all()
         for item in item_rows:
             items_by_invoice.setdefault(item.invoice_id, []).append(item)
-    for invoice, client_name, project_code in rows:
-        effective = _status_for(invoice, today)
-        if status_ and effective.value != status_:
-            continue
-        result.append(
-            _invoice_dict(invoice, items_by_invoice.get(invoice.id, []), client_name, project_code)
-        )
-    return result
+    result = [
+        _invoice_dict(invoice, items_by_invoice.get(invoice.id, []), client_name, project_code)
+        for invoice, client_name, project_code in page_rows
+    ]
+    return result, total
 
 
 async def get_invoice(db: AsyncSession, invoice_id: int) -> dict:
@@ -321,7 +330,9 @@ async def list_expenses(
     status_: str | None = None,
     month: int | None = None,
     year: int | None = None,
-) -> list[dict]:
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[list[dict], int]:
     stmt = select(Expense).order_by(Expense.expense_date.desc().nullslast(), Expense.id.desc())
     if category:
         stmt = stmt.where(Expense.category == category)
@@ -333,7 +344,13 @@ async def list_expenses(
         start = date(year, month, 1)
         end = date(year, month + 1, 1) if month < 12 else date(year + 1, 1, 1)
         stmt = stmt.where(Expense.expense_date >= start, Expense.expense_date < end)
-    rows = (await db.execute(stmt)).scalars().all()
+    # Count total
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar_one()
+
+    # Apply pagination
+    rows = (await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))).scalars().all()
+
     # Batch-fetch all referenced projects (eliminates N+1)
     project_ids = {e.project_id for e in rows if e.project_id}
     projects_map: dict[int, Project] = {}
@@ -342,7 +359,8 @@ async def list_expenses(
             await db.execute(select(Project).where(Project.id.in_(project_ids)))
         ).scalars().all()
         projects_map = {p.id: p for p in proj_rows}
-    return [await _expense_dict(db, expense, projects_map) for expense in rows]
+    items = [await _expense_dict(db, expense, projects_map) for expense in rows]
+    return items, total
 
 
 async def create_expense(

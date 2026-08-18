@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
 from app.models import User
+from app.schemas.common import PaginatedResponse
 from app.schemas.leave import (
     LeaveApplyRequest,
     LeaveBalanceOut,
@@ -38,20 +39,26 @@ async def balance(
     return await leave_service.get_balances(db, current_user.id, year)
 
 
-@router.get("/mine", response_model=list[LeaveOut])
+@router.get("/mine", response_model=PaginatedResponse[LeaveOut])
 async def mine(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list:
-    return await leave_service.list_mine(db, current_user.id)
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
+    items, total = await leave_service.list_mine(db, current_user.id, page, page_size)
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
-@router.get("/pending", response_model=list[LeaveUserRow])
+@router.get("/pending", response_model=PaginatedResponse[LeaveUserRow])
 async def pending(
     current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[dict]:
-    return await leave_service.pending_queue(db)
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
+    items, total = await leave_service.pending_queue(db, page, page_size)
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.get("/team-availability", response_model=list[TeamAvailabilityRow])

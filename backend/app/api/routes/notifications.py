@@ -7,19 +7,22 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models import User
 from app.schemas.auth import MessageResponse
+from app.schemas.common import PaginatedResponse
 from app.schemas.notifications import NotificationOut
 from app.services import notification_service
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
-@router.get("", response_model=list[NotificationOut])
+@router.get("", response_model=PaginatedResponse[NotificationOut])
 async def list_notifications(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-    limit: int = Query(default=50, ge=1, le=100),
-) -> list:
-    return await notification_service.list_mine(db, current_user.id, limit)
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
+    items, total = await notification_service.list_mine(db, current_user.id, page=page, page_size=page_size)
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.get("/unread-count")

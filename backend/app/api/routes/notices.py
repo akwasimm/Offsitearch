@@ -7,6 +7,7 @@ from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
 from app.models import Notice, User
 from app.schemas.auth import MessageResponse
+from app.schemas.common import PaginatedResponse
 from app.schemas.notices import NoticeCreate, NoticeOut, NoticeUpdate
 from app.services import notice_service
 from app.services.audit_service import log_audit
@@ -24,18 +25,23 @@ async def _get_or_404(db: AsyncSession, notice_id: int) -> Notice:
     return notice
 
 
-@router.get("", response_model=list[NoticeOut])
+@router.get("", response_model=PaginatedResponse[NoticeOut])
 async def list_notices(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
     include_inactive: bool = Query(default=False),
-) -> list[dict]:
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
     is_admin = current_user.role in AdminRoles
-    return await notice_service.list_notices(
+    items, total = await notice_service.list_notices(
         db,
         include_inactive=include_inactive and is_admin,
         only_active_now=not is_admin,
+        page=page,
+        page_size=page_size,
     )
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.post("", response_model=NoticeOut, status_code=status.HTTP_201_CREATED)

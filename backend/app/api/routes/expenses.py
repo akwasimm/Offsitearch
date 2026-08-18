@@ -20,6 +20,7 @@ from app.api.deps import require_roles
 from app.core.config import settings
 from app.db.session import get_db
 from app.models import Expense, User
+from app.schemas.common import PaginatedResponse
 from app.schemas.finance import ExpenseCreate, ExpenseDecisionIn, ExpenseOut
 from app.services import finance_service
 from app.utils.enums import UserRole
@@ -41,7 +42,7 @@ async def _get_expense_or_404(db: AsyncSession, expense_id: int) -> Expense:
     return expense
 
 
-@router.get("", response_model=list[ExpenseOut])
+@router.get("", response_model=PaginatedResponse[ExpenseOut])
 async def list_expenses(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -50,10 +51,13 @@ async def list_expenses(
     status_: str | None = Query(default=None, alias="status"),
     month: int | None = Query(default=None, ge=1, le=12),
     year: int | None = Query(default=None),
-) -> list[dict]:
-    return await finance_service.list_expenses(
-        db, category, project_id, status_, month, year
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> dict:
+    items, total = await finance_service.list_expenses(
+        db, category, project_id, status_, month, year, page, page_size
     )
+    return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.post("", response_model=ExpenseOut, status_code=status.HTTP_201_CREATED)

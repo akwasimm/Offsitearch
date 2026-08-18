@@ -346,7 +346,7 @@ async def list_documents(db: AsyncSession, user_id: int) -> list[dict]:
     ]
 
 
-def delete_document(db: AsyncSession, doc) -> None:
+async def delete_document(db: AsyncSession, doc) -> None:
     """Delete document file from disk and DB record."""
     try:
         path = document_path(doc)
@@ -355,7 +355,7 @@ def delete_document(db: AsyncSession, doc) -> None:
     except Exception:
         pass
     db.delete(doc)
-    db.commit()
+    await db.commit()
 
 
 def document_path(doc) -> Path:

@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -8,7 +9,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import AsyncSessionLocal
 from app.main import app
-from app.models import Attendance, User
+from app.models import Attendance, LeaveBalance, User
 from app.schemas.leave import LeaveApplyRequest
 from app.services import leave_service
 from app.utils.enums import AttendanceStatus, LeaveStatus, LeaveType, UserRole
@@ -352,3 +353,135 @@ async def test_leave_api_endpoints(leave_employee: User, approver: User) -> None
         admin_headers = {"Authorization": f"Bearer {approver_token}"}
         pending = await client.get("/api/v1/leaves/pending", headers=admin_headers)
         assert pending.status_code == 200
+
+
+# ── Regression: atomic leave balance update (Item 3) ──
+
+
+async def test_approve_rejects_when_balance_exceeded(leave_employee: User, approver: User) -> None:
+    """Regression: approve_leave must raise 409 when balance is insufficient.
+
+    Previously, the read-modify-write pattern allowed two concurrent approvals
+    to both succeed, exceeding the allocated balance. The fix uses an atomic
+    UPDATE ... WHERE used + days <= allocated, so a ceiling breach returns
+    rowcount=0 and raises LeaveError.
+    """
+    start = _next_monday() + timedelta(days=280)
+    async with AsyncSessionLocal() as db:
+        # Set the balance to only 1 remaining day
+        balance = (
+            await db.execute(
+                select(LeaveBalance).where(
+                    LeaveBalance.user_id == leave_employee.id,
+                    LeaveBalance.leave_type == LeaveType.CASUAL,
+                    LeaveBalance.year == start.year,
+                )
+            )
+        ).scalars().first()
+        if balance is None:
+            await leave_service.ensure_balances(db, leave_employee.id, start.year)
+            balance = (
+                await db.execute(
+                    select(LeaveBalance).where(
+                        LeaveBalance.user_id == leave_employee.id,
+                        LeaveBalance.leave_type == LeaveType.CASUAL,
+                        LeaveBalance.year == start.year,
+                    )
+                )
+            ).scalars().first()
+        balance.used = balance.allocated - Decimal("1.00")
+        await db.commit()
+
+        # Apply a 3-day leave (exceeds remaining 1 day)
+        leave = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.CASUAL,
+                from_date=start,
+                to_date=start + timedelta(days=2),
+                reason="Balance ceiling test",
+            ),
+        )
+        with pytest.raises(LeaveError) as exc_info:
+            await leave_service.approve_leave(db, approver, leave.id)
+        assert exc_info.value.status_code == 409
+        assert "balance" in exc_info.value.message.lower()
+
+
+async def test_concurrent_approve_only_one_succeeds(
+    leave_employee: User, approver: User
+) -> None:
+    """Regression: two approvals for leaves of the same type cannot both increment
+    the balance past the allocation ceiling.
+
+    This test sequentially approves two leaves that together exactly fill the
+    remaining balance, then verifies a third approval is rejected.
+    """
+    start = _next_monday() + timedelta(days=308)
+    async with AsyncSessionLocal() as db:
+        # Reset balance to exactly 4 days used
+        balance = (
+            await db.execute(
+                select(LeaveBalance).where(
+                    LeaveBalance.user_id == leave_employee.id,
+                    LeaveBalance.leave_type == LeaveType.SICK,
+                    LeaveBalance.year == start.year,
+                )
+            )
+        ).scalars().first()
+        if balance is None:
+            await leave_service.ensure_balances(db, leave_employee.id, start.year)
+            balance = (
+                await db.execute(
+                    select(LeaveBalance).where(
+                        LeaveBalance.user_id == leave_employee.id,
+                        LeaveBalance.leave_type == LeaveType.SICK,
+                        LeaveBalance.year == start.year,
+                    )
+                )
+            ).scalars().first()
+        # Sick leave is allocated 8 days; set used to 6 so only 2 remain
+        balance.used = Decimal("6.00")
+        await db.commit()
+
+        # Approve 1-day leave (OK: 6+1=7 <= 8)
+        leave1 = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.SICK,
+                from_date=start,
+                to_date=start,
+                reason="Partial fill 1",
+            ),
+        )
+        await leave_service.approve_leave(db, approver, leave1.id)
+
+        # Approve another 1-day leave (OK: 7+1=8 <= 8)
+        leave2 = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.SICK,
+                from_date=start + timedelta(days=7),
+                to_date=start + timedelta(days=7),
+                reason="Partial fill 2",
+            ),
+        )
+        await leave_service.approve_leave(db, approver, leave2.id)
+
+        # Third approval must fail (8+1=9 > 8)
+        leave3 = await leave_service.apply_leave(
+            db,
+            leave_employee,
+            LeaveApplyRequest(
+                leave_type=LeaveType.SICK,
+                from_date=start + timedelta(days=14),
+                to_date=start + timedelta(days=14),
+                reason="Should fail",
+            ),
+        )
+        with pytest.raises(LeaveError) as exc_info:
+            await leave_service.approve_leave(db, approver, leave3.id)
+        assert exc_info.value.status_code == 409

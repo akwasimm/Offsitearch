@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Attendance, Department, Holiday, Leave, LeaveBalance, Setting, User
@@ -287,6 +287,9 @@ async def approve_leave(db: AsyncSession, admin: User, leave_id: int) -> Leave:
 
     if leave.leave_type != LeaveType.UNPAID:
         year = leave.from_date.year
+        days = Decimal(str(leave.total_days))
+
+        # Ensure balance row exists
         balance = (
             (
                 await db.execute(
@@ -302,21 +305,21 @@ async def approve_leave(db: AsyncSession, admin: User, leave_id: int) -> Leave:
         )
         if balance is None:
             await ensure_balances(db, leave.user_id, year)
-            balance = (
-                (
-                    await db.execute(
-                        select(LeaveBalance).where(
-                            LeaveBalance.user_id == leave.user_id,
-                            LeaveBalance.leave_type == leave.leave_type,
-                            LeaveBalance.year == year,
-                        )
-                    )
-                )
-                .scalars()
-                .first()
+
+        # Atomic increment — prevents race condition when two admins
+        # approve concurrently for the same user/leave type.
+        result = await db.execute(
+            update(LeaveBalance)
+            .where(
+                LeaveBalance.user_id == leave.user_id,
+                LeaveBalance.leave_type == leave.leave_type,
+                LeaveBalance.year == year,
+                LeaveBalance.used + days <= LeaveBalance.allocated,
             )
-        if balance is not None:
-            balance.used = Decimal(str(balance.used)) + Decimal(str(leave.total_days))
+            .values(used=LeaveBalance.used + days)
+        )
+        if result.rowcount == 0:
+            raise LeaveError("Insufficient leave balance", 409)
 
     await db.commit()
     await _mark_attendance_on_leave(db, leave)

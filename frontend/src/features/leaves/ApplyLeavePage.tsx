@@ -9,13 +9,9 @@ import { toISODate } from '../../lib/date';
 import type { LeaveType } from '../../lib/types';
 import { LeaveTabs } from './components/LeaveTabs';
 import { useTranslation } from 'react-i18next';
+import { inputClass, secondaryBtnClass, primaryBtnClass } from '../../lib/styles';
 
-const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-5 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
+const fullWidthInput = `${inputClass} w-full`;
 
 const DURATIONS = [
   { value: 'full' as const, label: 'Full day' },
@@ -134,7 +130,7 @@ export default function ApplyLeavePage() {
         <form onSubmit={submit} className="space-y-4">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-muted">{t('leaves.leaveType')}</span>
-            <select value={leaveType} onChange={(e) => setLeaveType(e.target.value as LeaveType)} className={inputClass}>
+            <select value={leaveType} onChange={(e) => setLeaveType(e.target.value as LeaveType)} className={fullWidthInput}>
               {LEAVE_TYPE_OPTIONS.map((type) => (
                 <option key={type} value={type}>
                   {leaveTypeLabel(type)}
@@ -151,7 +147,7 @@ export default function ApplyLeavePage() {
                 value={fromDate}
                 min={today}
                 onChange={(e) => setFromDate(e.target.value)}
-                className={inputClass}
+                className={fullWidthInput}
               />
             </label>
             <label className="block">
@@ -161,7 +157,7 @@ export default function ApplyLeavePage() {
                 value={toDate}
                 min={fromDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className={inputClass}
+                className={fullWidthInput}
               />
             </label>
           </div>

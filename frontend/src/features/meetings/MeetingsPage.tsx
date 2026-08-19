@@ -20,21 +20,10 @@ import { useToast } from '../../components/Toast';
 import { MEETING_TYPE_OPTIONS, meetingStatusMeta, meetingTypeLabel } from '../../lib/constants';
 import type { Meeting, MeetingInput, MeetingType, RsvpStatus, UserBrief } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { inputClass, selectClass, primaryBtnClass, secondaryBtnClass, dangerBtnClass, modalLabelClass } from '../../lib/styles';
 import { useTranslation } from 'react-i18next';
 
 const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
-
-const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const selectClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
-const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
-const dangerBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-danger/30 bg-surface px-3 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-50';
-const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function MeetingsPage() {
   const { t } = useTranslation();

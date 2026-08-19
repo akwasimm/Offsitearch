@@ -7,14 +7,7 @@ import { toISODate } from '../../lib/date';
 import type { AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useTranslation } from 'react-i18next';
-
-const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const selectClass = inputClass;
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus:ring-2 focus:ring-orange/40 disabled:cursor-not-allowed disabled:opacity-60';
-const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
+import { inputClass, selectClass, primaryBtnClass, secondaryBtnClass } from '../../lib/styles';
 
 interface TimeEntry {
   check_in: string;

@@ -51,22 +51,11 @@ import { formatDate, formatDateRange, formatDayCount, formatDuration } from '../
 import type { EmployeeProfile, LeaveRecord } from '../../lib/types';
 import { EmployeeTabs } from './components/EmployeeTabs';
 import { useTranslation } from 'react-i18next';
+import { primaryBtnClass, secondaryBtnClass, dangerBtnClass, smallBtnClass, inputClass, labelClass } from '../../lib/styles';
 
 type Section = 'overview' | 'salary' | 'documents';
 
 const DOC_TYPES = ['offer_letter', 'resume', 'id_proof', 'education', 'appraisal', 'other'];
-
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:cursor-not-allowed disabled:opacity-60';
-const secondaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
-const dangerBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:cursor-not-allowed disabled:opacity-60';
-const smallBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
-const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const labelClass = 'mb-1 block text-xs font-medium text-muted';
 
 function initials(name: string): string {
   return name

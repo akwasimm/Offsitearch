@@ -20,9 +20,7 @@ import { buildMonthGrid, monthLabel, toISODate, WEEKDAYS } from '../../lib/date'
 import type { AttendanceStatus } from '../../lib/types';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useTranslation } from 'react-i18next';
-
-const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
+import { inputClass } from '../../lib/styles';
 
 const MAX_STATUS_ROWS = 3;
 

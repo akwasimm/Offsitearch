@@ -26,23 +26,13 @@ import type {
   SiteVisitStatus,
 } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { inputClass, selectClass, primaryBtnClass, secondaryBtnClass, dangerBtnClass, modalLabelClass } from '../../lib/styles';
 import { useTranslation } from 'react-i18next';
 
-const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
-
-const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const selectClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
-const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
 const successBtnClass =
-  'inline-flex h-8 items-center justify-center gap-2 rounded-md bg-success px-3 text-xs font-medium text-white transition hover:bg-success/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-success/50 disabled:opacity-50';
-const dangerBtnClass =
-  'inline-flex h-8 items-center justify-center gap-2 rounded-md bg-danger px-3 text-xs font-medium text-white transition hover:bg-danger/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 disabled:opacity-50';
-const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-success px-4 text-sm font-medium text-white transition hover:bg-successDark focus:outline-none focus:ring-2 focus:ring-success/40 disabled:cursor-not-allowed disabled:opacity-60';
+
+const CAN_CREATE = new Set(['super_admin', 'admin', 'project_lead']);
 
 export default function SiteVisitsPage() {
   const { t } = useTranslation();

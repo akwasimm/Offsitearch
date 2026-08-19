@@ -28,6 +28,7 @@ import type {
   ProjectListItem,
   ReportResponse,
 } from '../../lib/types';
+import { inputClass, selectClass, secondaryBtnClass } from '../../lib/styles';
 import { useTranslation } from 'react-i18next';
 
 type TabKey = 'attendance' | 'projects' | 'finance' | 'hr';
@@ -38,13 +39,6 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'finance', label: 'Finance' },
   { key: 'hr', label: 'HR' },
 ];
-
-const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const selectClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
 
 export default function ReportsPage() {
   const { t } = useTranslation();

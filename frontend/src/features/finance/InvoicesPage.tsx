@@ -10,9 +10,7 @@ import { FinanceTabs } from './components/FinanceTabs';
 import CreateInvoiceModal from './components/CreateInvoiceModal';
 import InvoiceDetailModal from './components/InvoiceDetailModal';
 import { useTranslation } from 'react-i18next';
-
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
+import { primaryBtnClass } from '../../lib/styles';
 
 const STATUS_TABS: { key: string; label: string }[] = [
   { key: '', label: 'All' },

@@ -16,6 +16,7 @@ import type {
   UserUpdateInput,
 } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { inputClass, selectClass, primaryBtnClass, secondaryBtnClass, modalLabelClass } from '../../lib/styles';
 
 const ROLE_OPTIONS: UserRole[] = ROLE_ORDER.slice(0, 5);
 
@@ -26,16 +27,6 @@ const ROLE_RANK: Record<string, number> = {
   employee: 3,
   intern: 4,
 };
-
-const inputClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const selectClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50 disabled:opacity-50';
-const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:opacity-50';
-const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export function UsersTab() {
   const me = useAuthStore((s) => s.user);

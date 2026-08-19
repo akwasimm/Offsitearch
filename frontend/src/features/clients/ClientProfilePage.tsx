@@ -21,14 +21,7 @@ import { useAuthStore } from '../../store/authStore';
 import { ProjectStatusBadge } from '../projects/components/ProjectStatusBadge';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
 import { useTranslation } from 'react-i18next';
-
-const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
-const dangerBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-danger/30 bg-surface px-3 text-sm font-medium text-danger transition hover:bg-dangerSoft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/30';
-const modalFieldClass =
-  'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
+import { secondaryBtnClass, dangerBtnClass, modalFieldClass, modalLabelClass } from '../../lib/styles';
 
 export default function ClientProfilePage() {
   const { t } = useTranslation();

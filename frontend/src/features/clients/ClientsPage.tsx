@@ -9,18 +9,10 @@ import { clientTypeLabel, clientTypeMeta, CLIENT_TYPE_OPTIONS, DEAL_STAGE_META, 
 import { formatDate } from '../../lib/date';
 import type { ClientCreateInput, ClientType } from '../../lib/types';
 import { useTranslation } from 'react-i18next';
+import { inputClass, primaryBtnClass, secondaryBtnClass, pageBtnClass, labelClass } from '../../lib/styles';
 
-const inputClass =
-  'h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const primaryBtnClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-white transition hover:bg-orangeDark focus:outline-none focus-visible:ring-2 focus-visible:ring-orange/50';
-const secondaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40';
-const pageBtnClass =
-  'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:cursor-not-allowed disabled:opacity-40';
 const fieldClass =
   'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
-const labelClass = 'mb-1 block text-xs font-medium text-muted';
 
 function ClientCard({ client }: { client: import('../../lib/types').ClientListItem }) {
   const meta = clientTypeMeta(client.client_type);

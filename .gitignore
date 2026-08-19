@@ -30,3 +30,8 @@ Thumbs.db
 uploads/
 *.log
 backup_*.sql
+
+# Temp/debug artifacts
+test_output.txt
+userlist.txt
+*.tmp

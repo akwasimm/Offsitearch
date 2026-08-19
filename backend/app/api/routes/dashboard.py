@@ -8,7 +8,7 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models import Attendance, Invoice, Project, Task, User
 from app.services import project_service
-from app.utils.shared import now_local
+from app.utils.shared import AdminRoles, now_local
 from app.utils.enums import (
     InvoiceStatus,
     ProjectStatus,
@@ -19,7 +19,6 @@ from app.utils.enums import (
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
-_MONEY_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 _SELF_SERVICE_ROLES = (UserRole.EMPLOYEE, UserRole.INTERN)
 _ACTIVE_PROJECT_STATUSES = (
     ProjectStatus.DRAFT,
@@ -78,7 +77,7 @@ async def summary(
     pending_tasks = await db.scalar(pending_tasks_stmt)
 
     revenue_this_month = None
-    if current_user.role in _MONEY_ROLES:
+    if current_user.role in AdminRoles:
         month_start = now_local().date().replace(day=1)
         revenue_this_month = await db.scalar(
             select(func.coalesce(func.sum(Invoice.paid_amount), 0)).where(

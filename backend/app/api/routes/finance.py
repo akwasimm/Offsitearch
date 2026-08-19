@@ -9,11 +9,9 @@ from app.models import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.finance import ExpenseCreate, ExpenseOut
 from app.services import finance_service
-from app.utils.enums import UserRole
+from app.utils.shared import AdminRoles
 
 router = APIRouter(prefix="/finance", tags=["finance"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 
 
 @router.get("/overview")

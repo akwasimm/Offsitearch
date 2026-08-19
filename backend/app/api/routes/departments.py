@@ -1,11 +1,12 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
-from app.models import User
+from app.models import Department, User
 from app.schemas.employee import (
     DepartmentCreate,
     DepartmentOut,
@@ -32,8 +33,6 @@ async def create_department(
     current_user: Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    from app.models import Department
-
     exists = await db.execute(Department.__table__.select().where(Department.name == payload.name))
     if exists.first():
         raise HTTPException(
@@ -54,8 +53,6 @@ async def update_department(
     current_user: Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    from app.models import Department
-
     dept = await db.get(Department, department_id)
     if dept is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
@@ -74,10 +71,6 @@ async def delete_department(
     current_user: Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    from sqlalchemy import func, select
-
-    from app.models import Department, User
-
     dept = await db.get(Department, department_id)
     if dept is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")

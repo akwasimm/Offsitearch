@@ -1,3 +1,5 @@
+"""Site visit scheduling, photo uploads, and CRUD operations."""
+
 import uuid
 
 from sqlalchemy import func, or_, select

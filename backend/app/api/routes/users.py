@@ -10,21 +10,9 @@ from app.db.session import get_db
 from app.models import Department, User
 from app.schemas.users import UserAdminCreateOut, UserAdminOut, UserBriefOut, UserCreateIn, UserUpdateIn
 from app.services.audit_service import log_audit
-from app.utils.enums import UserRole
+from app.utils.shared import AdminRoles, LeadRoles, ROLE_RANK, SuperAdminRoles
 
 router = APIRouter(prefix="/users", tags=["users"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-SuperAdminRoles = (UserRole.SUPER_ADMIN,)
-LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
-
-_ROLE_RANK = {
-    UserRole.SUPER_ADMIN: 0,
-    UserRole.ADMIN: 1,
-    UserRole.PROJECT_LEAD: 2,
-    UserRole.EMPLOYEE: 3,
-    UserRole.INTERN: 4,
-}
 
 
 @router.get("", response_model=list[UserBriefOut])
@@ -210,6 +198,6 @@ async def get_user_credentials(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if target.id == current_user.id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot view your own credentials this way")
-    if _ROLE_RANK[target.role] <= _ROLE_RANK[current_user.role]:
+    if ROLE_RANK[target.role] <= ROLE_RANK[current_user.role]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot view credentials of users at or above your level")
     return {"user_id": target.id, "name": target.name, "email": target.email, "password": target.password_plain}

@@ -11,11 +11,9 @@ from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models import AuditLog, User
 from app.schemas.audit_logs import AuditLogOut
-from app.utils.enums import UserRole
+from app.utils.shared import AdminRoles
 
 router = APIRouter(prefix="/audit-logs", tags=["audit-logs"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 
 
 @router.get("", response_model=list[AuditLogOut])

@@ -1,3 +1,8 @@
+"""Authentication service.
+
+Handles user login, JWT token creation and refresh, and logout.
+"""
+
 from datetime import datetime, timezone
 
 from jwt import PyJWTError

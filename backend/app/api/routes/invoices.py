@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_roles
+from app.core.config import settings as _cfg
 from app.db.session import get_db
 from app.models import Invoice, User
 from app.schemas.common import PaginatedResponse
@@ -15,23 +16,11 @@ from app.schemas.finance import (
 )
 from app.services import finance_service
 from app.services.audit_service import log_audit
-from app.utils.enums import UserRole
+from app.services.email_service import send_invoice_email
 from app.utils.errors import FinanceError
+from app.utils.shared import AdminRoles, domain_error, get_or_404
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-
-
-def _finance_error(exc: FinanceError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
-
-
-async def _get_invoice_or_404(db: AsyncSession, invoice_id: int) -> Invoice:
-    invoice = await db.get(Invoice, invoice_id)
-    if invoice is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
-    return invoice
 
 
 @router.get("", response_model=PaginatedResponse[InvoiceOut])
@@ -57,7 +46,7 @@ async def create_invoice(
     try:
         result = await finance_service.create_invoice(db, payload)
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "invoice", entity_id=str(result["id"]))
     return result
 
@@ -71,7 +60,7 @@ async def get_invoice(
     try:
         return await finance_service.get_invoice(db, invoice_id)
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
 
 
 @router.patch("/{invoice_id}", response_model=InvoiceOut)
@@ -81,11 +70,11 @@ async def update_invoice(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    invoice = await _get_invoice_or_404(db, invoice_id)
+    invoice = await get_or_404(db, Invoice, invoice_id)
     try:
         result = await finance_service.update_invoice(db, invoice, payload)
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "update", "invoice", entity_id=str(invoice_id))
     return result
 
@@ -96,14 +85,12 @@ async def send_invoice(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    invoice = await _get_invoice_or_404(db, invoice_id)
+    invoice = await get_or_404(db, Invoice, invoice_id)
     try:
         result = await finance_service.send_invoice(db, invoice)
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "send", "invoice", entity_id=str(invoice_id))
-    from app.services.email_service import send_invoice_email
-    from app.core.config import settings as _cfg
     if _cfg.email_enabled and invoice.client and invoice.client.email:
         await send_invoice_email(
             invoice.client.email, invoice.client.name,
@@ -120,13 +107,13 @@ async def record_payment(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    invoice = await _get_invoice_or_404(db, invoice_id)
+    invoice = await get_or_404(db, Invoice, invoice_id)
     try:
         result = await finance_service.record_payment(
             db, invoice, payload.amount, payload.method, payload.payment_date
         )
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "payment", "invoice", entity_id=str(invoice_id))
     return result
 
@@ -140,7 +127,7 @@ async def download_invoice_pdf(
     try:
         data = await finance_service.get_invoice(db, invoice_id)
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
     content = await finance_service.build_invoice_pdf(db, data)
     filename = f"{data['invoice_number']}.pdf"
     return Response(

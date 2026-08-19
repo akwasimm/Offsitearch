@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_roles
@@ -11,18 +11,9 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.notices import NoticeCreate, NoticeOut, NoticeUpdate
 from app.services import notice_service
 from app.services.audit_service import log_audit
-from app.utils.enums import UserRole
+from app.utils.shared import AdminRoles, get_or_404
 
 router = APIRouter(prefix="/notices", tags=["notices"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-
-
-async def _get_or_404(db: AsyncSession, notice_id: int) -> Notice:
-    notice = await db.get(Notice, notice_id)
-    if notice is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notice not found")
-    return notice
 
 
 @router.get("", response_model=PaginatedResponse[NoticeOut])
@@ -70,7 +61,7 @@ async def update_notice(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    notice = await _get_or_404(db, notice_id)
+    notice = await get_or_404(db, Notice, notice_id)
     result = await notice_service.update_notice(db, notice, payload)
     await log_audit(db, current_user, "update", "notice", entity_id=str(notice_id))
     await db.commit()
@@ -83,7 +74,7 @@ async def delete_notice(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
-    notice = await _get_or_404(db, notice_id)
+    notice = await get_or_404(db, Notice, notice_id)
     await notice_service.soft_delete(db, notice)
     await log_audit(db, current_user, "delete", "notice", entity_id=str(notice_id))
     await db.commit()

@@ -1,3 +1,8 @@
+"""Client/CRM service.
+
+Client CRUD operations, search, and communication tracking.
+"""
+
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select

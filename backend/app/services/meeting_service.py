@@ -1,3 +1,8 @@
+"""Meeting scheduling service.
+
+Meeting CRUD, RSVP tracking, and attendee notifications.
+"""
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 

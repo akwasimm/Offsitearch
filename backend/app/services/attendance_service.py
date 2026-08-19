@@ -1,3 +1,8 @@
+"""Attendance service.
+
+Clock-in/out, bulk attendance marking, monthly summaries, and attendance reports.
+"""
+
 from collections import Counter
 from datetime import date, datetime, time, timezone
 from decimal import Decimal

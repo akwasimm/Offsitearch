@@ -1,3 +1,8 @@
+"""Employee management service.
+
+Employee directory, profiles, departments, documents, salary, and org chart.
+"""
+
 from datetime import date
 from decimal import Decimal
 from pathlib import Path

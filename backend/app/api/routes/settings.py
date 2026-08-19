@@ -10,12 +10,10 @@ from app.schemas.settings import SettingOut, SettingUpsertIn
 from app.schemas.auth import MessageResponse
 from app.services import settings_service
 from app.services.audit_service import log_audit
-from app.utils.enums import UserRole
 from app.utils.errors import SettingsError
+from app.utils.shared import AdminRoles
 
 router = APIRouter(prefix="/settings", tags=["settings"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 
 
 @router.get("", response_model=list[SettingOut])

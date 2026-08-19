@@ -1,3 +1,5 @@
+"""Vendor/procurement CRUD and project linking."""
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 

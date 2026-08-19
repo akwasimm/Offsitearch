@@ -1,3 +1,8 @@
+"""Leave management service.
+
+Leave applications, approval workflows, and balance tracking.
+"""
+
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 

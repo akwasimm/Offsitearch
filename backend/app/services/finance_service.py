@@ -1,3 +1,8 @@
+"""Finance service.
+
+Invoices, expenses, payments, PDF generation, and financial overview.
+"""
+
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 

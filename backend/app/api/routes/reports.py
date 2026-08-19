@@ -7,12 +7,9 @@ from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models import User
 from app.services import reports_service
-from app.utils.enums import UserRole
-from app.utils.shared import now_local
+from app.utils.shared import AdminRoles, now_local
 
 router = APIRouter(prefix="/reports", tags=["reports"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 
 _FORMAT_PATTERN = "^(json|csv|xlsx)$"
 

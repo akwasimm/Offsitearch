@@ -10,6 +10,7 @@ from app.utils.enums import (
 )
 from app.utils.errors import (
     FinanceError,
+    LeaveError,
     MeetingError,
     ProjectError,
     SiteVisitError,
@@ -74,7 +75,7 @@ _ERROR_MAP = {
     PhaseStatus: ProjectError,
     ProjectStatus: ProjectError,
     ExpenseStatus: FinanceError,
-    LeaveStatus: FinanceError,
+    LeaveStatus: LeaveError,
     MeetingStatus: MeetingError,
     SiteVisitStatus: SiteVisitError,
 }

@@ -24,19 +24,9 @@ from app.services import project_service
 from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import ProjectError
+from app.utils.shared import domain_error, get_or_404
 
 router = APIRouter(prefix="/projects", tags=["projects"])
-
-
-def _project_error(exc: ProjectError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
-
-
-async def _get_or_404(db: AsyncSession, project_id: int) -> Project:
-    project = await db.get(Project, project_id)
-    if project is None or not project.is_active:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    return project
 
 
 @router.get("/templates", response_model=list[PhaseTemplateOut])
@@ -80,7 +70,7 @@ async def create_project(
     try:
         project = await project_service.create_project(db, payload)
     except ProjectError as exc:
-        raise _project_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "project", entity_id=str(project.id))
     return await project_service.get_project(db, project.id)
 
@@ -92,13 +82,13 @@ async def get_project(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     if current_user.role in (UserRole.EMPLOYEE, UserRole.INTERN):
-        await _get_or_404(db, project_id)
+        await get_or_404(db, Project, project_id)
         if not await project_service.user_in_project(db, project_id, current_user.id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     try:
         return await project_service.get_project(db, project_id)
     except ProjectError as exc:
-        raise _project_error(exc) from exc
+        raise domain_error(exc) from exc
 
 
 @router.patch("/{project_id}", response_model=ProjectOut)
@@ -108,7 +98,7 @@ async def update_project(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     if not await can_manage_project(project, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     if (
@@ -123,7 +113,7 @@ async def update_project(
     try:
         updated = await project_service.update_project(db, project, payload)
     except ProjectError as exc:
-        raise _project_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "update", "project", entity_id=str(project_id))
     return await project_service.get_project(db, updated.id)
 
@@ -134,7 +124,7 @@ async def delete_project(
     current_user: Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     await project_service.soft_delete(db, project)
     await log_audit(db, current_user, "delete", "project", entity_id=str(project_id))
 
@@ -146,15 +136,13 @@ async def add_team_member(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     if not await can_manage_project(project, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         await project_service.add_team_member(db, project, payload.user_id, payload.role)
     except ProjectError as exc:
-        raise _project_error(exc) from exc
-    from app.models import User
-
+        raise domain_error(exc) from exc
     user = await db.get(User, payload.user_id)
     await log_audit(db, current_user, "add", "project_team", entity_id=str(project_id))
     return {
@@ -173,13 +161,13 @@ async def remove_team_member(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     if not await can_manage_project(project, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         await project_service.remove_team_member(db, project, user_id)
     except ProjectError as exc:
-        raise _project_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "remove", "project_team", entity_id=str(project_id))
 
 
@@ -189,7 +177,7 @@ async def project_board(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     return await project_service.get_board(db, project)
 
 
@@ -199,7 +187,7 @@ async def project_timeline(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     return await project_service.get_timeline(db, project)
 
 
@@ -210,13 +198,13 @@ async def add_phase(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     if not await can_manage_project(project, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         phase = await project_service.add_phase(db, project, payload)
     except ProjectError as exc:
-        raise _project_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "project_phase", entity_id=str(phase.id))
     return {
         "id": phase.id,
@@ -238,7 +226,7 @@ async def update_phase(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     if not await can_manage_project(project, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     phase = await db.get(ProjectPhase, phase_id)
@@ -247,7 +235,7 @@ async def update_phase(
     try:
         updated = await project_service.update_phase(db, project, phase, payload)
     except ProjectError as exc:
-        raise _project_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "update", "project_phase", entity_id=str(phase_id))
     return {
         "id": updated.id,
@@ -268,7 +256,7 @@ async def delete_phase(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
-    project = await _get_or_404(db, project_id)
+    project = await get_or_404(db, Project, project_id)
     if not await can_manage_project(project, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     phase = await db.get(ProjectPhase, phase_id)

@@ -1,3 +1,5 @@
+"""Notice board CRUD, publish scheduling, and expiry management."""
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 

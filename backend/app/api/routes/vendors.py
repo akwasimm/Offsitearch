@@ -12,21 +12,9 @@ from app.services import vendor_service
 from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import VendorError
+from app.utils.shared import AdminRoles, domain_error, get_or_404
 
 router = APIRouter(prefix="/vendors", tags=["vendors"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-
-
-def _vendor_error(exc: VendorError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
-
-
-async def _get_vendor_or_404(db: AsyncSession, vendor_id: int) -> Vendor:
-    vendor = await db.get(Vendor, vendor_id)
-    if vendor is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vendor not found")
-    return vendor
 
 
 @router.get("", response_model=PaginatedResponse[VendorListItem])
@@ -52,7 +40,7 @@ async def create_vendor(
     try:
         result = await vendor_service.create_vendor(db, payload)
     except VendorError as exc:
-        raise _vendor_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "vendor", entity_id=str(result["id"]))
     return result
 
@@ -66,7 +54,7 @@ async def get_vendor(
     try:
         return await vendor_service.get_vendor(db, vendor_id)
     except VendorError as exc:
-        raise _vendor_error(exc) from exc
+        raise domain_error(exc) from exc
 
 
 @router.patch("/{vendor_id}", response_model=VendorOut)
@@ -76,11 +64,11 @@ async def update_vendor(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    vendor = await _get_vendor_or_404(db, vendor_id)
+    vendor = await get_or_404(db, Vendor, vendor_id)
     try:
         result = await vendor_service.update_vendor(db, vendor, payload)
     except VendorError as exc:
-        raise _vendor_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "update", "vendor", entity_id=str(vendor_id))
     return result
 
@@ -91,7 +79,7 @@ async def delete_vendor(
     current_user: Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    vendor = await _get_vendor_or_404(db, vendor_id)
+    vendor = await get_or_404(db, Vendor, vendor_id)
     await vendor_service.soft_delete(db, vendor)
     await log_audit(db, current_user, "delete", "vendor", entity_id=str(vendor_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

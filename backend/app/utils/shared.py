@@ -1,6 +1,8 @@
 """Shared utilities used across services and routes.
 
-Consolidates duplicated helpers that were previously copy-pasted in multiple files.
+Centralises role tuples, ORM helpers, error mapping and timezone
+constants so that individual route / service modules never need to
+re-declare them.
 """
 
 from datetime import date, datetime, timezone
@@ -42,12 +44,27 @@ def q(value: Any) -> Decimal:
     return Decimal(value or 0).quantize(_PENNY)
 
 
-# ── Route helpers ───────────────────────────────────────────────────
+# ── Role tuples ─────────────────────────────────────────────────────
+# Single source of truth for role groupings used in route-level RBAC.
+SuperAdminRoles = (UserRole.SUPER_ADMIN,)
 AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
+LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
+
+ROLE_RANK: dict[UserRole, int] = {
+    UserRole.SUPER_ADMIN: 0,
+    UserRole.ADMIN: 1,
+    UserRole.PROJECT_LEAD: 2,
+    UserRole.EMPLOYEE: 3,
+    UserRole.INTERN: 4,
+}
 
 
+# ── Route helpers ───────────────────────────────────────────────────
 async def get_or_404(db: AsyncSession, model: type, record_id: int) -> Any:
-    """Fetch a record by PK or raise 404. Caller must also check is_active if needed."""
+    """Fetch a record by PK or raise 404.
+
+    Caller must also check ``is_active`` if soft-delete semantics apply.
+    """
     record = await db.get(model, record_id)
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{model.__name__} not found")
@@ -55,13 +72,18 @@ async def get_or_404(db: AsyncSession, model: type, record_id: int) -> Any:
 
 
 async def soft_delete(db: AsyncSession, record: Any) -> None:
-    """Set is_active=False and commit."""
+    """Set ``is_active=False`` and commit."""
     record.is_active = False
     await db.commit()
 
 
-def finance_error(exc: Exception) -> HTTPException:
-    """Wrap a domain error as an HTTPException."""
+def domain_error(exc: Exception) -> HTTPException:
+    """Convert a DomainError subclass into an ``HTTPException``.
+
+    Every domain error carries ``status_code`` and ``message`` attributes;
+    this helper bridges them into FastAPI's error model so route handlers
+    can simply ``raise _error(exc)`` instead of duplicating the mapping.
+    """
     status_code = getattr(exc, "status_code", 400)
     message = getattr(exc, "message", str(exc))
     return HTTPException(status_code=status_code, detail=message)

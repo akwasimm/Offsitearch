@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.core.storage import get_storage
 from app.db.session import get_db
 from app.models import Project, SiteVisit, User
 from app.schemas.auth import MessageResponse
@@ -26,21 +27,10 @@ from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import SiteVisitError
 from app.utils.pdf import site_visit_pdf
+from app.utils.shared import AdminRoles, domain_error, get_or_404
+from app.utils.upload import ALLOWED_IMAGE_EXTENSIONS, validate_upload
 
 router = APIRouter(prefix="/site-visits", tags=["site-visits"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-
-
-def _visit_error(exc: SiteVisitError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
-
-
-async def _get_or_404(db: AsyncSession, visit_id: int) -> SiteVisit:
-    visit = await db.get(SiteVisit, visit_id)
-    if visit is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Site visit not found")
-    return visit
 
 
 async def _can_manage(db: AsyncSession, visit: SiteVisit, user: User) -> bool:
@@ -112,7 +102,7 @@ async def create_visit(
     try:
         result = await site_visit_service.create_visit(db, payload, current_user)
     except SiteVisitError as exc:
-        raise _visit_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(
         db,
         current_user,
@@ -131,7 +121,7 @@ async def get_visit(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    visit = await _get_or_404(db, visit_id)
+    visit = await get_or_404(db, SiteVisit, visit_id)
     if not await _can_view(db, visit, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     return await site_visit_service._profile(db, visit)
@@ -144,13 +134,13 @@ async def update_visit(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    visit = await _get_or_404(db, visit_id)
+    visit = await get_or_404(db, SiteVisit, visit_id)
     if not await _can_manage(db, visit, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not the creator")
     try:
         result = await site_visit_service.update_visit(db, visit, payload)
     except SiteVisitError as exc:
-        raise _visit_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "update", "site_visit", entity_id=str(visit_id))
     await db.commit()
     return result
@@ -162,7 +152,7 @@ async def delete_visit(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
-    visit = await _get_or_404(db, visit_id)
+    visit = await get_or_404(db, SiteVisit, visit_id)
     if not await _can_manage(db, visit, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not the creator")
     await log_audit(db, current_user, "delete", "site_visit", entity_id=str(visit_id))
@@ -179,11 +169,10 @@ async def upload_photo(
     file: Annotated[UploadFile, File()],
     caption: Annotated[str | None, Form()] = None,
 ) -> dict:
-    visit = await _get_or_404(db, visit_id)
+    visit = await get_or_404(db, SiteVisit, visit_id)
     if not await _can_manage(db, visit, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not the creator")
     content = await file.read()
-    from app.utils.upload import ALLOWED_IMAGE_EXTENSIONS, validate_upload
     suffix = validate_upload(file, content, allowed=ALLOWED_IMAGE_EXTENSIONS, label="photo")
     return await site_visit_service.add_photo(db, visit, content, suffix, caption, current_user)
 
@@ -195,14 +184,12 @@ async def download_photo(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    visit = await _get_or_404(db, visit_id)
+    visit = await get_or_404(db, SiteVisit, visit_id)
     if not await _can_view(db, visit, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     photo = await site_visit_service.get_photo(db, photo_id)
     if photo.site_visit_id != visit.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    from app.core.storage import get_storage
-
     storage = get_storage()
     try:
         content = await storage.download(photo.file_path)
@@ -222,7 +209,7 @@ async def visit_report(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    visit = await _get_or_404(db, visit_id)
+    visit = await get_or_404(db, SiteVisit, visit_id)
     if not await _can_view(db, visit, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     profile = await site_visit_service._profile(db, visit)

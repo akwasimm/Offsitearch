@@ -17,29 +17,18 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_roles
+from app.core.storage import get_storage
 from app.db.session import get_db
 from app.models import Expense, User
 from app.schemas.common import PaginatedResponse
 from app.schemas.finance import ExpenseCreate, ExpenseDecisionIn, ExpenseOut
 from app.services import finance_service
 from app.services.audit_service import log_audit
-from app.utils.enums import UserRole
 from app.utils.errors import FinanceError
+from app.utils.shared import AdminRoles, domain_error, get_or_404
+from app.utils.upload import ALLOWED_RECEIPT_EXTENSIONS, validate_upload
 
 router = APIRouter(prefix="/expenses", tags=["expenses"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-
-
-def _finance_error(exc: FinanceError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
-
-
-async def _get_expense_or_404(db: AsyncSession, expense_id: int) -> Expense:
-    expense = await db.get(Expense, expense_id)
-    if expense is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense not found")
-    return expense
 
 
 @router.get("", response_model=PaginatedResponse[ExpenseOut])
@@ -76,7 +65,6 @@ async def create_expense(
     receipt_suffix = ""
     if file is not None:
         receipt_content = await file.read()
-        from app.utils.upload import ALLOWED_RECEIPT_EXTENSIONS, validate_upload
         receipt_suffix = validate_upload(file, receipt_content, allowed=ALLOWED_RECEIPT_EXTENSIONS, label="receipt")
     payload = ExpenseCreate(
         category=category,
@@ -91,7 +79,7 @@ async def create_expense(
             db, payload, receipt_content, receipt_suffix
         )
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "expense", entity_id=str(result["id"]))
     return result
 
@@ -103,11 +91,11 @@ async def decide_expense(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    expense = await _get_expense_or_404(db, expense_id)
+    expense = await get_or_404(db, Expense, expense_id)
     try:
         result = await finance_service.decide_expense(db, expense, payload.approve, current_user)
     except FinanceError as exc:
-        raise _finance_error(exc) from exc
+        raise domain_error(exc) from exc
     action = "approve" if payload.approve else "reject"
     await log_audit(db, current_user, action, "expense", entity_id=str(expense_id))
     return result
@@ -119,11 +107,9 @@ async def download_receipt(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    expense = await _get_expense_or_404(db, expense_id)
+    expense = await get_or_404(db, Expense, expense_id)
     if not expense.receipt_path:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No receipt uploaded")
-    from app.core.storage import get_storage
-
     storage = get_storage()
     try:
         content = await storage.download(expense.receipt_path)

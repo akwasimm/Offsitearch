@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,17 +9,10 @@ from app.db.session import get_db
 from app.models import User
 from app.schemas.payroll import PayrollRunOut
 from app.services import payroll_service
-from app.utils.enums import UserRole
 from app.utils.errors import PayrollError
-from app.utils.shared import now_local
+from app.utils.shared import SuperAdminRoles, domain_error, now_local
 
 router = APIRouter(prefix="/payroll", tags=["payroll"])
-
-SuperAdminRoles = (UserRole.SUPER_ADMIN,)
-
-
-def _payroll_error(exc: PayrollError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
 
 
 class ProcessPayrollIn(BaseModel):
@@ -46,7 +39,7 @@ async def process_payroll(
     try:
         return await payroll_service.process_run(db, payload.month, payload.year, current_user)
     except PayrollError as exc:
-        raise _payroll_error(exc) from exc
+        raise domain_error(exc) from exc
 
 
 @router.get("/{month}/{year}/payslips/{user_id}")
@@ -60,7 +53,7 @@ async def download_payslip(
     try:
         content, filename = await payroll_service.get_payslip(db, month, year, user_id)
     except PayrollError as exc:
-        raise _payroll_error(exc) from exc
+        raise domain_error(exc) from exc
     return Response(
         content=content,
         media_type="application/pdf",

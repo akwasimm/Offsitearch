@@ -11,19 +11,9 @@ from app.models import Holiday, User
 from app.schemas.auth import MessageResponse
 from app.schemas.settings import HolidayCreate, HolidayOut, HolidayUpdate
 from app.services.audit_service import log_audit
-from app.utils.enums import UserRole
-from app.utils.shared import now_local
+from app.utils.shared import AdminRoles, get_or_404, now_local
 
 router = APIRouter(prefix="/holidays", tags=["holidays"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-
-
-async def _get_or_404(db: AsyncSession, holiday_id: int) -> Holiday:
-    holiday = await db.get(Holiday, holiday_id)
-    if holiday is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Holiday not found")
-    return holiday
 
 
 @router.get("", response_model=list[HolidayOut])
@@ -75,7 +65,7 @@ async def update_holiday(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Holiday:
-    holiday = await _get_or_404(db, holiday_id)
+    holiday = await get_or_404(db, Holiday, holiday_id)
     if payload.name is not None:
         holiday.name = payload.name
     if payload.date is not None:
@@ -96,7 +86,7 @@ async def delete_holiday(
     current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
-    holiday = await _get_or_404(db, holiday_id)
+    holiday = await get_or_404(db, Holiday, holiday_id)
     await log_audit(db, current_user, "delete", "holiday", entity_id=str(holiday.id))
     await db.delete(holiday)
     await db.commit()

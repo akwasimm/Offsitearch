@@ -1,3 +1,8 @@
+"""Async email dispatch service.
+
+Sends emails via aiosmtplib using Jinja2 HTML templates.
+"""
+
 import logging
 from typing import Any
 

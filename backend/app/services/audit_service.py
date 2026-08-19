@@ -1,3 +1,8 @@
+"""Audit logging service.
+
+Records audit trails for all write operations across the application.
+"""
+
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -7,7 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
-from app.models import User
+from app.models import Holiday, User
+from app.repositories.user_repository import user_repository
 from app.schemas.attendance import (
     AttendanceRecordOut,
     AttendanceUpdateRequest,
@@ -17,17 +18,19 @@ from app.schemas.attendance import (
     CheckOutRequest,
     HolidayOut,
     MonthlySummaryOut,
+    ReportOut,
+    ReportRow,
 )
-from app.schemas.auth import MessageResponse
+from app.schemas.auth import MessageResponse, UserOut
 from app.services import attendance_service
 from app.services.audit_service import log_audit
-from app.utils.enums import AttendanceStatus, UserRole
+from app.services.reports_service import _attendance_sheets
+from app.utils.enums import AttendanceStatus
 from app.utils.errors import AttendanceError
+from app.utils.shared import AdminRoles, LeadRoles
+from app.utils.xlsx import write_xlsx
 
 router = APIRouter(prefix="/attendance", tags=["attendance"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
 
 
 def _record_out(record) -> AttendanceRecordOut:
@@ -35,8 +38,6 @@ def _record_out(record) -> AttendanceRecordOut:
 
 
 async def _summary(db: AsyncSession, user: User, year: int, month: int) -> MonthlySummaryOut:
-    from app.schemas.auth import UserOut
-
     records, totals = await attendance_service.monthly_records(db, user.id, year, month)
     return MonthlySummaryOut(
         user=UserOut.model_validate(user),
@@ -119,9 +120,6 @@ async def employee_attendance(
     month: int | None = Query(default=None, ge=1, le=12),
     year: int | None = Query(default=None, ge=2000, le=2100),
 ) -> MonthlySummaryOut:
-    from app.repositories.user_repository import user_repository
-    from app.schemas.auth import UserOut
-
     target = await user_repository.get(db, user_id)
     if target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -142,8 +140,6 @@ async def holidays(
     db: Annotated[AsyncSession, Depends(get_db)],
     year: int | None = Query(default=None, ge=2000, le=2100),
 ):
-    from app.models import Holiday
-
     year = year or attendance_service.now_local().year
     result = await db.execute(
         select(Holiday)
@@ -193,9 +189,6 @@ async def report(
     rows = await attendance_service.report_rows(db, from_date, to_date, department_id)
 
     if format == "xlsx":
-        from app.services.reports_service import _attendance_sheets
-        from app.utils.xlsx import write_xlsx
-
         content = write_xlsx(_attendance_sheets(rows))
         return Response(
             content=content,
@@ -248,8 +241,6 @@ async def report(
             media_type="text/csv",
             headers={"Content-Disposition": "attachment; filename=attendance_report.csv"},
         )
-
-    from app.schemas.attendance import ReportOut, ReportRow
 
     return ReportOut(
         from_date=from_date,

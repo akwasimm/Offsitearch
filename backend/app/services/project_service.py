@@ -1,3 +1,5 @@
+"""Projects CRUD, phases, progress tracking, team, board, and timeline."""
+
 from datetime import date, timedelta
 from decimal import Decimal
 

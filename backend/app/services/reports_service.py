@@ -1,3 +1,5 @@
+"""Reporting: attendance, project, finance, and HR reports."""
+
 from datetime import date
 from decimal import Decimal
 

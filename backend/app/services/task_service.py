@@ -1,3 +1,5 @@
+"""Tasks CRUD, board view, checklist, and assignments."""
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 

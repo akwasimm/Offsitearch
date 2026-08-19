@@ -1,3 +1,8 @@
+"""In-app notification creation and delivery.
+
+Handles creating, listing, marking read, and querying unread counts.
+"""
+
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 

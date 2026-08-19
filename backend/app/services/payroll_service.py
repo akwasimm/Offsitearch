@@ -1,3 +1,5 @@
+"""Payroll processing, payslip PDF generation, and salary proration."""
+
 import calendar
 from datetime import date
 from decimal import Decimal

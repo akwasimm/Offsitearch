@@ -19,25 +19,12 @@ from app.services import client_service
 from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import ClientError
+from app.utils.shared import LeadRoles, domain_error, get_or_404
 
 router = APIRouter(
     prefix="/clients",
     tags=["clients"],
 )
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
-ClientRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
-
-
-def _client_error(exc: ClientError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
-
-
-async def _get_or_404(db: AsyncSession, client_id: int) -> Client:
-    client = await db.get(Client, client_id)
-    if client is None or not client.is_active:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
-    return client
 
 
 @router.get("", response_model=ClientPage)
@@ -56,13 +43,13 @@ async def list_clients(
 @router.post("", response_model=ClientOut, status_code=status.HTTP_201_CREATED)
 async def create_client(
     payload: ClientCreate,
-    current_user: Annotated[User, Depends(require_roles(*ClientRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     try:
         client = await client_service.create_client(db, payload)
     except ClientError as exc:
-        raise _client_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "client", entity_id=str(client.id))
     return client_service._client_dict(client)
 
@@ -76,21 +63,23 @@ async def get_client_profile(
     try:
         return await client_service.get_profile(db, client_id)
     except ClientError as exc:
-        raise _client_error(exc) from exc
+        raise domain_error(exc) from exc
 
 
 @router.patch("/{client_id}", response_model=ClientOut)
 async def update_client(
     client_id: int,
     payload: ClientUpdate,
-    current_user: Annotated[User, Depends(require_roles(*ClientRoles))],
+    current_user: Annotated[User, Depends(require_roles(*LeadRoles))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    client = await _get_or_404(db, client_id)
+    client = await get_or_404(db, Client, client_id)
+    if not client.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
     try:
         updated = await client_service.update_client(db, client, payload)
     except ClientError as exc:
-        raise _client_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "update", "client", entity_id=str(client_id))
     return client_service._client_dict(updated)
 
@@ -101,7 +90,9 @@ async def delete_client(
     current_user: Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    client = await _get_or_404(db, client_id)
+    client = await get_or_404(db, Client, client_id)
+    if not client.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
     await client_service.soft_delete(db, client)
     await log_audit(db, current_user, "delete", "client", entity_id=str(client_id))
 
@@ -115,7 +106,7 @@ async def list_communications(
     try:
         return await client_service.list_communications(db, client_id)
     except ClientError as exc:
-        raise _client_error(exc) from exc
+        raise domain_error(exc) from exc
 
 
 @router.post(
@@ -132,6 +123,6 @@ async def add_communication(
     try:
         result = await client_service.add_communication(db, client_id, current_user, payload)
     except ClientError as exc:
-        raise _client_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "client_communication", entity_id=str(client_id))
     return result

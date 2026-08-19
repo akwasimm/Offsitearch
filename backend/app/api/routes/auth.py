@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.core.config import settings
+from app.core.security import hash_password, verify_password
 from app.core.rate_limit import check_blocked, record_failure, record_success
 from app.db.session import get_db
 from app.models import User
@@ -96,8 +97,6 @@ async def change_password(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
-    from app.core.security import hash_password, verify_password
-
     if not verify_password(payload.current_password, current_user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

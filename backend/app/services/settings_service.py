@@ -1,3 +1,5 @@
+"""System settings key-value store CRUD."""
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

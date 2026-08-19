@@ -18,12 +18,12 @@ from app.schemas.leave import (
 )
 from app.services import leave_service
 from app.services.audit_service import log_audit
-from app.utils.enums import UserRole
+from app.services.email_service import send_leave_status_email
+from app.services.notification_service import notify
 from app.utils.errors import LeaveError
+from app.utils.shared import LeadRoles, domain_error
 
 router = APIRouter(prefix="/leaves", tags=["leaves"])
-
-LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
 
 
 def _leave_out(leave) -> LeaveOut:
@@ -83,7 +83,7 @@ async def apply(
     try:
         leave = await leave_service.apply_leave(db, current_user, payload)
     except LeaveError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "create", "leave", entity_id=str(leave.id))
     return _leave_out(leave)
 
@@ -97,7 +97,7 @@ async def cancel(
     try:
         leave = await leave_service.cancel_leave(db, current_user, leave_id)
     except LeaveError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "cancel", "leave", entity_id=str(leave_id))
     return _leave_out(leave)
 
@@ -111,9 +111,8 @@ async def approve(
     try:
         leave = await leave_service.approve_leave(db, current_user, leave_id)
     except LeaveError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+        raise domain_error(exc) from exc
     await _notify_leave(db, leave, "approved")
-    from app.services.email_service import send_leave_status_email
     target_user = await db.get(User, leave.user_id)
     if target_user and target_user.email:
         await send_leave_status_email(
@@ -136,9 +135,8 @@ async def reject(
     try:
         leave = await leave_service.reject_leave(db, current_user, leave_id, payload.reason)
     except LeaveError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+        raise domain_error(exc) from exc
     await _notify_leave(db, leave, "rejected")
-    from app.services.email_service import send_leave_status_email
     target_user = await db.get(User, leave.user_id)
     if target_user and target_user.email:
         await send_leave_status_email(
@@ -152,8 +150,6 @@ async def reject(
 
 
 async def _notify_leave(db: AsyncSession, leave, decision: str) -> None:
-    from app.services.notification_service import notify
-
     await notify(
         db,
         leave.user_id,

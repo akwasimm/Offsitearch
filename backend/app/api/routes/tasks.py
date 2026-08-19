@@ -16,13 +16,13 @@ from app.schemas.task import (
     TaskUpdate,
 )
 from app.services import project_service, task_service
+from app.services.notification_service import notify
 from app.services.audit_service import log_audit
 from app.utils.enums import UserRole
 from app.utils.errors import TaskError
+from app.utils.shared import AdminRoles, domain_error, get_or_404
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
-
-AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 
 
 async def _project_led_by(db: AsyncSession, project_id: int | None, user: User) -> bool:
@@ -41,16 +41,6 @@ async def _can_view_task(db: AsyncSession, task: Task, user: User) -> bool:
         return False
     return await project_service.user_in_project(db, task.project_id, user.id)
 
-
-def _task_error(exc: TaskError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.message)
-
-
-async def _get_or_404(db: AsyncSession, task_id: int) -> Task:
-    task = await db.get(Task, task_id)
-    if task is None or not task.is_active:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
-    return task
 
 
 @router.get("/board", response_model=TaskBoardOut)
@@ -104,7 +94,7 @@ async def create_task(
     try:
         task = await task_service.create_task(db, payload, current_user)
     except TaskError as exc:
-        raise _task_error(exc) from exc
+        raise domain_error(exc) from exc
     await _notify_assignment(db, task.assigned_to, task, current_user)
     await log_audit(db, current_user, "create", "task", entity_id=str(task.id))
     return await task_service.get_task(db, task.id)
@@ -113,8 +103,6 @@ async def create_task(
 async def _notify_assignment(
     db: AsyncSession, assignee_id: int | None, task, current_user: User
 ) -> None:
-    from app.services.notification_service import notify
-
     if assignee_id and assignee_id != current_user.id:
         await notify(
             db,
@@ -133,13 +121,13 @@ async def get_task(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    task = await _get_or_404(db, task_id)
+    task = await get_or_404(db, Task, task_id)
     if not await _can_view_task(db, task, current_user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     try:
         return await task_service.get_task(db, task_id)
     except TaskError as exc:
-        raise _task_error(exc) from exc
+        raise domain_error(exc) from exc
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
@@ -149,7 +137,7 @@ async def update_task(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    task = await _get_or_404(db, task_id)
+    task = await get_or_404(db, Task, task_id)
     can_manage = current_user.role in AdminRoles
     if not can_manage and (
         task.assigned_to == current_user.id or task.assigned_by == current_user.id
@@ -176,7 +164,7 @@ async def update_task(
     try:
         updated = await task_service.update_task(db, task, payload)
     except TaskError as exc:
-        raise _task_error(exc) from exc
+        raise domain_error(exc) from exc
     if payload.assigned_to is not None and payload.assigned_to != old_assignee:
         await _notify_assignment(db, payload.assigned_to, updated, current_user)
     await log_audit(db, current_user, "update", "task", entity_id=str(task_id))
@@ -189,7 +177,7 @@ async def delete_task(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    task = await _get_or_404(db, task_id)
+    task = await get_or_404(db, Task, task_id)
     can_manage = current_user.role in AdminRoles
     if not can_manage and current_user.role == UserRole.PROJECT_LEAD:
         can_manage = await _project_led_by(db, task.project_id, current_user)
@@ -208,7 +196,7 @@ async def add_checklist_item(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    task = await _get_or_404(db, task_id)
+    task = await get_or_404(db, Task, task_id)
     if not await _can_view_task(db, task, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     item = await task_service.add_checklist_item(db, task, payload)
@@ -228,13 +216,13 @@ async def toggle_checklist_item(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    task = await _get_or_404(db, task_id)
+    task = await get_or_404(db, Task, task_id)
     if not await _can_view_task(db, task, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     try:
         item = await task_service.toggle_checklist_item(db, task, item_id)
     except TaskError as exc:
-        raise _task_error(exc) from exc
+        raise domain_error(exc) from exc
     await log_audit(db, current_user, "update", "task_checklist", entity_id=str(item_id))
     return {
         "id": item.id,

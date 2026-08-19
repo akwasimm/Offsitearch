@@ -166,20 +166,32 @@ async def list_invoices(
     if search:
         like = f"%{search}%"
         stmt = stmt.where(Invoice.invoice_number.ilike(like))
-    rows = (await db.execute(stmt)).all()
-    today = _today()
-    # Pre-filter by status in Python (effective status requires due_date logic)
-    filtered = []
-    for invoice, client_name, project_code in rows:
-        effective = _status_for(invoice, today)
-        if status_ and effective.value != status_:
-            continue
-        filtered.append((invoice, client_name, project_code))
-    total = len(filtered)
-    # Apply pagination after Python-side filtering
-    start = (page - 1) * page_size
-    page_rows = filtered[start : start + page_size]
-    invoice_ids = [invoice.id for invoice, _, _ in page_rows]
+    if status_ is None:
+        # No status filter — use efficient SQL pagination
+        count_stmt = select(func.count()).select_from(Invoice).join(Client, Client.id == Invoice.client_id)
+        if client_id is not None:
+            count_stmt = count_stmt.where(Invoice.client_id == client_id)
+        if search:
+            like = f"%{search}%"
+            count_stmt = count_stmt.where(Invoice.invoice_number.ilike(like))
+        total = (await db.scalar(count_stmt)) or 0
+        stmt = stmt.offset((page - 1) * page_size).limit(page_size)
+        rows = (await db.execute(stmt)).all()
+        filtered = [(inv, cn, pc) for inv, cn, pc in rows]
+    else:
+        # Status filter requires runtime computation — load all, filter, paginate
+        rows = (await db.execute(stmt)).all()
+        today = _today()
+        filtered = []
+        for invoice, client_name, project_code in rows:
+            effective = _status_for(invoice, today)
+            if effective.value != status_:
+                continue
+            filtered.append((invoice, client_name, project_code))
+        total = len(filtered)
+        start = (page - 1) * page_size
+        filtered = filtered[start : start + page_size]
+    invoice_ids = [invoice.id for invoice, _, _ in filtered]
     items_by_invoice: dict[int, list[InvoiceItem]] = {}
     if invoice_ids:
         item_rows = (
@@ -193,7 +205,7 @@ async def list_invoices(
             items_by_invoice.setdefault(item.invoice_id, []).append(item)
     result = [
         _invoice_dict(invoice, items_by_invoice.get(invoice.id, []), client_name, project_code)
-        for invoice, client_name, project_code in page_rows
+        for invoice, client_name, project_code in filtered
     ]
     return result, total
 

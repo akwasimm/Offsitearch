@@ -6,7 +6,7 @@ Resets on server restart.
 """
 
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -17,9 +17,9 @@ from starlette.responses import Response
 class RouteStats:
     total_requests: int = 0
     rate_limited: int = 0
-    last_100_timestamps: list = field(default_factory=list)
+    last_100_timestamps: deque = field(default_factory=lambda: deque(maxlen=100))
     avg_response_ms: float = 0.0
-    _response_times: list = field(default_factory=list)
+    _response_times: deque = field(default_factory=lambda: deque(maxlen=100))
 
     def record_request(self, was_rate_limited: bool, response_time_ms: float):
         self.total_requests += 1
@@ -27,11 +27,7 @@ class RouteStats:
             self.rate_limited += 1
         now = time.time()
         self.last_100_timestamps.append(now)
-        if len(self.last_100_timestamps) > 100:
-            self.last_100_timestamps.pop(0)
         self._response_times.append(response_time_ms)
-        if len(self._response_times) > 100:
-            self._response_times.pop(0)
         if self._response_times:
             self.avg_response_ms = sum(self._response_times) / len(self._response_times)
 

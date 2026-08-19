@@ -1,3 +1,4 @@
+import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -42,10 +43,9 @@ async def summary(
 ) -> dict:
     staff_filter = [User.is_active.is_(True), User.role.in_(STAFF_ROLES)]
 
-    total_employees = await db.scalar(
-        select(func.count()).select_from(User).where(*staff_filter)
-    )
-    present_today = await db.scalar(
+    scope_user_id = current_user.id if current_user.role in _SELF_SERVICE_ROLES else None
+
+    present_today_task = db.scalar(
         select(func.count())
         .select_from(Attendance)
         .join(User, User.id == Attendance.user_id)
@@ -55,9 +55,6 @@ async def summary(
             Attendance.check_in_time.isnot(None),
         )
     )
-
-    scope_user_id = current_user.id if current_user.role in _SELF_SERVICE_ROLES else None
-
     active_projects_stmt = select(func.count(Project.id)).where(
         Project.is_active.is_(True),
         Project.status.in_(_ACTIVE_PROJECT_STATUSES),
@@ -66,7 +63,7 @@ async def summary(
         active_projects_stmt = active_projects_stmt.where(
             project_service.scope_condition(scope_user_id)
         )
-    active_projects = await db.scalar(active_projects_stmt)
+    active_projects_task = db.scalar(active_projects_stmt)
 
     pending_tasks_stmt = select(func.count(Task.id)).where(
         Task.is_active.is_(True),
@@ -74,17 +71,31 @@ async def summary(
     )
     if scope_user_id is not None:
         pending_tasks_stmt = pending_tasks_stmt.where(Task.assigned_to == scope_user_id)
-    pending_tasks = await db.scalar(pending_tasks_stmt)
+    pending_tasks_task = db.scalar(pending_tasks_stmt)
 
-    revenue_this_month = None
+    revenue_task = None
     if current_user.role in AdminRoles:
         month_start = now_local().date().replace(day=1)
-        revenue_this_month = await db.scalar(
+        revenue_task = db.scalar(
             select(func.coalesce(func.sum(Invoice.paid_amount), 0)).where(
                 Invoice.invoice_date >= month_start,
                 Invoice.status != InvoiceStatus.CANCELLED,
             )
         )
+
+    total_employees = await db.scalar(
+        select(func.count()).select_from(User).where(*staff_filter)
+    )
+
+    tasks = [present_today_task, active_projects_task, pending_tasks_task]
+    if revenue_task is not None:
+        tasks.append(revenue_task)
+    results = await asyncio.gather(*tasks)
+
+    present_today = results[0]
+    active_projects = results[1]
+    pending_tasks = results[2]
+    revenue_this_month = results[3] if revenue_task is not None else None
 
     return {
         "total_employees": total_employees or 0,

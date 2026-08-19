@@ -781,7 +781,7 @@ export default function DashboardPageNew() {
       ) : attentionLoaded ? (
         <div className="flex items-center gap-2.5 rounded-md bg-successSoft px-3 py-3 text-sm text-ink">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-          t('dashboard.allCaughtUp')
+          {t('dashboard.allCaughtUp')}
         </div>
       ) : (
         <div className="space-y-3">
@@ -840,7 +840,7 @@ export default function DashboardPageNew() {
       ) : (
         <div className="flex items-center gap-2.5 rounded-md bg-successSoft px-3 py-3 text-sm text-ink">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-          t('dashboard.noOneOut')
+          {t('dashboard.noOneOut')}
         </div>
       )}
     </SectionCard>
@@ -896,7 +896,7 @@ export default function DashboardPageNew() {
         counts={attendanceCounts}
         pending={attendanceToday.isPending}
         error={attendanceToday.isError}
-        emptyText="t('dashboard.noAttendanceToday')"
+        emptyText={t('dashboard.noAttendanceToday')}
       />
     </SectionCard>
   );
@@ -944,8 +944,8 @@ export default function DashboardPageNew() {
         projects={activeProjects}
         pending={projects.isPending}
         error={projects.isError}
-        emptyTitle="t('dashboard.noActiveProjects')"
-        emptyText="t('dashboard.newProjectsWillAppear')"
+        emptyTitle={t('dashboard.noActiveProjects')}
+        emptyText={t('dashboard.newProjectsWillAppear')}
       />
     </SectionCard>
   );
@@ -1109,8 +1109,8 @@ export default function DashboardPageNew() {
       ) : (
         <EmptyState
           icon={Megaphone}
-          title="t('dashboard.noNoticesYet')"
-          text="t('dashboard.studioAnnouncements')"
+          title={t('dashboard.noNoticesYet')}
+          text={t('dashboard.studioAnnouncements')}
         />
       )}
     </SectionCard>

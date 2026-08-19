@@ -195,7 +195,7 @@ export default function MyAttendancePage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t('attendance.title')}</h1>
-          <p className="mt-1 text-sm text-muted">t('attendance.trackDaily')</p>
+           <p className="mt-1 text-sm text-muted">{t('attendance.trackDaily')}</p>
         </div>
       </header>
 
@@ -538,7 +538,7 @@ export default function MyAttendancePage() {
                     <div className="mb-3 rounded-lg border border-dashed border-border px-4 py-4 text-center">
                       <p className="text-sm font-medium text-ink">No attendance records yet.</p>
                       <p className="mt-0.5 text-xs text-muted">
-                        t('attendance.attendanceHistoryWillAppear')
+                        {t('attendance.attendanceHistoryWillAppear')}
                       </p>
                     </div>
                   )}

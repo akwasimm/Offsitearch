@@ -22,8 +22,8 @@ export async function getLeaveBalances(year?: number): Promise<LeaveBalance[]> {
 }
 
 export async function getMyLeaves(): Promise<LeaveRecord[]> {
-  const { data } = await api.get<LeaveRecord[]>('/leaves/mine');
-  return data;
+  const { data } = await api.get<{ items: LeaveRecord[] }>('/leaves/mine');
+  return data.items ?? [];
 }
 
 export async function applyLeave(payload: ApplyLeaveInput): Promise<LeaveRecord> {
@@ -37,8 +37,8 @@ export async function cancelLeave(id: number): Promise<LeaveRecord> {
 }
 
 export async function getPendingLeaves(): Promise<LeaveUserRow[]> {
-  const { data } = await api.get<LeaveUserRow[]>('/leaves/pending');
-  return data;
+  const { data } = await api.get<{ items: LeaveUserRow[] }>('/leaves/pending');
+  return data.items ?? [];
 }
 
 export async function approveLeave(id: number): Promise<LeaveRecord> {

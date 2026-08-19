@@ -101,7 +101,7 @@ export default function DepartmentsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-ink">{t('employees.title')}</h1>
-            <p className="mt-1 text-sm text-muted">t('employees.deptSubtitle')</p>
+             <p className="mt-1 text-sm text-muted">{t('employees.deptSubtitle')}</p>
           </div>
           {isSuperAdmin && (
             <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
@@ -131,7 +131,7 @@ export default function DepartmentsPage() {
       ) : departments.isError ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-12 text-center">
           <AlertCircle className="h-6 w-6 text-danger" />
-          <p className="text-sm font-medium text-ink">t('settings.couldntLoadDepartments')</p>
+           <p className="text-sm font-medium text-ink">{t('settings.couldntLoadDepartments')}</p>
           <button onClick={() => departments.refetch()} className={secondaryBtnClass}>
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -202,7 +202,7 @@ export default function DepartmentsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
           <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
             <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.newDepartment')}</h2>
-            <p className="mt-0.5 text-sm text-muted">t('employees.addTeamToStudio')</p>
+             <p className="mt-0.5 text-sm text-muted">{t('employees.addTeamToStudio')}</p>
             <form
               className="mt-4 space-y-4"
               onSubmit={(e) => {

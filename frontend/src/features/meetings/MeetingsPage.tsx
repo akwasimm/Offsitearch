@@ -53,7 +53,7 @@ export default function MeetingsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('meetings.title')}</h1>
-          <p className="mt-1 text-sm text-muted">t('meetings.scheduleStudioSyncs'), client reviews and site visits.</p>
+           <p className="mt-1 text-sm text-muted">{t('meetings.scheduleStudioSyncs')}, client reviews and site visits.</p>
         </div>
         {canCreate && (
           <button onClick={() => setCreating(true)} className={primaryBtnClass}>
@@ -70,8 +70,8 @@ export default function MeetingsPage() {
         </div>
       ) : upcoming.length === 0 ? (
         <EmptyState
-          title="t('meetings.noUpcomingMeetings')"
-          text="t('meetings.scheduledAppearHere')"
+          title={t('meetings.noUpcomingMeetings')}
+          text={t('meetings.scheduledAppearHere')}
           icon={CalendarDays}
         />
       ) : (

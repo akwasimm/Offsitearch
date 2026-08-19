@@ -33,7 +33,6 @@ const NoticeBoardPage = lazy(() => import('./features/notices/NoticeBoardPage'))
 const MeetingsPage = lazy(() => import('./features/meetings/MeetingsPage'));
 const NotificationsPage = lazy(() => import('./features/notifications/NotificationsPage'));
 const SiteVisitsPage = lazy(() => import('./features/siteVisits/SiteVisitsPage'));
-const AuditLogsPage = lazy(() => import('./features/audit/AuditLogsPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 
 function PageLoader() {
@@ -105,7 +104,6 @@ export default function App() {
 
           <Route element={<RequireRole minRole="admin" />}>
             <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/audit" element={<AuditLogsPage />} />
           </Route>
           <Route element={<RequireRole minRole="admin" />}>
             <Route path="/settings" element={<SettingsPage />} />

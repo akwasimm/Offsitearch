@@ -54,7 +54,7 @@ export default function ProjectBoardPage() {
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('projects.projectBoard')}</h1>
           <p className="mt-1 text-sm text-graphite">
-            t('projects.phaseKanban') — click a card to advance it through Not Started → In Progress → Completed.
+            {t('projects.phaseKanban')} — click a card to advance it through Not Started → In Progress → Completed.
           </p>
         </div>
         <ProjectTabs />

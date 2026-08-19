@@ -18,6 +18,38 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/user.json' },
       dependencies: ['setup'],
+      testIgnore: /personas\//,
+    },
+    { name: 'persona-setup', testMatch: /persona-setup\.ts/ },
+    {
+      name: 'persona-superadmin',
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/superadmin.json' },
+      dependencies: ['persona-setup'],
+      testMatch: /personas\/superadmin\.spec\.ts/,
+    },
+    {
+      name: 'persona-admin',
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['persona-setup'],
+      testMatch: /personas\/admin\.spec\.ts/,
+    },
+    {
+      name: 'persona-lead',
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/lead.json' },
+      dependencies: ['persona-setup'],
+      testMatch: /personas\/lead\.spec\.ts/,
+    },
+    {
+      name: 'persona-employee',
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/employee.json' },
+      dependencies: ['persona-setup'],
+      testMatch: /personas\/employee\.spec\.ts/,
+    },
+    {
+      name: 'persona-intern',
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/intern.json' },
+      dependencies: ['persona-setup'],
+      testMatch: /personas\/intern\.spec\.ts/,
     },
   ],
 });

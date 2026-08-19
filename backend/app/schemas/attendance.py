@@ -74,6 +74,7 @@ class ReportRow(BaseModel):
     employee_id: str | None
     designation: str | None
     department: str | None
+    phone: str | None = None
     status: AttendanceStatus
     check_in_time: datetime | None
     check_out_time: datetime | None

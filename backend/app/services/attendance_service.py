@@ -142,6 +142,7 @@ def _row_from(attendance: Attendance, user: User, department_name: str | None) -
         "employee_id": user.employee_id,
         "designation": user.designation,
         "department": department_name,
+        "phone": user.phone,
     }
 
 

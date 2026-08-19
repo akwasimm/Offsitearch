@@ -68,7 +68,7 @@ export default function MyExpensesPage() {
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('finance.myExpenses')}</h1>
           <p className="mt-1 text-sm text-muted">
-            t('finance.submitAndTrack')
+            {t('finance.submitAndTrack')}
           </p>
         </div>
         <button onClick={() => setCreating(true)} className={primaryBtnClass}>
@@ -115,7 +115,7 @@ export default function MyExpensesPage() {
       ) : (expenses.data ?? []).length === 0 ? (
         <EmptyState
           title="No expenses found"
-          text="t('finance.submitFirstExpense')"
+          text={t('finance.submitFirstExpense')}
           icon={Receipt}
         />
       ) : (

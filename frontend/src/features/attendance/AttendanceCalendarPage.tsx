@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   MinusCircle,
   RefreshCw,
   Users,
@@ -79,6 +80,34 @@ export default function AttendanceCalendarPage() {
     setViewMonth(new Date(today.getFullYear(), today.getMonth(), 1));
   }
 
+  function exportMonthlyCsv() {
+    const rows = report.data ?? [];
+    const headers = ['date', 'employee_id', 'user_name', 'department', 'designation', 'phone', 'status', 'check_in_time', 'check_out_time', 'late_minutes', 'total_hours'];
+    const csvRows = [headers.join(',')];
+    for (const r of rows) {
+      csvRows.push([
+        r.date,
+        r.employee_id ?? '',
+        r.user_name,
+        r.department ?? '',
+        r.designation ?? '',
+        r.phone ?? 'N/A',
+        r.status,
+        r.check_in_time ?? '',
+        r.check_out_time ?? '',
+        r.late_minutes,
+        r.total_hours ?? '',
+      ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    }
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `attendance_${from}_${to}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const summaryStats = [
     { label: 'Total', value: monthTotals.total, icon: Users, color: 'text-navy', bg: 'bg-navy/10' },
     { label: 'Present', value: (monthTotals.totals['present'] ?? 0) + (monthTotals.totals['late'] ?? 0), icon: CheckCircle2, color: 'text-success', bg: 'bg-successSoft' },
@@ -92,7 +121,7 @@ export default function AttendanceCalendarPage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t('attendance.title')}</h1>
-          <p className="mt-1 text-sm text-muted">t('attendance.dayWiseHeadcount')</p>
+           <p className="mt-1 text-sm text-muted">{t('attendance.dayWiseHeadcount')}</p>
         </div>
       </header>
 
@@ -138,6 +167,14 @@ export default function AttendanceCalendarPage() {
             ))}
           </select>
         </label>
+        <button
+          onClick={exportMonthlyCsv}
+          disabled={report.isPending || (report.data ?? []).length === 0}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Download className="h-4 w-4" />
+          Export CSV
+        </button>
       </div>
 
       {/* ── Month summary stats ── */}
@@ -191,7 +228,7 @@ export default function AttendanceCalendarPage() {
         ) : report.isError ? (
           <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
             <AlertCircle className="h-6 w-6 text-danger" />
-            <p className="text-sm font-medium text-ink">t('attendance.couldntLoadMonth')</p>
+             <p className="text-sm font-medium text-ink">{t('attendance.couldntLoadMonth')}</p>
             <button
               onClick={() => report.refetch()}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition hover:bg-surfaceWarm"

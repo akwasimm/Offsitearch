@@ -65,7 +65,7 @@ export default function LeaveApprovalsPage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Leave</h1>
-          <p className="mt-1 text-sm text-muted">t('leaves.approveRejectPending')</p>
+           <p className="mt-1 text-sm text-muted">{t('leaves.approveRejectPending')}</p>
         </div>
         <LeaveTabs role={user?.role} />
       </header>
@@ -216,7 +216,7 @@ export default function LeaveApprovalsPage() {
       <section className="rounded-xl border border-border bg-surface shadow-card">
         <div className="border-b border-border px-5 py-4">
           <h2 className="text-sm font-semibold text-ink">{t('leaves.teamAvailability')}</h2>
-          <p className="mt-0.5 text-xs text-muted">t('leaves.whoIsOut')</p>
+           <p className="mt-0.5 text-xs text-muted">{t('leaves.whoIsOut')}</p>
         </div>
         <div className="p-5">
           {availability.isPending ? (

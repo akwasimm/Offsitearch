@@ -163,7 +163,7 @@ export default function EmployeeProfilePage() {
     return (
       <div className="flex flex-col items-center gap-3 py-20 text-center">
         <AlertCircle className="h-8 w-8 text-danger" />
-        <p className="text-sm font-medium text-ink">t('employees.couldntLoadEmployee')</p>
+         <p className="text-sm font-medium text-ink">{t('employees.couldntLoadEmployee')}</p>
         <button onClick={() => profile.refetch()} className={smallBtnClass}>
           <RefreshCw className="h-3.5 w-3.5" />
           Retry
@@ -361,7 +361,7 @@ function Overview({
         <section className="rounded-lg border border-border bg-surface shadow-card">
           <div className="border-b border-border px-5 py-4">
             <h2 className="text-sm font-semibold text-ink">{t('employees.professional')}</h2>
-            <p className="mt-0.5 text-xs text-muted">t('employees.roleAndPosition')</p>
+             <p className="mt-0.5 text-xs text-muted">{t('employees.roleAndPosition')}</p>
           </div>
           {editing && isAdmin ? (
             <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">

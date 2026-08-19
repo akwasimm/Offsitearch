@@ -49,7 +49,7 @@ export default function InvoicesPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('finance.invoices')}</h1>
-          <p className="mt-1 text-sm text-muted">t('finance.createSendTrack')</p>
+           <p className="mt-1 text-sm text-muted">{t('finance.createSendTrack')}</p>
         </div>
         <button onClick={() => setCreating(true)} className={primaryBtnClass}>
           <Plus className="h-4 w-4" /> New Invoice
@@ -84,8 +84,8 @@ export default function InvoicesPage() {
         </div>
       ) : (invoices.data ?? []).length === 0 ? (
         <EmptyState
-          title="t('finance.noInvoicesYet')"
-          text="t('finance.createFirst')"
+          title={t('finance.noInvoicesYet')}
+          text={t('finance.createFirst')}
           icon={FilePlus2}
           action={
             <button onClick={() => setCreating(true)} className={primaryBtnClass}>

@@ -55,7 +55,7 @@ export default function ReportsPage() {
       <div>
         <h1 className="text-2xl font-bold text-ink">{t('reports.title')}</h1>
         <p className="mt-1 text-sm text-muted">
-          t('reports.attendanceProjectsFinanceHr') with CSV / Excel export.
+          {t('reports.attendanceProjectsFinanceHr')} with CSV / Excel export.
         </p>
       </div>
 
@@ -150,6 +150,7 @@ function monthStartISO(): string {
 }
 
 function AttendanceReport() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [from, setFrom] = useState(monthStartISO());
   const [to, setTo] = useState(todayISO());
@@ -170,7 +171,7 @@ function AttendanceReport() {
     <div className="space-y-4">
       <ReportHeader
         title="Attendance Report"
-        subtitle="t('reports.attendanceReportSubtitle')"
+        subtitle={t('reports.attendanceReportSubtitle')}
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-end gap-3">
@@ -214,10 +215,11 @@ function AttendanceReport() {
         <EmptyState icon={FileSpreadsheet} title="No attendance records" text="Nothing logged in the selected range." />
       ) : (
         <ReportTable
-          columns={['Date', 'Employee', 'Status', 'Check-in', 'Check-out', 'Hours']}
+          columns={['Date', 'Employee', 'Phone', 'Status', 'Check-in', 'Check-out', 'Hours']}
           rows={(report.data ?? []).map((r: AttendanceReportRow) => [
             formatDate(r.date),
             r.user_name,
+            r.phone ?? 'N/A',
             r.status.replace(/_/g, ' '),
             r.check_in_time ? formatDate(r.check_in_time) + ' ' + new Date(r.check_in_time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—',
             r.check_out_time ? new Date(r.check_out_time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—',
@@ -230,6 +232,7 @@ function AttendanceReport() {
 }
 
 function ProjectsReport() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [status, setStatus] = useState('');
   const projects = useQuery({
@@ -256,7 +259,7 @@ function ProjectsReport() {
     <div className="space-y-4">
       <ReportHeader
         title="Projects Report"
-        subtitle="t('projectsReportSubtitle')"
+        subtitle={t('reports.projectsReportSubtitle')}
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -312,6 +315,7 @@ function ProjectsReport() {
 }
 
 function FinanceReport() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [period, setPeriod] = useState<'month' | 'quarter' | 'year' | 'all'>('month');
 
@@ -333,7 +337,7 @@ function FinanceReport() {
     <div className="space-y-4">
       <ReportHeader
         title="Finance Report"
-        subtitle="t('reports.financeReportSubtitle')"
+        subtitle={t('reports.financeReportSubtitle')}
         onExport={handleExport}
       />
       <div className="flex flex-wrap items-center gap-2">

@@ -61,13 +61,6 @@ export async function getHrReport(params: {
 export async function getAttendanceReport(
   from_date: string,
   to_date: string,
-  format: 'json',
-  department_id?: number,
-): Promise<AttendanceReportRow[]>;
-
-export async function getAttendanceReport(
-  from_date: string,
-  to_date: string,
   format: 'csv' | 'xlsx',
   department_id?: number,
 ): Promise<Blob>;
@@ -75,12 +68,24 @@ export async function getAttendanceReport(
 export async function getAttendanceReport(
   from_date: string,
   to_date: string,
+  format: 'json',
+  department_id?: number,
+): Promise<AttendanceReportRow[]>;
+
+export async function getAttendanceReport(
+  from_date: string,
+  to_date: string,
   format: 'json' | 'csv' | 'xlsx',
   department_id?: number,
 ): Promise<AttendanceReportRow[] | Blob> {
-  return fetchExport('/attendance/report', { from_date, to_date, format, department_id }) as Promise<
-    AttendanceReportRow[] | Blob
-  >;
+  if (format === 'json') {
+    const { data } = await api.get<{ from_date: string; to_date: string; rows: AttendanceReportRow[] }>(
+      '/attendance/report',
+      { params: { from_date, to_date, format, department_id } },
+    );
+    return data.rows ?? [];
+  }
+  return fetchExport('/attendance/report', { from_date, to_date, format, department_id }) as Promise<Blob>;
 }
 
 async function fetchExport(

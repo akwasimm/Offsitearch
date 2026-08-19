@@ -17,7 +17,6 @@
     "meetings": "Meetings",
     "siteVisits": "Site Visits",
     "reports": "Reports",
-    "audit": "Audit Log",
     "settings": "Settings",
     "notifications": "Notifications",
     "studio": "Studio",
@@ -801,19 +800,8 @@
     "avgAttendance": "Avg attendance",
     "noHrData": "No HR data for this month"
   },
-  "audit": {
-    "title": "Audit Log",
-    "trailOfChanges": "A trail of administrative changes across the studio.",
-    "searchActionsUsers": "Search actions, users\u2026",
-    "allEntities": "All entities",
-    "noAuditEntries": "No audit entries",
-    "actionsRecorded": "Administrative actions will be recorded here.",
-    "when": "When",
-    "user": "User",
-    "action": "Action",
-    "entity": "Entity",
-    "target": "Target",
-    "system": "System"
+  "notices": {
+    "subtitle": "Studio announcements and important updates for the team."
   },
   "notifications": {
     "title": "Notifications",

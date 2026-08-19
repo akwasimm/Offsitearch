@@ -78,6 +78,7 @@ export interface ReportRow {
   employee_id: string | null;
   designation: string | null;
   department: string | null;
+  phone: string | null;
   status: AttendanceStatus;
   check_in_time: string | null;
   check_out_time: string | null;
@@ -906,17 +907,6 @@ export interface SiteVisitInput {
   attendance_notes?: string | null;
 }
 
-export interface AuditLog {
-  id: number;
-  user_id: number | null;
-  user_name: string | null;
-  action: string;
-  entity_type: string;
-  entity_id: string | null;
-  details: Record<string, unknown> | null;
-  created_at: string;
-}
-
 export interface Setting {
   id: number;
   group: string;
@@ -999,6 +989,7 @@ export interface AttendanceReportRow {
   employee_id: string | null;
   designation: string | null;
   department: string | null;
+  phone: string | null;
   status: string;
   check_in_time: string | null;
   check_out_time: string | null;

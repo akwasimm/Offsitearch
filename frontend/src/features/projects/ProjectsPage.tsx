@@ -291,7 +291,7 @@ export default function ProjectsPage() {
       ) : projects.isError ? (
         <EmptyState
           icon={AlertCircle}
-          title="t('projects.couldntBeLoaded')"
+          title={t('projects.couldntBeLoaded')}
           action={
             <button onClick={() => projects.refetch()} className={`${secondaryBtnClass} mt-2`}>
               <RefreshCw className="h-3.5 w-3.5" />
@@ -303,8 +303,8 @@ export default function ProjectsPage() {
         filtersActive ? (
           <EmptyState
             icon={Search}
-            title="t('projects.noProjectsMatch')"
-            text="t('projects.tryAdjusting')"
+            title={t('projects.noProjectsMatch')}
+            text={t('projects.tryAdjusting')}
             action={
               <button onClick={clearFilters} className={`${secondaryBtnClass} mt-2`}>
                 <X className="h-4 w-4" />
@@ -315,8 +315,8 @@ export default function ProjectsPage() {
         ) : (
           <EmptyState
             icon={FolderKanban}
-            title="t('projects.noProjectsYet')"
-            text="t('projects.startOne') — phases are generated from the type template automatically."
+            title={t('projects.noProjectsYet')}
+            text={`${t('projects.startOne')} — phases are generated from the type template automatically.`}
             action={
               canCreate ? (
                 <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-2`}>

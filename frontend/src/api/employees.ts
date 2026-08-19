@@ -100,6 +100,18 @@ export async function deactivateEmployee(id: number): Promise<void> {
   await api.delete(`/employees/${id}`);
 }
 
+export interface UserCredentials {
+  user_id: number;
+  name: string;
+  email: string;
+  password: string | null;
+}
+
+export async function getUserCredentials(userId: number): Promise<UserCredentials> {
+  const { data } = await api.get<UserCredentials>(`/users/${userId}/credentials`);
+  return data;
+}
+
 export async function getOrgChart(): Promise<OrgChartNode[]> {
   const { data } = await api.get<OrgChartNode[]>('/employees/org-chart');
   return data;
@@ -127,8 +139,8 @@ export async function saveEmployeeSalary(id: number, payload: SalaryInput): Prom
 }
 
 export async function getEmployeeDocuments(id: number): Promise<EmployeeDocument[]> {
-  const { data } = await api.get<EmployeeDocument[]>(`/employees/${id}/documents`);
-  return data;
+  const { data } = await api.get<{ items: EmployeeDocument[] }>(`/employees/${id}/documents`);
+  return data.items ?? [];
 }
 
 export async function uploadEmployeeDocument(
@@ -161,8 +173,8 @@ export async function deleteEmployeeDocument(userId: number, docId: number): Pro
 }
 
 export async function getEmployeeLeaves(id: number): Promise<LeaveRecord[]> {
-  const { data } = await api.get<LeaveRecord[]>(`/employees/${id}/leaves`);
-  return data;
+  const { data } = await api.get<{ items: LeaveRecord[] }>(`/employees/${id}/leaves`);
+  return data.items ?? [];
 }
 
 export async function getDepartments(): Promise<Department[]> {

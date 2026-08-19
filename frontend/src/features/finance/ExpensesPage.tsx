@@ -71,7 +71,7 @@ export default function ExpensesPage() {
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('finance.expenses')}</h1>
           <p className="mt-1 text-sm text-muted">
-            t('finance.recordProjectCosts') and route them through approval.
+            {t('finance.recordProjectCosts')} and route them through approval.
           </p>
         </div>
         <button onClick={() => setCreating(true)} className={primaryBtnClass}>
@@ -113,8 +113,8 @@ export default function ExpensesPage() {
         </div>
       ) : (expenses.data ?? []).length === 0 ? (
         <EmptyState
-          title="t('finance.noExpensesFound')"
-          text="t('finance.addFirstExpense')"
+          title={t('finance.noExpensesFound')}
+          text={t('finance.addFirstExpense')}
           icon={Receipt}
         />
       ) : (

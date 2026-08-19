@@ -151,7 +151,7 @@ export default function ClientsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t('clients.title')}</h1>
           <p className="mt-1 text-sm text-muted">
-            t('clients.everyClient')
+            {t('clients.everyClient')}
           </p>
         </div>
         <button onClick={() => setShowCreate(true)} className={primaryBtnClass}>
@@ -210,7 +210,7 @@ export default function ClientsPage() {
       ) : clients.isError ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-16 text-center">
           <AlertCircle className="h-6 w-6 text-danger" />
-          <p className="text-sm font-medium text-ink">t('clients.couldntBeLoaded')</p>
+          <p className="text-sm font-medium text-ink">{t('clients.couldntBeLoaded')}</p>
           <button onClick={() => clients.refetch()} className={secondaryBtnClass}>
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -220,8 +220,8 @@ export default function ClientsPage() {
         filtersActive ? (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-16 text-center">
             <Search className="h-8 w-8 text-border" />
-            <p className="text-sm font-medium text-ink">t('clients.noClientsMatch')</p>
-            <p className="text-xs text-muted">t('clients.tryAdjusting')</p>
+            <p className="text-sm font-medium text-ink">{t('clients.noClientsMatch')}</p>
+            <p className="text-xs text-muted">{t('clients.tryAdjusting')}</p>
             <button onClick={clearFilters} className={`${secondaryBtnClass} mt-3`}>
               <X className="h-4 w-4" />
               Clear filters
@@ -230,8 +230,8 @@ export default function ClientsPage() {
         ) : (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-16 text-center">
             <Building2 className="h-8 w-8 text-border" />
-            <p className="text-sm font-medium text-ink">t('clients.noClientsYet')</p>
-            <p className="text-xs text-muted">t('clients.addFirstClient')</p>
+            <p className="text-sm font-medium text-ink">{t('clients.noClientsYet')}</p>
+            <p className="text-xs text-muted">{t('clients.addFirstClient')}</p>
             <button onClick={() => setShowCreate(true)} className={`${primaryBtnClass} mt-3`}>
               <Plus className="h-4 w-4" />
               Add Client

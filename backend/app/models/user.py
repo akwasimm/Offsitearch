@@ -19,6 +19,7 @@ class User(TimestampMixin, Base):
     phone: Mapped[str | None] = mapped_column(String(20))
     name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(255))
+    password_plain: Mapped[str | None] = mapped_column(String(128))
     role: Mapped[UserRole] = mapped_column(
         SAEnum(UserRole, native_enum=False, length=20, values_callable=_enum_values), default=UserRole.EMPLOYEE, index=True
     )

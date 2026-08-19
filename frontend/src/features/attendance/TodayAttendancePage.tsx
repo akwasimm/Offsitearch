@@ -221,7 +221,7 @@ export default function TodayAttendancePage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t('attendance.title')}</h1>
-          <p className="mt-1 text-sm text-muted">t('attendance.seeWhoCheckedIn')</p>
+           <p className="mt-1 text-sm text-muted">{t('attendance.seeWhoCheckedIn')}</p>
         </div>
       </header>
 
@@ -319,7 +319,7 @@ export default function TodayAttendancePage() {
                 <td colSpan={8} className="px-4 py-12">
                   <div className="flex flex-col items-center gap-3 text-center">
                     <AlertCircle className="h-6 w-6 text-danger" />
-                    <p className="text-sm font-medium text-ink">t('attendance.couldntLoadDay')</p>
+                    <p className="text-sm font-medium text-ink">{t('attendance.couldntLoadDay')}</p>
                     <button onClick={() => rows.refetch()} className={secondaryBtnClass}>
                       <RefreshCw className="h-3.5 w-3.5" />
                       Retry
@@ -330,8 +330,8 @@ export default function TodayAttendancePage() {
             ) : rows.data?.length === 0 ? (
               <tr>
                 <td colSpan={8} className="px-4 py-12 text-center">
-                  <p className="text-sm font-medium text-ink">t('attendance.noAttendanceForDay')</p>
-                  <p className="mt-0.5 text-xs text-muted">t('attendance.tryDifferentDate')</p>
+                   <p className="text-sm font-medium text-ink">{t('attendance.noAttendanceForDay')}</p>
+                   <p className="mt-0.5 text-xs text-muted">{t('attendance.tryDifferentDate')}</p>
                 </td>
               </tr>
             ) : (

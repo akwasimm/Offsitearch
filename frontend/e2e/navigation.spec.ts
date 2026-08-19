@@ -1,36 +1,35 @@
 import { test, expect } from '@playwright/test';
 
-async function loginAsAdmin(page: import('@playwright/test').Page) {
-  await page.goto('/login');
-  await page.locator('#email').fill('admin@studioerp.dev');
-  await page.locator('#password').fill('Studio@2026');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
-}
-
 test.describe('Navigation', () => {
-  test.beforeEach(async ({ page }) => {
-    await loginAsAdmin(page);
-  });
+  test('sidebar nav items are visible across groups', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('link', { name: 'Dashboard' }).first()).toBeVisible();
 
-  test('sidebar nav items are visible', async ({ page }) => {
-    const navItems = ['Dashboard', 'Projects', 'Tasks', 'Attendance', 'Leaves', 'Finance', 'Settings'];
-    for (const item of navItems) {
-      await expect(page.getByRole('link', { name: item }).first()).toBeVisible();
-    }
+    await page.goto('/projects');
+    await expect(page.getByRole('link', { name: 'Projects' }).first()).toBeVisible();
+
+    await page.goto('/attendance');
+    await expect(page.getByRole('link', { name: 'Attendance' }).first()).toBeVisible();
+
+    await page.goto('/finance/overview');
+    await expect(page.getByRole('link', { name: 'Finance' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Settings' }).first()).toBeVisible();
   });
 
   test('navigates to attendance page', async ({ page }) => {
+    await page.goto('/dashboard');
     await page.getByRole('link', { name: 'Attendance' }).first().click();
     await expect(page).toHaveURL(/\/attendance/);
   });
 
   test('navigates to projects page', async ({ page }) => {
+    await page.goto('/dashboard');
     await page.getByRole('link', { name: 'Projects' }).first().click();
     await expect(page).toHaveURL(/\/projects/);
   });
 
   test('navigates to finance page', async ({ page }) => {
+    await page.goto('/dashboard');
     await page.getByRole('link', { name: 'Finance' }).first().click();
     await expect(page).toHaveURL(/\/finance/);
   });

@@ -2,8 +2,8 @@ import { api } from './client';
 import type { Notice, NoticeInput } from '../lib/types';
 
 export async function getNotices(params: { include_inactive?: boolean } = {}): Promise<Notice[]> {
-  const { data } = await api.get<Notice[]>('/notices', { params });
-  return data;
+  const { data } = await api.get<{ items: Notice[] }>('/notices', { params });
+  return data.items ?? [];
 }
 
 export async function createNotice(payload: NoticeInput): Promise<Notice> {

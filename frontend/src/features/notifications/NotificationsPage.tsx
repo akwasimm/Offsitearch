@@ -95,7 +95,7 @@ export default function NotificationsPage() {
             ) : (
               <CheckCheck className="h-4 w-4" />
             )}
-            t('notifications.markAllRead')
+            {t('notifications.markAllRead')}
           </button>
         )}
       </div>

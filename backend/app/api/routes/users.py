@@ -18,6 +18,14 @@ AdminRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN)
 SuperAdminRoles = (UserRole.SUPER_ADMIN,)
 LeadRoles = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PROJECT_LEAD)
 
+_ROLE_RANK = {
+    UserRole.SUPER_ADMIN: 0,
+    UserRole.ADMIN: 1,
+    UserRole.PROJECT_LEAD: 2,
+    UserRole.EMPLOYEE: 3,
+    UserRole.INTERN: 4,
+}
+
 
 @router.get("", response_model=list[UserBriefOut])
 async def list_users(
@@ -84,6 +92,7 @@ async def create_user(
         email=email,
         contact_email=payload.contact_email,
         password_hash=hash_password(password),
+        password_plain=password,
         role=payload.role,
         department_id=payload.department_id,
         designation=payload.designation,
@@ -169,6 +178,7 @@ async def update_user(
         user.phone = payload.phone
     if payload.password is not None:
         user.password_hash = hash_password(payload.password)
+        user.password_plain = payload.password
     if payload.is_active is not None:
         user.is_active = payload.is_active
     await log_audit(
@@ -187,3 +197,19 @@ async def update_user(
     await db.commit()
     await db.refresh(user)
     return await _to_admin_out(db, user)
+
+
+@router.get("/{user_id}/credentials")
+async def get_user_credentials(
+    user_id: int,
+    current_user: Annotated[User, Depends(require_roles(*AdminRoles))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict:
+    target = await db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if target.id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot view your own credentials this way")
+    if _ROLE_RANK[target.role] <= _ROLE_RANK[current_user.role]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot view credentials of users at or above your level")
+    return {"user_id": target.id, "name": target.name, "email": target.email, "password": target.password_plain}

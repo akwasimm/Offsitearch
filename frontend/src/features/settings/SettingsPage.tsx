@@ -6,15 +6,12 @@ import i18n from '../../i18n';
 import { getSettings, upsertSettings } from '../../api/settings';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/Toast';
-import { useAuthStore } from '../../store/authStore';
-import { canAccess } from '../../lib/constants';
 import type { Setting } from '../../lib/types';
 import { HolidaysTab } from './HolidaysTab';
 import { SecurityTab } from './SecurityTab';
 import { UsersTab } from './UsersTab';
-import RateLimitDashboard from './RateLimitDashboard';
 
-type TabKey = 'company' | 'attendance' | 'leave' | 'holidays' | 'users' | 'security' | 'language' | 'api-monitor';
+type TabKey = 'company' | 'attendance' | 'leave' | 'holidays' | 'users' | 'security' | 'language';
 
 const BASE_TABS: { key: TabKey; label: string }[] = [
   { key: 'company', label: 'Company' },
@@ -34,12 +31,8 @@ const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 
 export default function SettingsPage() {
   const [tab, setTab] = useState<TabKey>('company');
-  const user = useAuthStore((s) => s.user);
-  const isAdmin = !!user && canAccess(user.role, 'admin');
 
-  const tabs = isAdmin
-    ? [...BASE_TABS, { key: 'api-monitor' as TabKey, label: 'API Monitor' }]
-    : BASE_TABS;
+  const tabs = BASE_TABS;
 
   return (
     <div className="space-y-6">
@@ -71,7 +64,6 @@ export default function SettingsPage() {
       {tab === 'users' && <UsersTab />}
       {tab === 'security' && <SecurityTab />}
       {tab === 'language' && <LanguageTab />}
-      {tab === 'api-monitor' && isAdmin && <RateLimitDashboard />}
     </div>
   );
 }

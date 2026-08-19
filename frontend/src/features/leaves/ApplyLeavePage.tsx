@@ -89,7 +89,7 @@ export default function ApplyLeavePage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t('leaves.title')}</h1>
-          <p className="mt-1 text-sm text-muted">t('leaves.applySubtitle')</p>
+           <p className="mt-1 text-sm text-muted">{t('leaves.applySubtitle')}</p>
         </div>
         <LeaveTabs role={user?.role} />
       </header>
@@ -98,7 +98,7 @@ export default function ApplyLeavePage() {
         <div className="mb-5 border-b border-border pb-4">
           <h2 className="text-base font-semibold tracking-tight text-ink">{t('leaves.applyLeaveTitle')}</h2>
           <p className="mt-0.5 text-xs text-muted">
-            t('leaves.workingDaysAuto')
+            {t('leaves.workingDaysAuto')}
           </p>
         </div>
 
@@ -106,7 +106,7 @@ export default function ApplyLeavePage() {
           <div className="mb-5 flex items-start gap-2 rounded-md border border-navy/15 bg-paper px-4 py-3 text-sm">
             <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-navy" />
             <span className="text-ink">
-              t('leaves.reapplying') — your previous details are pre-filled. Adjust and resubmit.
+              {t('leaves.reapplying')} — your previous details are pre-filled. Adjust and resubmit.
             </span>
           </div>
         )}

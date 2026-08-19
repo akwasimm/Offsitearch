@@ -70,7 +70,7 @@ export default function TaskBoardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t('tasks.taskBoard')}</h1>
           <p className="mt-1 text-sm text-muted">
-            t('tasks.kanbanBoard') — click a card to advance it. Create tasks, manage checklists.
+            {t('tasks.kanbanBoard')} — click a card to advance it. Create tasks, manage checklists.
           </p>
         </div>
         <div className="flex items-center gap-3">

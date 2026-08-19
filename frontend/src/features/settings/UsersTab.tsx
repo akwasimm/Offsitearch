@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Eye, EyeOff, Loader2, Pencil, Plus, Search, UserRound, X } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, Loader2, Pencil, Plus, Search, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
-import { getDepartments } from '../../api/employees';
+import { getDepartments, getUserCredentials, type UserCredentials } from '../../api/employees';
 import { createUser, getUsers, updateUser } from '../../api/settings';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -19,6 +19,14 @@ import { useAuthStore } from '../../store/authStore';
 
 const ROLE_OPTIONS: UserRole[] = ROLE_ORDER.slice(0, 5);
 
+const ROLE_RANK: Record<string, number> = {
+  super_admin: 0,
+  admin: 1,
+  project_lead: 2,
+  employee: 3,
+  intern: 4,
+};
+
 const inputClass =
   'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30';
 const selectClass =
@@ -32,9 +40,11 @@ const modalLabelClass = 'mb-1 block text-xs font-medium text-muted';
 export function UsersTab() {
   const me = useAuthStore((s) => s.user);
   const isSuperAdmin = me?.role === 'super_admin';
+  const myRank = me ? ROLE_RANK[me.role] ?? 99 : 99;
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<{ editing?: UserBrief } | null>(null);
   const [createdCredentials, setCreatedCredentials] = useState<UserAdminCreateOut | null>(null);
+  const [credentialsModal, setCredentialsModal] = useState<UserCredentials | null>(null);
 
   const users = useQuery({ queryKey: ['admin-users'], queryFn: () => getUsers({ active_only: false }) });
 
@@ -89,7 +99,7 @@ export function UsersTab() {
                   <th className="px-4 py-3 font-semibold">Designation</th>
                   <th className="px-4 py-3 font-semibold">Department</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
-                  {isSuperAdmin && <th className="px-4 py-3 text-right font-semibold">Actions</th>}
+                  {(isSuperAdmin || me?.role === 'admin') && <th className="px-4 py-3 text-right font-semibold">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -120,9 +130,18 @@ export function UsersTab() {
                         </span>
                       )}
                     </td>
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || me?.role === 'admin') && (
                       <td className="px-4 py-2.5">
-                        <div className="flex justify-end">
+                        <div className="flex justify-end gap-1">
+                          {ROLE_RANK[u.role] > myRank && (
+                            <button
+                              onClick={() => getUserCredentials(u.id).then(setCredentialsModal).catch(() => {})}
+                              className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+                              title="View credentials"
+                            >
+                              <KeyRound className="h-4 w-4" />
+                            </button>
+                          )}
                           <button
                             onClick={() => setModal({ editing: u })}
                             className="rounded-lg p-1.5 text-muted transition hover:bg-surfaceWarm hover:text-ink"
@@ -155,6 +174,13 @@ export function UsersTab() {
         <CredentialsCard
           credentials={createdCredentials}
           onClose={() => setCreatedCredentials(null)}
+        />
+      )}
+
+      {credentialsModal && (
+        <CredentialsModal
+          data={credentialsModal}
+          onClose={() => setCredentialsModal(null)}
         />
       )}
     </div>
@@ -435,6 +461,84 @@ function CredentialsCard({
         <div className="mt-5 flex justify-end">
           <button onClick={onClose} className={primaryBtnClass}>
             Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CredentialsModal({ data, onClose }: { data: UserCredentials; onClose: () => void }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedField, setCopiedField] = useState<'email' | 'password' | null>(null);
+
+  function copyToClipboard(text: string, field: 'email' | 'password') {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-navy/20 bg-surface p-6 shadow-overlay">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy/10 text-navy">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-ink">User Credentials</h2>
+              <p className="text-sm text-muted">{data.name}</p>
+            </div>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="mt-4 space-y-3 rounded-lg border border-border bg-paper/60 p-4">
+          <div>
+            <p className="text-xs font-medium text-muted">Login Email</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">{data.email}</code>
+              <button
+                onClick={() => copyToClipboard(data.email, 'email')}
+                className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+              >
+                {copiedField === 'email' ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted">Password</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 rounded bg-navy/5 px-2 py-1.5 text-sm font-medium text-ink">
+                {data.password ? (showPassword ? data.password : '••••••') : 'Not set'}
+              </code>
+              {data.password && (
+                <>
+                  <button
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                  <button
+                    onClick={() => copyToClipboard(data.password!, 'password')}
+                    className="rounded p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink"
+                  >
+                    {copiedField === 'password' ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted">
+          Passwords are only visible to admins above this user's role level.
+        </p>
+        <div className="mt-4 flex justify-end">
+          <button onClick={onClose} className={primaryBtnClass}>
+            Close
           </button>
         </div>
       </div>

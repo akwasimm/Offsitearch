@@ -2,8 +2,8 @@ import { api } from './client';
 import type { SiteVisit, SiteVisitInput, SiteVisitPhoto, SiteVisitStatus } from '../lib/types';
 
 export async function getSiteVisits(params: { project_id?: number; status?: SiteVisitStatus } = {}): Promise<SiteVisit[]> {
-  const { data } = await api.get<SiteVisit[]>('/site-visits', { params });
-  return data;
+  const { data } = await api.get<{ items: SiteVisit[] }>('/site-visits', { params });
+  return data.items ?? [];
 }
 
 export async function createSiteVisit(payload: SiteVisitInput): Promise<SiteVisit> {

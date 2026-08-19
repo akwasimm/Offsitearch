@@ -386,7 +386,7 @@ async def list_departments(db: AsyncSession) -> list[dict]:
 
 
 async def org_chart(db: AsyncSession) -> list[dict]:
-    users = (await db.execute(select(User).order_by(User.name))).scalars().all()
+    users = (await db.execute(select(User).where(User.is_active == True).order_by(User.name))).scalars().all()
     by_id = {
         u.id: {
             "user_id": u.id,

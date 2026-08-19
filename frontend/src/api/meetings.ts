@@ -2,8 +2,8 @@ import { api } from './client';
 import type { Meeting, MeetingInput, RsvpStatus } from '../lib/types';
 
 export async function getMeetings(): Promise<Meeting[]> {
-  const { data } = await api.get<Meeting[]>('/meetings');
-  return data;
+  const { data } = await api.get<{ items: Meeting[] }>('/meetings');
+  return data.items ?? [];
 }
 
 export async function createMeeting(payload: MeetingInput): Promise<Meeting> {

@@ -76,7 +76,7 @@ export default function PayrollPage() {
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('finance.payroll')}</h1>
           <p className="mt-1 text-sm text-muted">
-            t('finance.payrollSubtitle')
+            {t('finance.payrollSubtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -164,7 +164,7 @@ export default function PayrollPage() {
             </table>
             {run && (run.entries ?? []).length === 0 && (
               <div className="px-5 py-10 text-center text-sm text-muted">
-                t('finance.noSalariedEmployees')
+                {t('finance.noSalariedEmployees')}
               </div>
             )}
           </div>

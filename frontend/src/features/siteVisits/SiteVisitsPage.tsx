@@ -69,7 +69,7 @@ export default function SiteVisitsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('siteVisits.title')}</h1>
-          <p className="mt-1 text-sm text-muted">t('siteVisits.trackOnSite')</p>
+           <p className="mt-1 text-sm text-muted">{t('siteVisits.trackOnSite')}</p>
         </div>
         {canCreate && (
           <button onClick={() => setCreating(true)} className={primaryBtnClass}>
@@ -505,7 +505,7 @@ function SiteVisitFormModal({
             <input
               value={form.weather ?? ''}
               onChange={(e) => set('weather', e.target.value)}
-              placeholder="t('siteVisits.weatherPlaceholder')"
+              placeholder={t('siteVisits.weatherPlaceholder')}
               className={`${inputClass} mt-1`}
             />
           </label>
@@ -544,7 +544,7 @@ function SiteVisitFormModal({
               rows={2}
               value={form.attendance_notes ?? ''}
               onChange={(e) => set('attendance_notes', e.target.value)}
-              placeholder="t('siteVisits.attendanceNotesPlaceholder')"
+              placeholder={t('siteVisits.attendanceNotesPlaceholder')}
               className={`${inputClass} mt-1`}
             />
           </label>

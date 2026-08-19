@@ -126,7 +126,7 @@ export default function BulkAttendancePage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Attendance</h1>
-          <p className="mt-1 text-sm text-muted">t('attendance.markAttendance')</p>
+           <p className="mt-1 text-sm text-muted">{t('attendance.markAttendance')}</p>
         </div>
       </header>
 
@@ -176,8 +176,8 @@ export default function BulkAttendancePage() {
       {confirmOpen && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warningSoft px-4 py-3">
           <p className="text-sm text-warning">
-            t('attendance.confirmSave'){' '}
-            <span className="font-semibold">{departmentUsers.length}</span> t('attendance.employeeCount'){' '}
+            {t('attendance.confirmSave')}{' '}
+            <span className="font-semibold">{departmentUsers.length}</span> {t('attendance.employeeCount')}{' '}
             <span className="font-semibold">{date}</span>.
           </p>
           <div className="flex gap-2">
@@ -247,9 +247,9 @@ export default function BulkAttendancePage() {
                   <div className="flex flex-col items-center gap-3 text-center">
                     <AlertCircle className="h-6 w-6 text-danger" />
                     <div>
-                      <p className="text-sm font-medium text-ink">t('attendance.couldntLoadEmployees')</p>
+                      <p className="text-sm font-medium text-ink">{t('attendance.couldntLoadEmployees')}</p>
                       <p className="mt-0.5 text-xs text-muted">
-                        t('attendance.couldntRetrieveList')
+                        {t('attendance.couldntRetrieveList')}
                       </p>
                     </div>
                     <button onClick={() => users.refetch()} className={secondaryBtnClass}>
@@ -262,8 +262,8 @@ export default function BulkAttendancePage() {
             ) : departmentUsers.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-12 text-center">
-                  <p className="text-sm font-medium text-ink">t('attendance.noEmployeesFound')</p>
-                  <p className="mt-0.5 text-xs text-muted">t('attendance.selectDepartment')</p>
+                   <p className="text-sm font-medium text-ink">{t('attendance.noEmployeesFound')}</p>
+                   <p className="mt-0.5 text-xs text-muted">{t('attendance.selectDepartment')}</p>
                 </td>
               </tr>
             ) : departmentUsers.map((u) => {

@@ -15,8 +15,8 @@ export interface InvoiceListParams {
 }
 
 export async function getInvoices(params: InvoiceListParams = {}): Promise<Invoice[]> {
-  const { data } = await api.get<Invoice[]>('/invoices', { params });
-  return data;
+  const { data } = await api.get<{ items: Invoice[] }>('/invoices', { params });
+  return data.items ?? [];
 }
 
 export async function getInvoice(id: number): Promise<Invoice> {
@@ -67,8 +67,8 @@ export interface ExpenseCreateInput {
 }
 
 export async function getExpenses(params: { status?: string; category?: string } = {}): Promise<Expense[]> {
-  const { data } = await api.get<Expense[]>('/expenses', { params });
-  return data;
+  const { data } = await api.get<{ items: Expense[] }>('/expenses', { params });
+  return data.items ?? [];
 }
 
 export async function createExpense(payload: ExpenseCreateInput): Promise<Expense> {
@@ -133,8 +133,8 @@ export async function getMyExpenses(filters?: { category?: string; status?: stri
   if (filters?.status) params.set('status', filters.status);
   if (filters?.month) params.set('month', String(filters.month));
   if (filters?.year) params.set('year', String(filters.year));
-  const { data } = await api.get(`/finance/my-expenses?${params.toString()}`);
-  return data as Expense[];
+  const { data } = await api.get<{ items: Expense[] }>(`/finance/my-expenses?${params.toString()}`);
+  return data.items ?? [];
 }
 
 export async function createMyExpense(payload: { category: string; description?: string; amount: number; expense_date?: string; project_id?: number }) {

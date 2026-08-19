@@ -216,7 +216,7 @@ export default function OrgChartPage() {
       <header className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t('employees.title')}</h1>
-          <p className="mt-1 text-sm text-muted">t('employees.orgChartSubtitle')</p>
+           <p className="mt-1 text-sm text-muted">{t('employees.orgChartSubtitle')}</p>
         </div>
         <EmployeeTabs role={currentUser?.role} />
       </header>
@@ -238,7 +238,7 @@ export default function OrgChartPage() {
         ) : chart.isError ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <AlertCircle className="h-6 w-6 text-danger" />
-            <p className="text-sm font-medium text-ink">t('employees.couldntLoadOrgChart')</p>
+             <p className="text-sm font-medium text-ink">{t('employees.couldntLoadOrgChart')}</p>
             <button onClick={() => chart.refetch()} className={smallBtnClass}>
               <RefreshCw className="h-3.5 w-3.5" />
               Retry
@@ -247,8 +247,8 @@ export default function OrgChartPage() {
         ) : tiers.length === 0 ? (
           <EmptyState
             icon={Network}
-            title="t('employees.noEmployeesYet')"
-            text="t('employees.addEmployeesSeeHierarchy')"
+            title={t('employees.noEmployeesYet')}
+            text={t('employees.addEmployeesSeeHierarchy')}
           />
         ) : (
           <div className="flex flex-col items-center gap-0 p-8">
@@ -318,7 +318,7 @@ function PromoteModal({
           </span>
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-ink">{person.name}</h2>
-            <p className="text-sm text-muted">t('employees.updateRoleDesignation')</p>
+             <p className="text-sm text-muted">{t('employees.updateRoleDesignation')}</p>
           </div>
         </div>
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">

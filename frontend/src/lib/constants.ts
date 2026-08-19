@@ -480,13 +480,3 @@ export const DEAL_STAGE_META: Record<string, { label: string; badge: string; dot
   lost: { label: 'Lost', badge: 'bg-dangerSoft text-danger', dot: 'bg-danger' },
 };
 export const DEAL_STAGE_OPTIONS = ['lead', 'proposal', 'negotiation', 'won', 'lost'] as const;
-
-export const AUDIT_ACTION_LABELS: Record<string, string> = {
-  create: 'Created',
-  update: 'Updated',
-  delete: 'Deleted',
-};
-
-export function auditActionLabel(action: string): string {
-  return AUDIT_ACTION_LABELS[action] ?? action;
-}

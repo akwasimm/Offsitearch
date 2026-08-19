@@ -2,8 +2,8 @@ import { api } from './client';
 import type { Notification } from '../lib/types';
 
 export async function getNotifications(): Promise<Notification[]> {
-  const { data } = await api.get<Notification[]>('/notifications');
-  return data;
+  const { data } = await api.get<{ items: Notification[] }>('/notifications');
+  return data.items ?? [];
 }
 
 export async function getUnreadCount(): Promise<number> {

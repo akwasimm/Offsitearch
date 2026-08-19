@@ -6,8 +6,8 @@ export async function getVendors(params: {
   search?: string;
   rating?: number;
 } = {}): Promise<VendorListItem[]> {
-  const { data } = await api.get<VendorListItem[]>('/vendors', { params });
-  return data;
+  const { data } = await api.get<{ items: VendorListItem[] }>('/vendors', { params });
+  return data.items ?? [];
 }
 
 export async function getVendor(id: number): Promise<Vendor> {

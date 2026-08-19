@@ -1,3 +1,7 @@
+"""Invoice management routes.
+
+Endpoints: /invoices — CRUD, payment recording, PDF generation. Admin roles only.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status

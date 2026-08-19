@@ -1,3 +1,7 @@
+"""Meeting scheduling and RSVP routes.
+
+Endpoints: /meetings — CRUD, RSVP responses. Lead/Admin roles; only admins or organizers can modify.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status

@@ -1,3 +1,7 @@
+/**
+ * UI constants: role labels, status metadata, sidebar nav, and
+ * label/display-name mappings for every domain enum.
+ */
 import type {
   AttendanceMethod,
   AttendanceStatus,

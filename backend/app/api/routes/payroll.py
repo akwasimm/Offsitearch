@@ -1,3 +1,7 @@
+"""Payroll run and payslip routes.
+
+Endpoints: /payroll — run payroll, view history, generate payslips. Super Admin roles only.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response

@@ -1,3 +1,7 @@
+"""Application settings routes.
+
+Endpoints: /settings — read and upsert key-value settings. Admin roles only.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query

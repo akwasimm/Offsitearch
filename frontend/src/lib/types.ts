@@ -1,3 +1,10 @@
+/**
+ * Central type definitions for the Studio ERP frontend.
+ *
+ * Mirrors the backend Pydantic schemas. Keep in sync with
+ * backend/app/schemas/ when adding new entities or fields.
+ */
+
 export type UserRole = 'super_admin' | 'admin' | 'project_lead' | 'employee' | 'intern';
 
 export interface User {

@@ -1,3 +1,7 @@
+"""Audit log viewing and export routes.
+
+Endpoints: /audit-logs — list, filter, and CSV-export audit trail. Admin roles only.
+"""
 import csv
 import io
 from datetime import datetime

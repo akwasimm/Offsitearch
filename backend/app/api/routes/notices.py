@@ -1,3 +1,7 @@
+"""Company notice/announcement routes.
+
+Endpoints: /notices — CRUD for notices. Read for all authenticated users; create/update/delete require Admin roles.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status

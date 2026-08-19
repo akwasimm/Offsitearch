@@ -1,3 +1,7 @@
+"""User notification routes.
+
+Endpoints: /notifications — list, mark-read, mark-all-read. Authenticated users; scoped to own notifications.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status

@@ -1,3 +1,7 @@
+"""Employee management routes.
+
+Endpoints: /employees — CRUD, document uploads, role assignments. Lead/Admin roles; org chart is Super Admin only.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status

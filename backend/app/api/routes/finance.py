@@ -1,3 +1,7 @@
+"""Finance summary routes.
+
+Endpoints: /finance — expense aggregates and financial overviews. Admin roles only.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query

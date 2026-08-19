@@ -1,3 +1,7 @@
+"""Site visit logging and photo upload routes.
+
+Endpoints: /site-visits — CRUD with image attachments. Authenticated users; admins see all visits, others see own only.
+"""
 from pathlib import Path
 from typing import Annotated
 

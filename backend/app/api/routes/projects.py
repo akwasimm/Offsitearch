@@ -1,3 +1,7 @@
+"""Project management routes.
+
+Endpoints: /projects — CRUD, phases, board view, templates. Authenticated users; phase templates require Super Admin.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status

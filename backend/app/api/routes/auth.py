@@ -1,3 +1,7 @@
+"""Authentication routes.
+
+Endpoints: /auth — login, logout, password change, token refresh. No role requirement for login.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status

@@ -1,3 +1,7 @@
+"""Client management routes.
+
+Endpoints: /clients — CRUD, communication history, profile. Lead/Admin roles; delete requires Super Admin.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status

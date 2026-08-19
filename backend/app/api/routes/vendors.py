@@ -1,3 +1,7 @@
+"""Vendor management routes.
+
+Endpoints: /vendors — CRUD for vendors. Admin roles; delete requires Super Admin.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status

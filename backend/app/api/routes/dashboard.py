@@ -1,3 +1,7 @@
+"""Dashboard aggregation routes.
+
+Endpoints: /dashboard — summary stats (projects, tasks, attendance, invoices). Authenticated users; admins see org-wide data.
+"""
 import asyncio
 from typing import Annotated
 

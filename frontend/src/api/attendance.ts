@@ -22,16 +22,19 @@ export interface BulkEntry {
   notes?: string;
 }
 
+/** Records the current user's check-in. */
 export async function checkIn(payload: CheckInInput): Promise<AttendanceRecord> {
   const { data } = await api.post<AttendanceRecord>('/attendance/check-in', payload);
   return data;
 }
 
+/** Records the current user's check-out. */
 export async function checkOut(): Promise<AttendanceRecord> {
   const { data } = await api.post<AttendanceRecord>('/attendance/check-out', {});
   return data;
 }
 
+/** Fetches the current user's monthly attendance summary. */
 export async function getMyAttendance(
   month?: number,
   year?: number,
@@ -42,6 +45,7 @@ export async function getMyAttendance(
   return data;
 }
 
+/** Fetches all attendance records for a specific date. */
 export async function getDateAttendance(
   date: string,
   departmentId?: number | null,
@@ -53,6 +57,7 @@ export async function getDateAttendance(
   return data;
 }
 
+/** Fetches the list of company holidays for a year. */
 export async function getHolidays(year?: number): Promise<Holiday[]> {
   const { data } = await api.get<Holiday[]>('/attendance/holidays', {
     params: { year },
@@ -60,10 +65,12 @@ export async function getHolidays(year?: number): Promise<Holiday[]> {
   return data;
 }
 
+/** Bulk-sets attendance entries for a given date. */
 export async function bulkMark(date: string, entries: BulkEntry[]): Promise<void> {
   await api.post('/attendance/bulk', { date, entries });
 }
 
+/** Updates an individual attendance record. */
 export async function updateAttendance(
   id: number,
   patch: {
@@ -77,6 +84,7 @@ export async function updateAttendance(
   return data;
 }
 
+/** Fetches attendance report rows for a date range. */
 export async function getReportRows(
   fromDate: string,
   toDate: string,
@@ -89,6 +97,7 @@ export async function getReportRows(
   return data.rows;
 }
 
+/** Downloads the attendance report as a CSV file. */
 export async function downloadReportCsv(
   fromDate: string,
   toDate: string,
@@ -106,6 +115,7 @@ export async function downloadReportCsv(
   URL.revokeObjectURL(url);
 }
 
+/** Fetches a brief list of users, optionally filtered by department. */
 export async function listUsers(departmentId?: number | null): Promise<UserBrief[]> {
   const { data } = await api.get<UserBrief[]>('/users', {
     params: { department_id: departmentId ?? undefined },

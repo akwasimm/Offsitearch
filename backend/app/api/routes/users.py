@@ -1,3 +1,7 @@
+"""User administration routes.
+
+Endpoints: /users — CRUD, role changes, password resets. Lead roles for listing; Super Admin for create/update/delete.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status

@@ -1,3 +1,7 @@
+"""Holiday calendar management routes.
+
+Endpoints: /holidays — CRUD for company holidays. Admin roles only.
+"""
 from datetime import date
 from typing import Annotated
 

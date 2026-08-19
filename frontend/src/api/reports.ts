@@ -13,6 +13,7 @@ export async function getProjectsReport(params: {
   format: 'csv' | 'xlsx';
 }): Promise<Blob>;
 
+/** Fetches a projects report as JSON or a downloadable blob. */
 export async function getProjectsReport(params: {
   status?: string;
   project_type?: string;
@@ -31,6 +32,7 @@ export async function getFinanceReport(params: {
   format: 'csv' | 'xlsx';
 }): Promise<Blob>;
 
+/** Fetches a finance report as JSON or a downloadable blob. */
 export async function getFinanceReport(params: {
   period?: 'month' | 'quarter' | 'year' | 'all';
   format?: 'json' | 'csv' | 'xlsx';
@@ -50,6 +52,7 @@ export async function getHrReport(params: {
   format: 'csv' | 'xlsx';
 }): Promise<Blob>;
 
+/** Fetches an HR report as JSON or a downloadable blob. */
 export async function getHrReport(params: {
   month: number;
   year: number;
@@ -72,6 +75,7 @@ export async function getAttendanceReport(
   department_id?: number,
 ): Promise<AttendanceReportRow[]>;
 
+/** Fetches an attendance report as JSON or a downloadable blob. */
 export async function getAttendanceReport(
   from_date: string,
   to_date: string,
@@ -107,6 +111,7 @@ function downloadBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** Downloads a report file and triggers a browser download. */
 export async function downloadReportFile(
   path: '/reports/projects' | '/reports/finance' | '/reports/hr',
   params: Record<string, string | number | undefined>,
@@ -116,6 +121,7 @@ export async function downloadReportFile(
   downloadBlob(data as Blob, filename);
 }
 
+/** Downloads an attendance report as a file. */
 export async function downloadAttendanceFile(
   from_date: string,
   to_date: string,

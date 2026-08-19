@@ -1,3 +1,7 @@
+"""Report generation routes.
+
+Endpoints: /reports — attendance, expense, and project reports with JSON/CSV/XLSX export. Admin roles only.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response

@@ -1,3 +1,7 @@
+"""Task management routes.
+
+Endpoints: /tasks — CRUD, board view, checklist items, status updates. Authenticated users; bulk operations require Admin roles.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status

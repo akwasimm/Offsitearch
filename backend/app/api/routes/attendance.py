@@ -1,3 +1,7 @@
+"""Attendance tracking routes.
+
+Endpoints: /attendance — clock-in/out, daily records, per-user summaries. Lead/Admin role required.
+"""
 from datetime import date
 from typing import Annotated
 

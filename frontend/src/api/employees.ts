@@ -59,6 +59,7 @@ export interface SalaryInput {
   effective_from?: string;
 }
 
+/** Fetches a paginated, filterable list of employees. */
 export async function getEmployees(params: {
   search?: string;
   department_id?: number;
@@ -73,21 +74,25 @@ export async function getEmployees(params: {
   return data;
 }
 
+/** Returns a list of all unique employee skills. */
 export async function getEmployeeSkills(): Promise<string[]> {
   const { data } = await api.get<string[]>('/employees/skills');
   return data;
 }
 
+/** Fetches a single employee's full profile by ID. */
 export async function getEmployee(id: number): Promise<EmployeeProfile> {
   const { data } = await api.get<EmployeeProfile>(`/employees/${id}`);
   return data;
 }
 
+/** Creates a new employee record. */
 export async function createEmployee(payload: CreateEmployeeInput): Promise<EmployeeCreateOut> {
   const { data } = await api.post<EmployeeCreateOut>('/employees', payload);
   return data;
 }
 
+/** Updates an existing employee's details. */
 export async function updateEmployee(
   id: number,
   payload: UpdateEmployeeInput,
@@ -96,6 +101,7 @@ export async function updateEmployee(
   return data;
 }
 
+/** Soft-deactivates an employee by ID. */
 export async function deactivateEmployee(id: number): Promise<void> {
   await api.delete(`/employees/${id}`);
 }
@@ -107,16 +113,19 @@ export interface UserCredentials {
   password: string | null;
 }
 
+/** Fetches login credentials for a user by their ID. */
 export async function getUserCredentials(userId: number): Promise<UserCredentials> {
   const { data } = await api.get<UserCredentials>(`/users/${userId}/credentials`);
   return data;
 }
 
+/** Fetches the organization chart hierarchy. */
 export async function getOrgChart(): Promise<OrgChartNode[]> {
   const { data } = await api.get<OrgChartNode[]>('/employees/org-chart');
   return data;
 }
 
+/** Fetches an employee's attendance summary for a given month and year. */
 export async function getEmployeeAttendanceSummary(
   id: number,
   month?: number,
@@ -128,21 +137,25 @@ export async function getEmployeeAttendanceSummary(
   return data;
 }
 
+/** Fetches salary details for an employee. */
 export async function getEmployeeSalary(id: number): Promise<SalaryRecord> {
   const { data } = await api.get<SalaryRecord>(`/employees/${id}/salary`);
   return data;
 }
 
+/** Creates or updates salary details for an employee. */
 export async function saveEmployeeSalary(id: number, payload: SalaryInput): Promise<SalaryRecord> {
   const { data } = await api.put<SalaryRecord>(`/employees/${id}/salary`, payload);
   return data;
 }
 
+/** Fetches all documents uploaded for an employee. */
 export async function getEmployeeDocuments(id: number): Promise<EmployeeDocument[]> {
   const { data } = await api.get<{ items: EmployeeDocument[] }>(`/employees/${id}/documents`);
   return data.items ?? [];
 }
 
+/** Uploads a document file for an employee. */
 export async function uploadEmployeeDocument(
   id: number,
   file: File,
@@ -157,6 +170,7 @@ export async function uploadEmployeeDocument(
   return data;
 }
 
+/** Downloads an employee document as a blob. */
 export async function downloadEmployeeDocument(id: number, docId: number): Promise<void> {
   const response = await api.get(`/employees/${id}/documents/${docId}/download`, {
     responseType: 'blob',
@@ -168,20 +182,24 @@ export async function downloadEmployeeDocument(id: number, docId: number): Promi
   URL.revokeObjectURL(url);
 }
 
+/** Deletes a specific document from an employee's records. */
 export async function deleteEmployeeDocument(userId: number, docId: number): Promise<void> {
   await api.delete(`/employees/${userId}/documents/${docId}`);
 }
 
+/** Fetches all leave records for an employee. */
 export async function getEmployeeLeaves(id: number): Promise<LeaveRecord[]> {
   const { data } = await api.get<{ items: LeaveRecord[] }>(`/employees/${id}/leaves`);
   return data.items ?? [];
 }
 
+/** Fetches all departments. */
 export async function getDepartments(): Promise<Department[]> {
   const { data } = await api.get<Department[]>('/departments');
   return data;
 }
 
+/** Creates a new department. */
 export async function createDepartment(payload: {
   name: string;
   head_id?: number | null;
@@ -191,6 +209,7 @@ export async function createDepartment(payload: {
   return data;
 }
 
+/** Updates an existing department. */
 export async function updateDepartment(
   id: number,
   payload: { name?: string; head_id?: number | null; description?: string; is_active?: boolean },
@@ -199,6 +218,7 @@ export async function updateDepartment(
   return data;
 }
 
+/** Deletes a department by ID. */
 export async function deleteDepartment(id: number): Promise<void> {
   await api.delete(`/departments/${id}`);
 }

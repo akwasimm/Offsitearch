@@ -1,3 +1,7 @@
+"""Department management routes.
+
+Endpoints: /departments — CRUD for departments. Super Admin only.
+"""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status

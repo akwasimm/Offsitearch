@@ -1,3 +1,7 @@
+"""Leave request and approval routes.
+
+Endpoints: /leaves — apply, approve/reject, balance queries. Lead/Admin roles required.
+"""
 from datetime import date
 from typing import Annotated
 

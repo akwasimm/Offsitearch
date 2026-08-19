@@ -1,3 +1,7 @@
+"""Expense tracking and reimbursement routes.
+
+Endpoints: /expenses — submit, approve/reject, list with file attachments. Admin roles only.
+"""
 from datetime import date
 from decimal import Decimal
 from pathlib import Path

@@ -12,7 +12,7 @@ from app.models import AuditLog, User
 
 async def log_audit(
     db: AsyncSession,
-    user: User,
+    user: User | None,
     action: str,
     entity_type: str,
     *,
@@ -24,7 +24,7 @@ async def log_audit(
 ) -> None:
     db.add(
         AuditLog(
-            user_id=user.id,
+            user_id=user.id if user else None,
             action=action,
             entity_type=entity_type,
             entity_id=str(entity_id) if entity_id is not None else None,

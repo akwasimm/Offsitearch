@@ -16,6 +16,7 @@ from slowapi.util import get_remote_address
 from app.api import api_router
 from app.core.config import settings
 from app.db.init_db import init_db
+from app.middleware.security_headers import SecurityHeadersMiddleware
 
 
 # ── Structured JSON logging ──────────────────────────────────────────────
@@ -96,6 +97,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
+app.add_middleware(SecurityHeadersMiddleware)
+
 from app.middleware.rate_limit_tracker import RateLimitTrackerMiddleware
 
 app.add_middleware(RateLimitTrackerMiddleware)
@@ -136,4 +139,6 @@ app.include_router(api_router, prefix=settings.api_v1_prefix)
 
 @app.get("/", include_in_schema=False)
 async def root() -> RedirectResponse:
+    if is_production:
+        return {"status": "ok", "docs": "/api/v1/system/health"}
     return RedirectResponse(url="/docs")

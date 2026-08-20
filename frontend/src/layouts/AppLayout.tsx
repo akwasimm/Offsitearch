@@ -30,6 +30,7 @@ import { NotificationBadge } from '../components/ui/NotificationBadge';
 import type { User, UserRole } from '../lib/types';
 import { canAccess, ROLE_LABELS } from '../lib/constants';
 import { useAuthStore } from '../store/authStore';
+import { encodeId } from '../lib/obfuscate';
 import { useLogout } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 
@@ -238,7 +239,7 @@ function SidebarContent({
             <div className="absolute bottom-full left-3 right-3 mb-2 overflow-hidden rounded-lg border border-border bg-surface shadow-overlay">
               {(isAdmin || isLead) && (
                 <NavLink
-                  to={`/employees/${user?.id}`}
+                  to={`/employees/${encodeId(user?.id ?? 0)}`}
                   onClick={closeMenu}
                   className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-graphite transition hover:bg-orange/10 hover:text-ink"
                 >

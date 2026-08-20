@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { getClients } from '../../api/clients';
 import { getEmployees } from '../../api/employees';
 import {
@@ -36,6 +36,7 @@ import {
   projectTypeLabel,
 } from '../../lib/constants';
 import { useAuthStore } from '../../store/authStore';
+import { useDecodedIdRequired as useDecodedId } from '../../lib/useDecodedId';
 import type { PhaseStatus, ProjectCreateInput, ProjectDetail } from '../../lib/types';
 import { ProjectStatusBadge } from './components/ProjectStatusBadge';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
@@ -60,8 +61,7 @@ const secondaryBtnClass =
 
 export default function ProjectDetailPage() {
   const { t } = useTranslation();
-  const { id } = useParams<{ id: string }>();
-  const projectId = Number(id);
+  const projectId = useDecodedId();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);

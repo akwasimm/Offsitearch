@@ -9,6 +9,7 @@ import { clientTypeLabel, clientTypeMeta, CLIENT_TYPE_OPTIONS, DEAL_STAGE_META, 
 import { formatDate } from '../../lib/date';
 import type { ClientCreateInput, ClientType } from '../../lib/types';
 import { useTranslation } from 'react-i18next';
+import { encodeId } from '../../lib/obfuscate';
 import { inputClass, primaryBtnClass, secondaryBtnClass, pageBtnClass, labelClass } from '../../lib/styles';
 
 const fieldClass =
@@ -18,7 +19,7 @@ function ClientCard({ client }: { client: import('../../lib/types').ClientListIt
   const meta = clientTypeMeta(client.client_type);
   return (
     <Link
-      to={`/clients/${client.id}`}
+      to={`/clients/${encodeId(client.id)}`}
       className="group flex flex-col rounded-lg border border-border bg-surface p-5 shadow-card transition hover:border-navy/40 hover:shadow-overlay focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
     >
       <div className="flex items-start justify-between gap-2">

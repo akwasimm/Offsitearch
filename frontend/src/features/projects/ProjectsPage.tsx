@@ -28,6 +28,7 @@ import {
 import { toISODate } from '../../lib/date';
 import type { ProjectCreateInput, ProjectListItem, ProjectType } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { encodeId } from '../../lib/obfuscate';
 import { ProjectStatusBadge } from './components/ProjectStatusBadge';
 import { ProjectTabs } from './components/ProjectTabs';
 import { useTranslation } from 'react-i18next';
@@ -41,7 +42,7 @@ function ProjectCard({ project }: { project: ProjectListItem }) {
   const progressLabel = parseFloat(progress.toFixed(2));
   return (
     <Link
-      to={`/projects/${project.id}`}
+      to={`/projects/${encodeId(project.id)}`}
       className="group flex flex-col rounded-lg border border-border bg-surface p-5 shadow-card transition hover:border-orange/40 hover:shadow-overlay focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
     >
       <div className="flex items-start justify-between gap-2">

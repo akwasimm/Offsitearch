@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { getProjectBoard, getProjects, updatePhase } from '../../api/projects';
 import { canAccess, phaseStatusMeta } from '../../lib/constants';
 import { useAuthStore } from '../../store/authStore';
+import { encodeId } from '../../lib/obfuscate';
 import type { PhaseStatus } from '../../lib/types';
 import { ProjectTabs } from './components/ProjectTabs';
 import { useTranslation } from 'react-i18next';
@@ -88,7 +89,7 @@ export default function ProjectBoardPage() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link
-              to={`/projects/${board.data.id}`}
+              to={`/projects/${encodeId(board.data.id)}`}
               className="text-lg font-semibold text-ink hover:text-orange"
             >
               {board.data.name}

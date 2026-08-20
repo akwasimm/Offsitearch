@@ -12,28 +12,34 @@ from app.db.session import get_db
 
 router = APIRouter(prefix="/system", tags=["system"])
 
+_is_prod = settings.environment.lower() == "production"
+
 
 @router.get("/health")
 async def health(db: Annotated[AsyncSession, Depends(get_db)]) -> dict:
     await db.execute(text("SELECT 1"))
 
-    disk = shutil.disk_usage("/")
-    disk_percent_used = round((disk.used / disk.total) * 100, 1)
-
-    return {
+    result: dict = {
         "status": "ok",
-        "app": settings.app_name,
-        "version": settings.app_version,
-        "environment": settings.environment,
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "disk": {
-            "total_gb": round(disk.total / (1024**3), 2),
-            "used_gb": round(disk.used / (1024**3), 2),
-            "free_gb": round(disk.free / (1024**3), 2),
-            "percent_used": disk_percent_used,
-        },
-        "pid": os.getpid(),
     }
+
+    if not _is_prod:
+        disk = shutil.disk_usage("/")
+        result.update({
+            "app": settings.app_name,
+            "version": settings.app_version,
+            "environment": settings.environment,
+            "disk": {
+                "total_gb": round(disk.total / (1024**3), 2),
+                "used_gb": round(disk.used / (1024**3), 2),
+                "free_gb": round(disk.free / (1024**3), 2),
+                "percent_used": round((disk.used / disk.total) * 100, 1),
+            },
+            "pid": os.getpid(),
+        })
+
+    return result
 
 
 @router.get("/ready")

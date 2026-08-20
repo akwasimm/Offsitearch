@@ -1,7 +1,7 @@
 ﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Clock, Landmark, Mail, MapPin, MessageSquarePlus, Pencil, Phone, Trash2, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { addCommunication, deleteClient, getClientProfile, updateClient } from '../../api/clients';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -18,6 +18,8 @@ import {
 import { formatDate, toISODate } from '../../lib/date';
 import type { ClientCreateInput, CommunicationInput, CommunicationType, ClientType } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { encodeId } from '../../lib/obfuscate';
+import { useDecodedIdRequired as useDecodedId } from '../../lib/useDecodedId';
 import { ProjectStatusBadge } from '../projects/components/ProjectStatusBadge';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
 import { useTranslation } from 'react-i18next';
@@ -25,8 +27,7 @@ import { secondaryBtnClass, dangerBtnClass, modalFieldClass, modalLabelClass } f
 
 export default function ClientProfilePage() {
   const { t } = useTranslation();
-  const { id } = useParams<{ id: string }>();
-  const clientId = Number(id);
+  const clientId = useDecodedId();
   const navigate = useNavigate();
   const currentUser = useAuthStore((s) => s.user);
   const isSuperAdmin = currentUser?.role === 'super_admin';
@@ -172,7 +173,7 @@ export default function ClientProfilePage() {
                     {projects.map((p) => (
                       <tr key={p.id} className="transition hover:bg-surfaceWarm">
                         <td className="px-4 py-3">
-                          <Link to={`/projects/${p.id}`} className="font-medium text-ink hover:underline">
+                          <Link to={`/projects/${encodeId(p.id)}`} className="font-medium text-ink hover:underline">
                             {p.name}
                           </Link>
                           <p className="text-xs text-muted">{p.project_code}</p>

@@ -6,6 +6,7 @@ import { getOrgChart, updateEmployee } from '../../api/employees';
 import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
 import type { OrgChartNode, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { encodeId } from '../../lib/obfuscate';
 import { EmployeeTabs } from './components/EmployeeTabs';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -107,7 +108,7 @@ function PersonCard({
   return (
     <div className="group relative">
       <Link
-        to={`/employees/${person.user_id}`}
+        to={`/employees/${encodeId(person.user_id)}`}
         className={`flex flex-col items-center rounded-lg border ${tier.border} ${tier.bg} px-4 py-3 text-center shadow-card transition hover:shadow-overlay`}
       >
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-xs font-semibold text-navy shadow-sm">

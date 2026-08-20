@@ -13,6 +13,7 @@ import { Modal } from '../../components/Modal';
 import { ROLE_LABELS, ROLE_ORDER } from '../../lib/constants';
 import type { EmployeeCreateOut, EmployeeListItem, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { encodeId } from '../../lib/obfuscate';
 import { EmployeeTabs } from './components/EmployeeTabs';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -264,7 +265,7 @@ export default function EmployeeDirectoryPage() {
                     {group.employees.map((emp) => (
                       <Link
                         key={emp.id}
-                        to={`/employees/${emp.id}`}
+                        to={`/employees/${encodeId(emp.id)}`}
                         className="group rounded-lg border border-border bg-paper/40 p-4 transition hover:border-orange/40 hover:shadow-card"
                       >
                         <div className="flex items-start gap-3">

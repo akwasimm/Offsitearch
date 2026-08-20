@@ -51,6 +51,7 @@ import {
 import { formatDateRange, formatDuration, formatMinutesDuration, formatTime, toISODate } from '../../lib/date';
 import type { AttendanceStatus, ProjectStatus, TaskStatus, UserRole } from '../../lib/types';
 import { useAuthStore } from '../../store/authStore';
+import { encodeId } from '../../lib/obfuscate';
 import { useTranslation } from 'react-i18next';
 
 const ADMIN_ROLES = new Set<UserRole>(['super_admin', 'admin']);
@@ -301,7 +302,7 @@ function ProjectList({
         return (
           <Link
             key={p.id}
-            to={`/projects/${p.id}`}
+            to={`/projects/${encodeId(p.id)}`}
             className="group -mx-2 block rounded-md px-2 py-2.5 transition hover:bg-surfaceWarm"
           >
             <div className="flex items-center justify-between gap-3">

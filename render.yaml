@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: studio-erp-api
+    runtime: python
+    plan: free
+    buildCommand: |
+      cd backend
+      pip install -r requirements.txt
+    startCommand: |
+      cd backend
+      ./entrypoint.sh
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FIRST_SUPERUSER_EMAIL
+        value: admin@studioerp.dev
+      - key: FIRST_SUPERUSER_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: PYTHON_VERSION
+        value: "3.12"
+    healthCheckPath: /api/v1/system/ready
+    autoDeploy: true

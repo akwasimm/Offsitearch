@@ -18,8 +18,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
+import { useDecodedIdRequired as useDecodedId } from '../../lib/useDecodedId';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -69,8 +69,7 @@ function initials(name: string): string {
 
 export default function EmployeeProfilePage() {
   const { t } = useTranslation();
-  const { id } = useParams();
-  const userId = Number(id);
+  const userId = useDecodedId();
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [section, setSection] = useState<Section>('overview');

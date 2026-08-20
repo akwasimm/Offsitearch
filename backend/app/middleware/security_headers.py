@@ -31,7 +31,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
 
         # Remove server identification
-        response.headers.pop("server", None)
+        if "server" in response.headers:
+            del response.headers["server"]
 
         if is_production:
             # HSTS — only in production (HTTPS)

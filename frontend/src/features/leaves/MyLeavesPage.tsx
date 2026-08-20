@@ -120,7 +120,7 @@ export default function MyLeavesPage() {
     <div className="space-y-6">
       <header className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Leave</h1>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Leave</h1>
            <p className="mt-1 text-sm text-muted">{t('leaves.trackBalance')}</p>
         </div>
         <LeaveTabs role={user?.role} />

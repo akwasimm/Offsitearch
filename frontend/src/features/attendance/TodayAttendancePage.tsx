@@ -74,7 +74,7 @@ function EditAttendanceModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
       <div
-        className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay"
         onKeyDown={(e) => {
           if (e.key === 'Escape' && saveMutation.isPending) {
             e.preventDefault();
@@ -285,8 +285,8 @@ export default function TodayAttendancePage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
+        <table className="w-full min-w-[700px] text-left text-sm">
           <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
             <tr>
               <th className="px-4 py-3">{t('attendance.employee')}</th>

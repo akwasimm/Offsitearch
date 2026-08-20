@@ -110,8 +110,8 @@ export default function MyExpensesPage() {
           icon={Receipt}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-card">
+          <table className="w-full min-w-[700px] text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-3 font-semibold">Date</th>
@@ -212,7 +212,7 @@ function SubmitExpenseModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-surface p-6 shadow-overlay">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink">Submit Expense</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">

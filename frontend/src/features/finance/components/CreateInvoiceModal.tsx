@@ -97,7 +97,7 @@ export default function CreateInvoiceModal({ onClose }: { onClose: () => void })
         </div>
 
         <form onSubmit={submit} className="mt-4 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className={modalLabelClass}>
               Client *
               <select
@@ -164,13 +164,14 @@ export default function CreateInvoiceModal({ onClose }: { onClose: () => void })
             </div>
             <div className="mt-2 space-y-2">
               {lines.map((line, idx) => (
-                <div key={idx} className="flex items-center gap-2">
+                <div key={idx} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
                   <input
                     value={line.description}
                     onChange={(e) => updateLine(idx, { description: e.target.value })}
                     placeholder="Description"
                     className={`${inputClass} flex-1`}
                   />
+                  <div className="flex items-center gap-2">
                   <input
                     type="number"
                     min="0"
@@ -189,6 +190,7 @@ export default function CreateInvoiceModal({ onClose }: { onClose: () => void })
                     placeholder="Rate"
                     className={`${inputClass} w-28`}
                   />
+                  </div>
                   <button
                     type="button"
                     onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}

@@ -92,13 +92,16 @@ export default function TaskBoardPage() {
       </div>
 
       {board.isPending ? (
-        <div className="grid gap-4 xl:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 w-full" />
-          ))}
+        <div className="overflow-x-auto">
+          <div className="grid min-w-[1024px] grid-cols-5 gap-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-64 w-full" />
+            ))}
+          </div>
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-5">
+        <div className="overflow-x-auto">
+          <div className="grid min-w-[1024px] grid-cols-5 gap-4">
           {board.data?.columns.map((col) => {
             const meta = taskStatusMeta(col.status);
             return (
@@ -176,6 +179,7 @@ export default function TaskBoardPage() {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 

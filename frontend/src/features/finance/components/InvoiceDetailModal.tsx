@@ -115,8 +115,8 @@ export default function InvoiceDetailModal({ id, onClose }: { id: number; onClos
           </div>
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-lg border border-border">
-          <table className="w-full text-left text-sm">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[600px] text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-2 font-semibold">Item</th>

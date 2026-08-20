@@ -46,7 +46,7 @@ export default function PhaseEditModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold tracking-tight text-ink">Edit phase</h3>
           <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">

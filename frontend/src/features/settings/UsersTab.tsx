@@ -405,7 +405,7 @@ function CredentialsCard({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-success/30 bg-surface p-6 shadow-overlay">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-success/30 bg-surface p-6 shadow-overlay">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10 text-success">
             <Check className="h-5 w-5" />
@@ -471,7 +471,7 @@ function CredentialsModal({ data, onClose }: { data: UserCredentials; onClose: (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-navy/20 bg-surface p-6 shadow-overlay">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-navy/20 bg-surface p-6 shadow-overlay">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy/10 text-navy">

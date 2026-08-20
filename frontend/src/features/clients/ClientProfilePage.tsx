@@ -157,8 +157,8 @@ export default function ClientProfilePage() {
                 No projects for this client yet.
               </div>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-                <table className="w-full text-left text-sm">
+              <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
+                <table className="w-full min-w-[600px] text-left text-sm">
                   <thead className="border-b border-border bg-graphite/5 text-xs font-medium uppercase tracking-wide text-muted">
                     <tr>
                       <th className="px-4 py-3">Project</th>
@@ -276,7 +276,7 @@ export default function ClientProfilePage() {
 
       {showDeactivate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-          <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+          <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold tracking-tight text-ink">{t('clients.deactivateClient')}</h2>
               <button onClick={() => setShowDeactivate(false)} aria-label="Close" className="rounded-md p-1 text-muted transition hover:bg-surfaceWarm hover:text-ink">
@@ -573,7 +573,7 @@ function CommunicationModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <h2 className="text-lg font-semibold tracking-tight text-ink">Log Communication</h2>
         <form onSubmit={submit} className="mt-4 space-y-4">
           <select

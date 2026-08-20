@@ -191,7 +191,7 @@ export default function DepartmentsPage() {
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-          <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+          <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
             <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.newDepartment')}</h2>
              <p className="mt-0.5 text-sm text-muted">{t('employees.addTeamToStudio')}</p>
             <form
@@ -259,7 +259,7 @@ export default function DepartmentsPage() {
 
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-          <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+          <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
             <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.deleteDepartment')}</h2>
             <p className="mt-1 text-sm text-muted">
               {deleting.memberCount > 0 ? (
@@ -325,7 +325,7 @@ function EditDepartmentModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-overlay">
+      <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <h2 className="text-lg font-semibold tracking-tight text-ink">{t('employees.editDepartment')}</h2>
         <p className="mt-0.5 text-sm text-muted">{t('employees.updateTeamDetails')}</p>
         <form

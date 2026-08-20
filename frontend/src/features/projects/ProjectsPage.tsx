@@ -197,7 +197,7 @@ export default function ProjectsPage() {
               setPage(1);
             }}
             placeholder="Search name or code…"
-            className={`${inputClass} w-72 pl-9`}
+            className={`${inputClass} w-full sm:w-72 pl-9`}
           />
         </label>
         <select
@@ -427,7 +427,7 @@ function CreateProjectModal({
   }
 
   return (
-    <div className="w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-overlay">
+    <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
       <h2 className="text-lg font-semibold tracking-tight text-ink">New Project</h2>
       <p className="mt-0.5 text-sm text-muted">
         Phases ({templatePhases.length}) will be auto-created from the {projectType} template.

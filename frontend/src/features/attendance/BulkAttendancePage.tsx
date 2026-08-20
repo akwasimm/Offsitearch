@@ -212,8 +212,8 @@ export default function BulkAttendancePage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
+        <table className="w-full min-w-[600px] text-left text-sm">
           <thead className="border-b border-border bg-paper/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
             <tr>
               <th className="px-4 py-3">Employee</th>

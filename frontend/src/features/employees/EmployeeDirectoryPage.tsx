@@ -156,7 +156,7 @@ export default function EmployeeDirectoryPage() {
               setPage(1);
             }}
             placeholder={t('employees.searchPlaceholder')}
-            className={`${inputClass} w-72 pl-9`}
+            className={`${inputClass} w-full sm:w-72 pl-9`}
           />
         </label>
         <select

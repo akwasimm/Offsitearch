@@ -47,7 +47,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink">{t('reports.title')}</h1>
+        <h1 className="text-xl font-bold text-ink sm:text-2xl">{t('reports.title')}</h1>
         <p className="mt-1 text-sm text-muted">
           {t('reports.attendanceProjectsFinanceHr')} with CSV / Excel export.
         </p>

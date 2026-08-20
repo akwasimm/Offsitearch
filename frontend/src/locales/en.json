@@ -701,7 +701,7 @@
     "noUpcomingMeetings": "No upcoming meetings",
     "scheduledAppearHere": "Scheduled meetings will appear here.",
     "scheduleMeetingTitle": "Schedule meeting",
-    "title": "Title *",
+    "titleLabel": "Title *",
     "description": "Description",
     "type": "Type",
     "durationMinutes": "Duration (minutes)",

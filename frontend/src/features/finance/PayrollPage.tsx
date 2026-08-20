@@ -112,7 +112,7 @@ export default function PayrollPage() {
             <SummaryCard label={t('finance.totalWorkingDays')} value={String(totalDays)} />
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-card">
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
               <p className="text-sm font-semibold text-ink">
                 {run?.is_preview ? t('finance.preview') : t('finance.processedRun')}
@@ -123,7 +123,7 @@ export default function PayrollPage() {
                 </p>
               )}
             </div>
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[700px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-surfaceWarm text-xs uppercase tracking-wide text-muted">
                   <th className="px-4 py-3 font-semibold">{t('employees.title')}</th>
@@ -191,7 +191,7 @@ export default function PayrollPage() {
 
           {confirmProcess && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-              <div className="w-full max-w-sm rounded-xl bg-surface p-6 shadow-overlay">
+              <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-ink">Process payroll</h3>
                   <button onClick={() => setConfirmProcess(false)} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-surfaceWarm">

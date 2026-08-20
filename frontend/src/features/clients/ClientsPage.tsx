@@ -162,7 +162,7 @@ export default function ClientsPage() {
               setPage(1);
             }}
             placeholder="Search name, company, email…"
-            className={`${inputClass} w-72 pl-9`}
+            className={`${inputClass} w-full sm:w-72 pl-9`}
           />
         </label>
         <select

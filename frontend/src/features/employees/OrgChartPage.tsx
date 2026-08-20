@@ -146,7 +146,7 @@ function TierRow({
   return (
     <div className="flex flex-col items-center">
       {!isLast && <div className="h-8 w-px bg-border" />}
-      <div className="flex flex-col items-center rounded-xl border border-border bg-surface px-6 py-5 shadow-card">
+      <div className="flex flex-col items-center rounded-xl border border-border bg-surface px-4 py-4 sm:px-6 sm:py-5 shadow-card">
         <div className="mb-4 flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full ${style.dot}`} />
           <span className={`text-xs font-semibold uppercase tracking-wider ${style.labelText}`}>
@@ -242,7 +242,7 @@ export default function OrgChartPage() {
             text={t('employees.addEmployeesSeeHierarchy')}
           />
         ) : (
-          <div className="flex flex-col items-center gap-0 p-8">
+          <div className="flex flex-col items-center gap-0 p-4 sm:p-8">
             {tiers.map((tier, i) => (
               <TierRow
                 key={tier.role}
@@ -302,7 +302,7 @@ function PromoteModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navyDark/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-overlay">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy/5 text-sm font-semibold text-navy">
             {initials(person.name)}

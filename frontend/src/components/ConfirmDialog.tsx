@@ -42,7 +42,7 @@ export function ConfirmDialog({
         if (e.target === overlayRef.current && !pending) onClose();
       }}
     >
-      <div className="animate-confirmIn w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface shadow-overlay">
+      <div className="animate-confirmIn max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-surface shadow-overlay">
         <div
           className={`h-1 w-full ${isDanger ? 'bg-danger' : 'bg-info'}`}
           aria-hidden="true"

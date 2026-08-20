@@ -25,7 +25,6 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '../components/BrandLogo';
-import { MobileBottomNav } from '../components/MobileBottomNav';
 import { NotificationBadge } from '../components/ui/NotificationBadge';
 import type { User, UserRole } from '../lib/types';
 import { canAccess, ROLE_LABELS } from '../lib/constants';
@@ -366,12 +365,11 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="min-w-0 flex-1 pb-16 lg:ml-64 lg:pb-0">
+      <main className="min-w-0 flex-1 lg:ml-64">
         <div className="p-4 sm:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>
-      <MobileBottomNav />
     </div>
   );
 }

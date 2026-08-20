@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { MobileBlockScreen } from './components/MobileBlockScreen';
 import { RequireAuth, RequireRole } from './components/RequireAuth';
 import { AppLayout } from './layouts/AppLayout';
 
@@ -46,6 +47,8 @@ function PageLoader() {
 export default function App() {
   return (
     <ErrorBoundary>
+    <MobileBlockScreen />
+    <div className="desktop-only">
     <Suspense fallback={<PageLoader />}>
       <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -114,6 +117,7 @@ export default function App() {
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
+    </div>
     </ErrorBoundary>
   );
 }
